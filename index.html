@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>말랑한 오후 · 고양이 퍼즐</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <header><a class="brand" href="./index.html">✿ 말랑한 오후 <span>MALLANG CATS</span></a><button id="sound" aria-pressed="false">♫ 소리 켜짐</button></header>
+  <section class="intro"><div><p class="eyebrow">A LITTLE PUZZLE, A LOT OF PURR.</p><h1>빈틈없이, 포근하게.</h1><p>말랑한 친구들을 모아 작은 낮잠 자리를 완성해 주세요.</p></div><div class="chapter"><span id="level-number">01 / 04</span><strong id="level-title"></strong></div></section>
+  <div id="viewport"><div id="stage">
+    <div class="board-label">SUNNY NAP SPOT <span id="count">0 / 20</span></div>
+    <div id="board"></div><div id="preview"></div>
+    <div class="tray-label">오늘의 낮잠 친구들 <span>살짝 눌러 인사해 보세요 ♡</span></div>
+    <div class="tray"></div><div id="cats"></div>
+    <div id="celebration" hidden><div class="sparkles">✦ ♡ ✧</div><p>골골… 딱 좋은 오후예요.</p><h2>모두의 낮잠 자리 완성!</h2><button id="next">다음 낮잠 자리 →</button></div>
+  </div></div>
+  <footer><div><kbd>드래그</kbd> 집어 놓기 <kbd>R</kbd> 회전 <kbd>클릭</kbd> 꾹 & 야옹</div><div><button id="rotate">↻ 선택한 친구 회전</button><button id="reset">다시 놓기</button></div></footer>
+  <p id="status" role="status">친구를 집어서 햇살이 드는 칸에 놓아 주세요.</p>
+  <p class="keyboard-help">키보드: Tab으로 친구 선택 · Space 집기/놓기 · 방향키 이동 · R 회전 · Esc 취소</p>
+</main>
+<script src="game.js"></script>
+</html>
