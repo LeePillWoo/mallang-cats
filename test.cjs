@@ -16,6 +16,11 @@ let ws;
  const shot=async name=>{const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(__dirname,'screenshots',name),Buffer.from(r.data,'base64'));};
  await ev(`window.audioStarts=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){audioStarts++;return start.apply(this,a)};`);
  await delay(600);await shot('01-3d-room.png');
+ // Measure rendered world-space sole/belly gaps, including articulation and springs.
+ const contact=()=>ev(`game.cats.map(c=>({id:c.id,placed:c.placed,parts:c.meshes.filter(m=>/^(jelly_body|paw_|back_paw|hind_leg)/.test(m.mesh.name)).map(m=>({name:m.mesh.name,gap:Math.min(...m.mesh.geometry.attributes.position.array.filter((_,i)=>i%3===1))+c.root.position.y-game.support(c)}))}))`);
+ const assertContact=rows=>{for(const c of rows)for(const p of c.parts)assert(p.gap>=-.001&&p.gap<.055,JSON.stringify({cat:c.id,...p}));};
+ const floorContact=await contact();assertContact(floorContact);
+ await ev('game.viewLow()');await delay(100);await shot('06-floor-contact-low.png');await ev('game.viewLow(false)');
  const motion=await ev(`game.cats.map(c=>['pupil','paw','tail'].map(n=>Array.from(c.meshes.find(m=>m.mesh.name.startsWith(n)).mesh.geometry.attributes.position.array)))`);
  await mouse('mouseMoved',{x:1200,y:400});await delay(350);
  const middle=await ev(`game.cats.map(c=>['pupil','paw','tail'].map(n=>Array.from(c.meshes.find(m=>m.mesh.name.startsWith(n)).mesh.geometry.attributes.position.array)))`);
@@ -36,6 +41,10 @@ let ws;
  const p2=await ev('game.project(0,.5,.86,1.45)');await mouse('mousePressed',p2);
  const dest=await ev('game.world(game.origin.x+game.drag.offset.x,.55,game.origin.z+game.drag.offset.z)');
  await mouse('mouseMoved',dest);await mouse('mouseReleased',dest);assert.equal(await ev('game.cats[0].placed'),true,'mouse drop');
+ await delay(100);
+ const landing=await ev('Math.max(...game.cats[0].meshes.find(m=>m.mesh.name==="jelly_body").d.map(Math.abs))');assert(landing>.03,'landing still wobbles');
+ await delay(2300);const boardContact=(await contact()).filter(c=>c.placed);assertContact(boardContact);
+ await ev('game.viewLow()');await delay(100);await shot('07-board-contact-low.png');await ev('game.viewLow(false)');
  await ev('document.querySelector("#reset").click()');
  assert(await ev('audioStarts>0'),'synth sound');const before=await ev('audioStarts');await ev('document.querySelector("#sound").click()');await ev('game.select(game.cats[0]);game.turn()');assert.equal(await ev('audioStarts'),before,'mute');await ev('document.querySelector("#sound").click();document.querySelector("#reset").click()');
  // Real keyboard interactions solve each level and check invalid placement.
@@ -51,5 +60,6 @@ let ws;
   }
   assert.equal(await ev('document.querySelector("#count").textContent'),'20 / 20');if(n===0){await delay(400);await shot('04-3d-clear.png');}if(n<3)await ev('document.querySelector("#next").click()');
  }
- assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({levelsCleared:4,pressed,sag,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
+ await delay(2300);const allPlacedContact=await contact();assertContact(allPlacedContact);
+ assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({levelsCleared:4,pressed,sag,landing,floorContact,boardContact,allPlacedContact,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});

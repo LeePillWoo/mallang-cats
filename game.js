@@ -3,6 +3,9 @@ import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {designs,levels,rotate,solution} from './puzzle.js';
 import {sound,toggleSound} from './sound.js';
 // All physical tuning lives here. Fixed timesteps keep spring stability independent of FPS.
+const SURFACE={floor:-.05,board:.1225};
+const support=c=>c.placed?SURFACE.board:SURFACE.floor;
+const restingY=c=>support(c)-c.bellyBottom-.012;
 const JELLY={spring:95,damping:5.8,neighbor:24,press:75,radius:.63,sag:.72,impact:3.3,contact:65,step:1/120};
 const $=s=>document.querySelector(s),canvas=$('#scene');
 const scene=new T.Scene();scene.background=new T.Color('#e5d9bf');
@@ -14,7 +17,7 @@ const gradient=new T.DataTexture(new Uint8Array([100,155,205,255]),4,1,T.RedForm
 const toon=color=>new T.MeshToonMaterial({color,gradientMap:gradient});
 function box(x,y,z,w,h,d,color,parent=scene){const o=new T.Mesh(new T.BoxGeometry(w,h,d),toon(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
 function ball(x,y,z,r,color,s=[1,1,1]){const o=new T.Mesh(new T.SphereGeometry(r,24,16),toon(color));o.position.set(x,y,z);o.scale.set(...s);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
-box(1,-.25,1,24,.4,18,'#ccad7d');
+box(1,SURFACE.floor-.2,1,24,.4,18,'#ccad7d');
 for(let i=-10;i<14;i++){box(i,-.035,1,.025,.012,18,'#b89a70');for(let z=-7;z<10;z+=3)box(i+.5,-.025,z+(i%2)*1.5,1,.01,.018,'#b89a70');}
 // A quiet olive-and-oat sunroom: sewing stool, yarn, ceramic planter and little cushions.
 box(-6.5,.65,-2.8,1.7,.2,1.25,'#ac7848');for(const x of [-7.1,-5.9])for(const z of [-3.2,-2.4])box(x,.27,z,.12,.7,.12,'#89603c');
@@ -30,9 +33,9 @@ function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!c
 function clearGroup(g){while(g.children.length){const m=g.children.pop();m.geometry?.dispose();m.material?.dispose();m.parent=null;}}
 function load(n){if(drag)finish(true);level=n;selected=null;$('#celebration').hidden=true;$('#level-number').textContent=`0${n+1} / 04`;$('#level-title').textContent=levels[n].name;clearGroup(board);clearGroup(preview);const l=levels[n];allowed=new Set(solution(n).flat().map(v=>key(...v)));
  box(origin.x+l.w/2,.035,origin.z+l.h/2,l.w+.5,.12,l.h+.5,'#8c9e78',board);
- for(let z=0;z<l.h;z++)for(let x=0;x<l.w;x++)if(allowed.has(key(x,z)))box(origin.x+x+.5,.105,origin.z+z+.5,.96,.035,.96,(x+z)%2?'#d5d7ac':'#dedeb8',board);
+ for(let z=0;z<l.h;z++)for(let x=0;x<l.w;x++)if(allowed.has(key(x,z)))box(origin.x+x+.5,SURFACE.board-.0175,origin.z+z+.5,.96,.035,.96,(x+z)%2?'#d5d7ac':'#dedeb8',board);
  for(let x=0;x<l.w*5;x++)for(const z of [origin.z-.35,origin.z+l.h+.35])box(origin.x+x*.2,.04,z,.055,.035,.28,'#e3dfb8',board);
- cats.forEach((c,i)=>{c.cells=designs[i].cells.map(a=>[...a]);c.turns=0;c.placed=false;c.gx=c.gz=0;c.root.position.set(...[homes[i][0],.14,homes[i][1]]);orient(c);for(const m of c.meshes){m.d.fill(0);m.v.fill(0);}});update();$('#status').textContent='고양이를 꾹 눌러 보세요. 끌어서 햇살 깔개에 놓을 수 있어요.';}
+ cats.forEach((c,i)=>{c.cells=designs[i].cells.map(a=>[...a]);c.turns=0;c.placed=false;c.gx=c.gz=0;c.root.position.set(...[homes[i][0],restingY(c),homes[i][1]]);orient(c);for(const m of c.meshes){m.d.fill(0);m.v.fill(0);}});update();$('#status').textContent='고양이를 꾹 눌러 보세요. 끌어서 햇살 깔개에 놓을 수 있어요.';}
 function orient(c){const a=c.turns*Math.PI/2; c.root.rotation.y=-a;const pts=designs[c.id].cells.map(([x,z])=>[Math.round(x*Math.cos(a)-z*Math.sin(a)),Math.round(x*Math.sin(a)+z*Math.cos(a))]);const minx=Math.min(...pts.map(v=>v[0])),minz=Math.min(...pts.map(v=>v[1]));const center=new T.Vector3(.5,0,.5).applyAxisAngle(new T.Vector3(0,1,0),-a);c.offset.position.set(-minx+.5-center.x,0,-minz+.5-center.z); // offset is world-aligned sibling transform below root
  c.root.rotation.y=0;c.model.rotation.y=-a;c.model.position.copy(c.offset.position);}
 function select(c){selected=c;$('#cat-buttons').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===c.id)));}
@@ -40,7 +43,7 @@ function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.lengt
 function begin(c,point,start){select(c);drag={c,point:c.model.worldToLocal(point.clone()),start,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position)};sound('press',c.id);}
 function lift(){if(!drag.moved){drag.moved=true;drag.c.placed=false;sound('pick',drag.c.id);}drag.c.root.position.y=1.45;}
 function ghost(){clearGroup(preview);if(!drag?.moved)return;const c=drag.c;drag.gx=Math.round(c.root.position.x-origin.x);drag.gz=Math.round(c.root.position.z-origin.z);const valid=fits(c,drag.gx,drag.gz);for(const [x,z] of c.cells)box(origin.x+drag.gx+x+.5,.17,origin.z+drag.gz+z+.5,.89,.02,.89,valid?'#a9cb89':'#e6a29b',preview);}
-function finish(cancel=false){if(!drag)return;const {c,old,moved}=drag;if(moved&&!cancel&&fits(c,drag.gx,drag.gz)){c.placed=true;c.gx=drag.gx;c.gz=drag.gz;c.root.position.set(origin.x+c.gx,.14,origin.z+c.gz);$('#status').textContent=designs[c.id].name+'의 낮잠 자리를 찾았어요.';sound('drop',c.id);}else{c.root.position.copy(old.pos);Object.assign(c,{cells:old.cells,turns:old.turns,placed:old.placed,gx:old.gx,gz:old.gz});orient(c);if(moved&&!cancel)$('#status').textContent='빈칸에 맞춰 주세요. 겹치는 자리에는 놓을 수 없어요.';}
+function finish(cancel=false){if(!drag)return;const {c,old,moved}=drag;if(moved&&!cancel&&fits(c,drag.gx,drag.gz)){c.placed=true;c.gx=drag.gx;c.gz=drag.gz;c.root.position.set(origin.x+c.gx,restingY(c),origin.z+c.gz);$('#status').textContent=designs[c.id].name+'의 낮잠 자리를 찾았어요.';sound('drop',c.id);}else{c.root.position.copy(old.pos);Object.assign(c,{cells:old.cells,turns:old.turns,placed:old.placed,gx:old.gx,gz:old.gz});orient(c);if(moved&&!cancel)$('#status').textContent='빈칸에 맞춰 주세요. 겹치는 자리에는 놓을 수 없어요.';}
  if(moved&&!cancel)c.landed=performance.now()/1000;if(moved&&!cancel)for(const m of c.meshes)for(let i=0;i<m.v.length;i+=3){m.v[i]+=(m.rest[i]-.9)*JELLY.impact*.5;m.v[i+1]-=JELLY.impact;m.v[i+2]+=(m.rest[i+2]-1)*JELLY.impact*.4;}
  if(!moved&&!cancel)sound('meow',c.id);drag=null;clearGroup(preview);update();}
 function turn(){if(!selected)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c);ghost();sound('press',c.id);}
@@ -62,7 +65,7 @@ function physics(dt,t){for(const c of cats){const active=drag?.c===c,held=active
  v[i]+=(JELLY.spring*(tx-d[i])-JELLY.damping*v[i]+fx)*dt;v[i+1]+=(JELLY.spring*(ty-d[i+1])-JELLY.damping*v[i+1])*dt;v[i+2]+=(JELLY.spring*(tz-d[i+2])-JELLY.damping*v[i+2]+fz)*dt;
  }
  for(let j=0;j<edges.length;j+=2){const a=edges[j]*3,b=edges[j+1]*3;for(let k=0;k<3;k++){const f=(d[b+k]-d[a+k])*JELLY.neighbor*dt;v[a+k]+=f;v[b+k]-=f;}}
- for(let i=0;i<d.length;i+=3){for(let k=0;k<3;k++){d[i+k]+=v[i+k]*dt;d[i+k]=Math.max(-1.2,Math.min(1.2,d[i+k]));}const floor=.015-c.root.position.y;if(rest[i+1]+d[i+1]<floor){d[i+1]=floor-rest[i+1];v[i+1]=Math.abs(v[i+1])*.2;}}
+ for(let i=0;i<d.length;i+=3){for(let k=0;k<3;k++){d[i+k]+=v[i+k]*dt;d[i+k]=Math.max(-1.2,Math.min(1.2,d[i+k]));}const floor=support(c)-c.root.position.y;if(rest[i+1]+d[i+1]<floor){d[i+1]=floor-rest[i+1];v[i+1]=Math.abs(v[i+1])*.2;}}
  }} }
 // Articulation is layered over the original per-vertex springs.
 function surfaces(t){for(const c of cats){
@@ -81,12 +84,21 @@ function surfaces(t){for(const c of cats){
  if(paw){y+=Math.sin(t*(held?17:knead?12:3)+side*1.8+c.id)*(held?.17:knead?.10:.035);z+=held?Math.cos(t*17+side)*.11:0;}
  if(tail){x+=Math.sin(t*3+c.id)*(z-p.z)*.40;y+=Math.sin(t*3+c.id)*.055;}
  if(ear){x+=side*Math.sin(t*4+c.id)*.018;y+=Math.max(0,Math.sin(t*4+c.id))*.025;}
- a[i]=x+m.d[i];a[i+1]=y+m.d[i+1];a[i+2]=z+m.d[i+2];
+ a[i]=x+m.d[i];a[i+1]=Math.max(support(c)-c.root.position.y,y+m.d[i+1]);a[i+2]=z+m.d[i+2];
  }m.mesh.geometry.attributes.position.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();
  }}}
 async function init(){const loader=new GLTFLoader();for(let id=0;id<5;id++){const gltf=await loader.loadAsync(`./assets/cat-${id}.glb`);const root=new T.Group(),model=gltf.scene,offset=new T.Object3D();root.add(model);scene.add(root);const c={id,root,model,offset,meshes:[],cells:designs[id].cells,turns:0};model.updateMatrixWorld(true);
  model.traverse(o=>{if(!o.isMesh)return;o.name=o.name.split('.')[0];o.geometry=o.geometry.clone();o.material=toon(o.material.color);o.castShadow=o.receiveShadow=true;const rest=o.geometry.attributes.position.array.slice(),d=new Float32Array(rest.length),v=new Float32Array(rest.length),edges=[];if(o.name==='jelly_body'){const ind=o.geometry.index?.array;const seen=new Set();for(let j=0;ind&&j<ind.length;j+=3)for(let k=0;k<3;k++){const a=ind[j+k],b=ind[j+(k+1)%3],key=a<b?`${a},${b}`:`${b},${a}`;if(!seen.has(key)){seen.add(key);edges.push(a,b);}}}
  o.geometry.computeBoundingBox();const pivot=o.geometry.boundingBox.getCenter(new T.Vector3());c.meshes.push({mesh:o,rest,d,v,edges,pivot});});
+ // Match the authored paw soles to the belly plane; toe markings follow their paw.
+ c.bellyBottom=c.meshes.find(m=>m.mesh.name==='jelly_body').mesh.geometry.boundingBox.min.y;
+ const pawBottom=c.meshes.find(m=>m.mesh.name.startsWith('paw_')).mesh.geometry.boundingBox.min.y;
+ const backBottom=c.meshes.find(m=>m.mesh.name==='back_paw')?.mesh.geometry.boundingBox.min.y;
+ for(const m of c.meshes){const n=m.mesh.name;
+ const bottom=/^(paw_|toe_)/.test(n)?pawBottom:/^(back_paw|back_toe)/.test(n)?backBottom:/^(hind_leg|haunch|hock)$/.test(n)?m.mesh.geometry.boundingBox.min.y:undefined;
+ if(bottom===undefined)continue;const shift=c.bellyBottom-bottom;
+ for(let j=1;j<m.rest.length;j+=3)m.rest[j]+=shift;m.pivot.y+=shift;
+ }
  // Inverted hull, expanded along normals: follows the very same deforming geometry.
  for(const m of c.meshes.filter(m=>/^(jelly_body|head|paw|tail|hind_leg|hock)/.test(m.mesh.name))){const material=new T.MeshBasicMaterial({color:'#645345',side:T.BackSide});material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed += normal * 0.018;');};const outline=new T.Mesh(m.mesh.geometry,material);m.mesh.add(outline);}
  cats.push(c);const b=document.createElement('button');b.textContent=designs[id].name;b.style.borderColor=designs[id].color;b.onclick=()=>select(c);$('#cat-buttons').append(b);
@@ -95,4 +107,4 @@ function resize(){const r=canvas.getBoundingClientRect(),aspect=r.width/r.height
 let last=performance.now(),acc=0;function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;acc+=dt;if(ready){while(acc>=JELLY.step){physics(JELLY.step,now/1000);acc-=JELLY.step;}surfaces(now/1000);}renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. node serve.cjs로 실행해 주세요.';console.error(e);});
 // Read-only QA measurements and projections; input tests still use real mouse/keyboard events.
-window.game={get ready(){return ready},get cats(){return cats},get drag(){return drag},get level(){return level},solution,load,select,turn,fits,JELLY,project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};
+window.game={support,viewLow(low=true){camera.position.set(...(low?[0,5,16]:[0,24,6.5]));camera.lookAt(0,0,.6);},get ready(){return ready},get cats(){return cats},get drag(){return drag},get level(){return level},solution,load,select,turn,fits,JELLY,project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};
