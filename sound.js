@@ -1,4 +1,4 @@
-import {designs} from "./puzzle.js";
+import {cats as designs} from "./puzzle.js";
 let muted=false,ctx;
 export function toggleSound(){muted=!muted;return muted;}
 export function sound(type,i=0){if(muted)return;ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();const t=ctx.currentTime;let f=designs[i].pitch;const notes=type==='clear'?[523,659,784,1047]:[type==='press'?f*.45:type==='drop'?f*.65:f];notes.forEach((hz,j)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type==='press'?'triangle':'sine';o.frequency.setValueAtTime(hz,t+j*.14);o.frequency.exponentialRampToValueAtTime(hz*(type==='meow'?1.4:.65),t+j*.14+.10);o.frequency.exponentialRampToValueAtTime(hz*.8,t+j*.14+.30);g.gain.setValueAtTime(0,t+j*.14);g.gain.linearRampToValueAtTime(.10,t+j*.14+.02);g.gain.exponentialRampToValueAtTime(.001,t+j*.14+.32);o.connect(g).connect(ctx.destination);o.start(t+j*.14);o.stop(t+j*.14+.34);});}
