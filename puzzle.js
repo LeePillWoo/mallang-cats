@@ -1,9 +1,9 @@
 export const designs=[
  {name:'살구',color:'#edbc8c',light:'#ffe0b3',ink:'#8d654c',cells:[[0,0],[0,1],[0,2],[1,2]],pitch:540,pattern:'stripe'},
- {name:'우유',color:'#eee2cf',light:'#fff9eb',ink:'#8b7864',cells:[[0,0],[1,0],[0,1],[1,1]],pitch:680,pattern:'patch'},
- {name:'라일락',color:'#bdb3d9',light:'#e5def5',ink:'#746887',cells:[[0,0],[0,1],[0,2]],pitch:770,pattern:'star'},
- {name:'쑥떡',color:'#a9bca0',light:'#dbe8c9',ink:'#667d60',cells:[[1,0],[1,1],[1,2],[1,3],[0,3]],pitch:440,pattern:'freckle'},
- {name:'분홍콩',color:'#e9b4bc',light:'#ffe0df',ink:'#a17179',cells:[[2,0],[0,1],[1,1],[2,1]],pitch:880,pattern:'heart'}
+ {name:'모카',color:'#eee2cf',light:'#fff9eb',ink:'#8b7864',cells:[[0,0],[1,0],[0,1],[1,1]],pitch:680,pattern:'patch'},
+ {name:'후추',color:'#8995a7',light:'#e5def5',ink:'#746887',cells:[[0,0],[0,1],[0,2]],pitch:770,pattern:'star'},
+ {name:'밤양갱',color:'#404653',light:'#dbe8c9',ink:'#667d60',cells:[[1,0],[1,1],[1,2],[1,3],[0,3]],pitch:440,pattern:'freckle'},
+ {name:'두부',color:'#d6c5a9',light:'#ffe0df',ink:'#a17179',cells:[[2,0],[0,1],[1,1],[2,1]],pitch:880,pattern:'heart'}
 ];
 export const levels=[
  {name:'햇살 한 조각',w:5,h:4,spots:[[0,0],[1,0],[3,0],[3,0],[0,2]]},

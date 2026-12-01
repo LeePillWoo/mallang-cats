@@ -1,10 +1,10 @@
 // Real installed Chrome, CDP input and screenshots. Start node serve.cjs first.
 const {spawn}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-const proc=spawn(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--remote-debugging-port=9227',`--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(),'mallang-3d-'))}`,'--window-size=1440,1100','about:blank'],{windowsHide:true,stdio:'ignore'});
+const proc=spawn(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--remote-debugging-port=9238',`--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(),'mallang-3d-'))}`,'--window-size=1440,1240','about:blank'],{windowsHide:true,stdio:'ignore'});
 let ws;
 (async()=>{
- let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('http://127.0.0.1:9227/json')).json();break;}catch{await delay(100);}}
+ let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('http://127.0.0.1:9238/json')).json();break;}catch{await delay(100);}}
  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let seq=0;const pending=new Map(),errors=[];
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails);else if(m.method==='Log.entryAdded'&&m.params.entry.level==='error')errors.push(m.params.entry);};
  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
@@ -16,7 +16,17 @@ let ws;
  const shot=async name=>{const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(__dirname,'screenshots',name),Buffer.from(r.data,'base64'));};
  await ev(`window.audioStarts=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){audioStarts++;return start.apply(this,a)};`);
  await delay(600);await shot('01-3d-room.png');
- await ev(`window.recording=new Promise(resolve=>{const chunks=[],r=new MediaRecorder(document.querySelector('canvas').captureStream(24),{mimeType:'video/webm'});r.ondataavailable=e=>chunks.push(e.data);r.onstop=()=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};r.start();setTimeout(()=>r.stop(),6000);});true;`);
+ const motion=await ev(`game.cats.map(c=>['pupil','paw','tail'].map(n=>Array.from(c.meshes.find(m=>m.mesh.name.startsWith(n)).mesh.geometry.attributes.position.array)))`);
+ await mouse('mouseMoved',{x:1200,y:400});await delay(350);
+ const middle=await ev(`game.cats.map(c=>['pupil','paw','tail'].map(n=>Array.from(c.meshes.find(m=>m.mesh.name.startsWith(n)).mesh.geometry.attributes.position.array)))`);
+ await delay(350);
+ const moved=await ev(`game.cats.map(c=>['pupil','paw','tail'].map(n=>Array.from(c.meshes.find(m=>m.mesh.name.startsWith(n)).mesh.geometry.attributes.position.array)))`);
+ for(let i=0;i<5;i++)for(let j=0;j<3;j++)assert([middle,moved].some(sample=>sample[i][j].some((v,k)=>Math.abs(v-motion[i][j][k])>.005)),`cat ${i} articulated part ${j}`);
+ const close=await ev('game.project(0,.5,.6,1.3)');
+ const detail=await send('Page.captureScreenshot',{format:'png',clip:{x:close.x-90,y:close.y-150,width:220,height:340,scale:2}});
+ fs.writeFileSync(path.join(__dirname,'screenshots','05-cat-close.png'),Buffer.from(detail.data,'base64'));
+ await ev(`window.recording=new Promise(resolve=>{const chunks=[],r=new MediaRecorder(document.querySelector('canvas').captureStream(24),{mimeType:'video/webm'});r.ondataavailable=e=>chunks.push(e.data);r.onstop=()=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.readAsDataURL(new Blob(chunks,{type:'video/webm'}));};r.start();setTimeout(()=>r.stop(),8500);});true;`);
+ await mouse('mouseMoved',{x:220,y:350});await delay(600);await mouse('mouseMoved',{x:1100,y:650});await delay(600);
  const p=await ev('game.project(0,.5,.86,1.45)');await mouse('mousePressed',p);assert.equal(await ev('game.drag?.c.id'),0,'raycast selection');await delay(400);
  const pressed=await ev('Math.min(...game.cats[0].meshes.find(m=>m.mesh.name==="jelly_body").d.filter((_,i)=>i%3===1))');assert(pressed<-.15,'local vertex indentation');await shot('02-3d-press.png');
  await mouse('mouseMoved',{x:p.x-70,y:p.y-60});await delay(500);assert(await ev('game.drag.moved'),'lift input');
