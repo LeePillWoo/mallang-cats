@@ -54,5 +54,37 @@ let ws;
   }
   assert.equal(await ev('document.querySelector("#count").textContent'),'20 / 20');await delay(600);sound(await ev('bodies()'));if(n<3)await ev('document.querySelector("#next").click()');
  }
- assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:4,pressed,lying,hung,slosh,still,landing,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
+
+ // ---- Is the body where its cells are? Torso and head are drawn from above the way the camera shows them (a point higher up shows further up the screen), 40 px to a cell, and counted against the cells:
+ // Off = share of that area outside its cells, Far = how far out it reaches (in cells), emptiest = the least any one cell is covered by torso and head, stray = the spine's distance from the line through the middles of its cells.
+ const FIT=`(async()=>{window.SHAPES=(await import('./puzzle.js')).shapes;
+window.fit=(i,cells)=>{const c=game.cats[i],S=40,yb=game.support(c),s0=game.world(0,0,0),tilt=(game.world(0,1,0).y-s0.y)/(game.world(0,0,1).y-s0.y);
+ cells=cells||c.cells.map(([a,b])=>[c.root.position.x+a,c.root.position.z+b]);const x0=Math.min(...cells.map(v=>v[0]))-2,z0=Math.min(...cells.map(v=>v[1]))-2,W=Math.round((Math.max(...cells.map(v=>v[0]))+3-x0)*S),H=Math.round((Math.max(...cells.map(v=>v[1]))+3-z0)*S);
+ const V=c.root.position.clone(),seen=(m,x,y,z)=>{V.set(x,y,z).applyMatrix4(m);return[(V.x-x0)*S,(V.z+(V.y-yb)*tilt-z0)*S];};
+ const paint=meshes=>{const cv=new OffscreenCanvas(W,H),g=cv.getContext('2d',{willReadFrequently:true});g.fillStyle=g.strokeStyle='#000';
+  for(const m of meshes){m.updateWorldMatrix(true,false);const p=m.geometry.attributes.position.array,ix=m.geometry.index.array,q=k=>seen(m.matrixWorld,p[k*3],p[k*3+1],p[k*3+2]);
+   for(let t=0;t<ix.length;t+=3){const a=q(ix[t]),b=q(ix[t+1]),d=q(ix[t+2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(d[0],d[1]);g.closePath();g.fill();g.stroke();}}
+  return g.getImageData(0,0,W,H).data;};
+ const out=(x,z)=>Math.min(...cells.map(([a,b])=>Math.hypot(Math.max(a-x,0,x-a-1),Math.max(b-z,0,z-b-1))));
+ const count=d=>{let n=0,off=0,far=0;const per=cells.map(()=>0);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>127){n++;const wx=x0+(x+.5)/S,wz=z0+(y+.5)/S,e=out(wx,wz);if(e>0){off++;if(e>far)far=e;}else per[cells.findIndex(([a,b])=>wx>=a&&wx<a+1&&wz>=b&&wz<b+1)]++;}return{n,off:off/n,far,per:per.map(v=>v/S/S)};};
+ const body=c.skins.find(m=>m.body).mesh,head=c.head.children.find(m=>m.name==='head'),t=count(paint([body])),h=count(paint([head])),all=count(paint([body,head]));
+ // the spine against the line through the middles of its cells (cells are listed head first; the 2×2 is a blob, lying down the line between its two columns)
+ const line=c.shape===1?[[1,.5],[1,1.5]]:SHAPES[c.shape].map(([a,b])=>[a+.5,b+.5]),seg=(x,z,[ax,az],[bx,bz])=>{const dx=bx-ax,dz=bz-az,u=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-dx*u,z-az-dz*u);};
+ let stray=0,spineOff=0;for(let k=0;k<c.px.length;k++){let best=9;for(let j=0;j+1<line.length;j++)best=Math.min(best,seg(c.px[k],c.pz[k],line[j],line[j+1]));stray=Math.max(stray,best);V.set(c.px[k],0,c.pz[k]);c.model.localToWorld(V);spineOff=Math.max(spineOff,out(V.x,V.z));}
+ const r=v=>Math.round(v*100)/100;return{id:c.id,shape:c.shape,turns:c.turns,torsoOff:r(t.off),torsoFar:r(t.far),headOff:r(h.off),headFar:r(h.far),emptiest:r(Math.min(...all.per)),per:all.per.map(r),stray:r(stray),spineOff:r(spineOff)};};
+  // the cells the outline on the rug goes round, read off the outline itself: a cell is inside if an odd number of its upright edges lie to the right of it
+  window.ghostCells=()=>{const e=game.ghost,v=e.filter(a=>a[2]),xs=[...new Set(e.filter(a=>!a[2]).map(a=>a[0]))],zs=[...new Set(v.map(a=>a[1]))];return xs.flatMap(x=>zs.filter(z=>v.filter(a=>Math.abs(a[1]-z)<.1&&a[0]>x).length%2).map(z=>[x-.5,z-.5]));};})()`;
+ const LIMIT={torsoOff:.08,torsoFar:.2,headOff:.2,headFar:.35,stray:.3,spineOff:.02},worst={torsoOff:0,torsoFar:0,headOff:0,headFar:0,stray:0,spineOff:0,emptiest:1};let fitted=0;
+ const judge=(r,what)=>{fitted++;for(const k in LIMIT){assert(r[k]<=LIMIT[k],what+': '+k+' '+JSON.stringify(r));worst[k]=Math.max(worst[k],r[k]);}assert(r.emptiest>=.25,what+': a cell it lies on is left nearly empty '+JSON.stringify(r));worst.emptiest=Math.min(worst.emptiest,r.emptiest);};
+ // The outline shown while carrying and the body after the drop are the same cells — every cat, every turn, real keys, on the first rug (a plain 5×4, so every turn fits in its corner).
+ await ev('document.querySelector("#next").click()');await ev(FIT);
+ for(let i=0;i<5;i++)for(let k=0;k<4;k++){await ev('document.querySelector("#reset").click()');await choose(i);await key(' ','Space');for(let j=0;j<k;j++)await key('r','KeyR');
+  assert.equal(await ev('game.preview'),'#58b946',`cat ${i} turned ${k} fits in the corner`);const cells=await ev('ghostCells()');await key(' ','Space');await delay(900);
+  const r=await ev(`fit(${i},${JSON.stringify(cells)})`);assert(await ev(`game.cats[${i}].placed&&game.cats[${i}].cells.length`)===cells.length&&r.turns===k,'dropped where the outline was: '+JSON.stringify(r));judge(r,`dropped in its outline, cat ${i} turn ${k}`);}
+ const ghostFits=fitted;
+ // Every cat in every shape, both poses, all four turns — and the square and the straight one lying the other way round too.
+ for(const flip of [0,1])for(const pose of [0,1])for(let sh=0;sh<5;sh++){const q=`?order=${[0,1,2,3,4].map(i=>(i+sh)%5).join('')}&pose=${String(pose).repeat(5)}`+(flip?'&flip=1':'');
+  await send('Page.navigate',{url:(process.env.TEST_URL||'http://127.0.0.1:8791')+'/'+q});for(let i=0;i<150;i++){if(await ev(`location.search==='${q}'&&window.game?.ready`))break;await delay(100);}await ev(FIT);await delay(900);
+  for(let k=0;k<4;k++){for(const r of await ev('[0,1,2,3,4].map(i=>fit(i))'))if(!flip||r.shape===1||r.shape===2)judge(r,`lying ${q} turn ${k}`);await ev('for(const c of game.cats){game.select(c);game.turn();}');await delay(600);}}
+ assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:4,fit:{ghostFits,lying:fitted-ghostFits,worst},pressed,lying,hung,slosh,still,landing,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});

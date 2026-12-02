@@ -43,8 +43,10 @@ function load(n){if(drag)finish(true);level=n;selected=null;$('#celebration').hi
  for(let i=0;i<l.h*4+6;i++)for(const s of [-1,1]){const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:'#efe6c4'},false);f.position.set(s*(l.w/2+.9),.0,-l.h/2-.65+i*.25);board.add(f);}
  for(let z=0;z<l.h;z++)for(let x=0;x<l.w;x++)if(allowed.has(key(x,z))){const t=mesh(PUFF,{color:(x+z)%2?'#f3e6c6':'#ecdcb6'},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
  resize();layMats();cats.forEach(c=>{c.placed=false;c.gx=c.gz=0;c.fly=null;home(c);c.ry=c.root.position.y;if(c.held)land(c,false);});update();$('#status').textContent='고양이를 꾹 눌러 보세요. 끌어서 포근한 깔개에 눕혀 주세요.';}
-function orient(c){const a=c.turns*Math.PI/2;const pts=shapes[c.shape].map(([x,z])=>[Math.round(x*Math.cos(a)-z*Math.sin(a)),Math.round(x*Math.sin(a)+z*Math.cos(a))]);const minx=Math.min(...pts.map(v=>v[0])),minz=Math.min(...pts.map(v=>v[1]));
- c.model.rotation.y=-a;c.model.position.set(-minx,0,-minz);}
+// Turn the body with its cells. A cell is a square, not a point: turned, its corner ends up on the far side of the pivot, so it is the
+// cell centres that are turned and the body is pushed back until the first of them sits at (.5,.5) again — the same thing rotate() does to c.cells.
+function orient(c){const a=c.turns*Math.PI/2,co=Math.cos(a),si=Math.sin(a),pts=shapes[c.shape].map(([x,z])=>[(x+.5)*co-(z+.5)*si,(x+.5)*si+(z+.5)*co]);
+ c.model.rotation.y=-a;c.model.position.set(Math.round(.5-Math.min(...pts.map(v=>v[0]))),0,Math.round(.5-Math.min(...pts.map(v=>v[1]))));}
 function select(c){selected=c;$('#cat-buttons').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===c.id)));}
 function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.length,0);$('#count').textContent=`${n} / 20`;if(n===20){$('#celebration').hidden=false;sound('clear');}}
 function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.clone());drag={c,start,local,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position),px:c.root.position.x,pz:c.root.position.z,rx:0,rz:0};press(c,local);sound('press',c.id);}
@@ -83,8 +85,8 @@ $('#rotate').onclick=turn;$('#reset').onclick=()=>load(level);$('#next').onclick
 
 async function init(){const loader=new GLTFLoader(),q=new URLSearchParams(location.search),o=q.get('order');
  // Who naps in which shape — and which way round — is drawn fresh every run (?order=01234 pins it, for tests and screenshots).
- const order=o?.length===5?[...o].map(Number):[0,1,2,3,4].sort(()=>Math.random()-.5),alt=q.get('pose'); // ?pose=01011 pins each cat's pose variant too
- for(let id=0;id<5;id++){const c=makeCat(await loader.loadAsync(`./assets/cat-${id}.glb`),id,order[id],!o&&[1,2].includes(order[id])&&Math.random()<.5,alt?alt[id]==='1':Math.random()<.5);
+ const order=o?.length===5?[...o].map(Number):[0,1,2,3,4].sort(()=>Math.random()-.5),alt=q.get('pose'); // ?pose=01011 pins each cat's pose variant too, and &flip=1 lays the two shapes that can lie either way round the other way
+ for(let id=0;id<5;id++){const c=makeCat(await loader.loadAsync(`./assets/cat-${id}.glb`),id,order[id],[1,2].includes(order[id])&&(o?q.get('flip')==='1':Math.random()<.5),alt?alt[id]==='1':Math.random()<.5);
   c.model.userData.cat=c;c.cells=shapes[c.shape];c.turns=0;scene.add(c.root);cats.push(c);const b=document.createElement('button');b.textContent=roster[id].name;b.style.borderColor=roster[id].color;b.onclick=()=>select(c);$('#cat-buttons').append(b);}
  load(0);ready=true;}
 new ResizeObserver(resize).observe(canvas);
@@ -101,7 +103,7 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
       o.model.localToWorld(_p.set(o.A[10],0,o.A[11]));const pts=[[c.A[10],c.A[11]],[c.A[4],c.A[5]],[c.A[8],c.A[9]]].map(([x,z])=>{const w=c.model.localToWorld(_q.set(x,0,z));return[w.x-drag.rx,w.z-drag.rz];}),faces=cats.filter(q=>q!==c&&q.placed).map(q=>{const w=q.model.localToWorld(_q.set(q.A[10],0,q.A[11]));return[w.x,w.z,q===o?4:2];});let best=1e9; // its face above all, but not by hiding a neighbour's
       for(let k=0;k<12;k++)for(const m of [0,.7,1.1,1.5,2]){const sx=Math.cos(k*.5236)*m,sz=Math.sin(k*.5236)*m;let cost=m*.35+.3*Math.hypot(pts[0][0]+sx-_p.x,pts[0][1]+sz-_p.z)+Math.max(0,-sz)*.5;for(const p of pts)for(const f of faces)cost+=f[2]*Math.max(0,1.05-Math.hypot(p[0]+sx-f[0],p[1]+sz-f[1]));if(cost<best-1e-6){best=cost;tx=sx;tz=sz;}}}
      drag.rx+=(tx-drag.rx)*Math.min(1,dt*9);drag.rz+=(tz-drag.rz)*Math.min(1,dt*9);c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz;}}
-   env.gaze=hasGaze?gaze:null;env.look=drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).add(drag.c.model.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null;
+   env.gaze=hasGaze?gaze:null;env.look=drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null;
    env.floor=support(c);tick(c,t,dt,env);}
   room.update(t);}
  renderer.render(scene,camera);requestAnimationFrame(frame);}
@@ -109,6 +111,6 @@ applyQuality();requestAnimationFrame(frame);
 init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. node serve.cjs로 실행해 주세요.';console.error(e);});
 // Read-only QA measurements and projections; input tests still use real mouse/keyboard events.
 window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0){const c=cats[i];c.turns=0;c.cells=shapes[c.shape].map(a=>[...a]);for(let k=0;k<turns;k++){c.cells=rotate(c.cells);c.turns++;}orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);land(c);update();},
- solve(){const tg=solution(level);cats.forEach((c,i)=>{const t=tg[c.shape],mx=Math.min(...t.map(v=>v[0])),mz=Math.min(...t.map(v=>v[1])),want=t.map(([x,z])=>key(x-mx,z-mz)).sort().join(';');let cells=shapes[c.shape],k=0;while(k<4&&cells.map(v=>key(...v)).sort().join(';')!==want){cells=rotate(cells);k++;}this.put(i,mx,mz,k);});},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get cats(){return cats},get drag(){return drag},get level(){return level},get portrait(){return portrait},get quality(){return quality},solution,load,select,turn,fits,slot,
+ solve(){const tg=solution(level);cats.forEach((c,i)=>{const t=tg[c.shape],mx=Math.min(...t.map(v=>v[0])),mz=Math.min(...t.map(v=>v[1])),want=t.map(([x,z])=>key(x-mx,z-mz)).sort().join(';');let cells=shapes[c.shape],k=0;while(k<4&&cells.map(v=>key(...v)).sort().join(';')!==want){cells=rotate(cells);k++;}this.put(i,mx,mz,k);});},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get portrait(){return portrait},get quality(){return quality},solution,load,select,turn,fits,slot,
  project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
  world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};
