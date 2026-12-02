@@ -11,14 +11,14 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||'eval failed');return r.result.value;};
  await send('Page.enable');await send('Runtime.enable');await send('Emulation.setDeviceMetricsOverride',{width:W,height:H,deviceScaleFactor:DEV?2:1,mobile:!!DEV});if(DEV)await send('Emulation.setTouchEmulationEnabled',{enabled:true});
- const open=async q=>{await send('Page.navigate',{url:base+'/?'+q});for(let i=0;i<150;i++){if(await ev('window.game?.ready'))break;await delay(100);}await ev("document.querySelector('.scene-label').style.visibility='hidden';1");};
+ const open=async q=>{await send('Page.navigate',{url:base+'/?'+q});for(let i=0;i<150;i++){if(await ev('window.game?.ready'))break;await delay(100);}await ev("document.querySelector('.scene-label').style.visibility='hidden';document.head.insertAdjacentHTML('beforeend','<style>#celebration{display:none!important}</style>');1");};
  const shot=async name=>fs.writeFileSync(path.join(out,name),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  const mouse=(type,x,y)=>send('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
  const touch=(type,pts)=>send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
  const rec=()=>ev("window.rec=new Promise(res=>{const ch=[],r=new MediaRecorder(document.querySelector('canvas').captureStream(30),{mimeType:'video/webm',videoBitsPerSecond:8e6});r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(new Blob(ch,{type:'video/webm'}));};r.start();window.stopRec=()=>r.stop();});1");
  const save=async(name,cols=6,rows=4,fps=3)=>{await ev('stopRec();1');const webm=path.join(os.tmpdir(),name+'.webm');fs.writeFileSync(webm,Buffer.from(await ev('window.rec'),'base64'));
   try{execFileSync('ffmpeg',['-y','-loglevel','error','-i',webm,'-c:v','libx264','-pix_fmt','yuv420p','-crf','22','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2',path.join(out,name+'.mp4')]);
-   execFileSync('ffmpeg',['-y','-loglevel','error','-i',webm,'-vf',`fps=${fps},scale=400:-1,tile=${cols}x${rows}`,'-frames:v','1',path.join(out,name+'-frames.png')]);}catch(e){console.log('ffmpeg:',e.message);}};
+   execFileSync('ffmpeg',['-y','-loglevel','error','-i',webm,'-vf',`fps=${fps},scale=${cols>4?400:640}:-1,tile=${cols}x${rows}`,'-frames:v','1',path.join(out,name+'-frames.png')]);}catch(e){console.log('ffmpeg:',e.message);}};
  // where a cat sits right now, as canvas pixels (for real pointer input)
  const at=i=>ev(`(()=>{const c=game.cats[${i}],w=Math.max(...c.cells.map(v=>v[0]))+1,h=Math.max(...c.cells.map(v=>v[1]))+1,[x,z]=c.cells[Math.min(1,c.cells.length-1)],p=game.project(${i},x+.5,.3,z+.5);return[p.x,p.y]})()`);
  const cell=(gx,gz)=>ev(`(()=>{const o=game.origin,p=game.world(o.x+${gx},.3,o.z+${gz});return[p.x,p.y]})()`);
@@ -33,12 +33,12 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
    await glide([a[0],a[1]-40],to,26);await delay(700);await mouse('mouseReleased',...to);await delay(2300);}
   await save('motion-pick-drop',6,5,2.5);
  }else if(scene==='overlap'){ // every cat gets someone lowered onto it, then dropped on it
-  await open('order=01234&pose=01010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(1.9,0,-.2);1");await delay(2500);
+  await open('order=01234&pose=01010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2.2,0,-.5);1");await delay(2500);
   for(const [under,carried] of [[2,4],[1,0],[3,1],[0,3],[4,2]]){await rec();await delay(400);
    await ev(`(()=>{const u=game.cats[${under}].root.position;game.hold(${carried},u.x-2.2,u.z+.3);})()`);await delay(700);
    for(let k=1;k<=10;k++){await ev(`(()=>{const u=game.cats[${under}].root.position;game.carry(u.x-2.2+2.2*${k}/10,u.z+.3-.3*${k}/10);})()`);await delay(45);}
    await delay(2600);await ev('game.drop();1');await delay(2600);await ev('game.solve();1');await delay(900);
-   await save('motion-overlap-'+['salgu','moka','huchu','bam','tori'][under],6,4,3.4);}
+   await save('motion-overlap-'+['salgu','moka','huchu','bam','tori'][under],4,3,1.6);}
  }else if(scene==='idle'){ // nobody touches anything: breathing, blinking, yawns, tails, Zz, dust in the light
   await open('order=40312&pose=10010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(1.5,0,-.1);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
   for(let k=0;k<=40;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}

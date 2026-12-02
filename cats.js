@@ -48,11 +48,11 @@ export const POSES=[
    [[2.50,.50,.1],[2.62,.22,.1],[2.84,.02,.1],[3.06,.10,.12],[3.10,.34,.14]],[180,180],.98,[1.5,1.5,.44,90])]];
 function rotatePose(p,cx,cz,a){const q=p.slice(),c=Math.cos(a),s=Math.sin(a),r=(i,j)=>{const x=p[i]-cx,z=p[j]-cz;q[i]=cx+x*c-z*s;q[j]=cz+x*s+z*c;};
  for(let i=0;i<5;i++){r(i*2,i*2+1);r(I.tl+i*3,I.tl+i*3+1);}r(I.hd,I.hd+1);r(I.pr,I.pr+1);q[I.hd+3]+=a;q[I.pr+3]+=a;for(let i=0;i<4;i++)q[I.lg+i*5]+=a;return q;}
-// Picked up: the whole cat hangs long and loose from where it is held.
-function heldPose(shape){const cs=shapes[shape],w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1,cx=w/2,cz=h/2,L=.5*cs.length+.5,z=cz-L/2-.25,s=z+.45;
+// Picked up: seen from above, a dangling cat is mostly head, shoulders and paws — the body bunches up short under the hand and swings.
+function heldPose(shape){const cs=shapes[shape],w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1,cx=w/2,cz=h/2,L=Math.min(1.5,.3*cs.length+.5),z=cz-L/2-.2,s=z+.42;
  const p=pose([[cx,s],[cx+.03,s+L*.25],[cx-.03,s+L*.5],[cx+.02,s+L*.75],[cx,s+L]],[cx,z,.05,0,-6,0],[[150,-12,1.05,180],[30,-12,1.05,180],[125,-8,1.1,180],[55,-8,1.1,180]],
-  [[cx,s+L+.05,.1],[cx+.05,s+L+.3,.1],[cx-.04,s+L+.55,.1],[cx+.04,s+L+.75,.1],[cx,s+L+.95,.1]],[0,0],.9,[cx,s+L*.3,.42,0]);
- return h>=w?p:rotatePose(p,cx,cz,Math.PI/2);}
+  [[cx,s+L+.05,.1],[cx+.05,s+L+.3,.1],[cx-.04,s+L+.55,.1],[cx+.04,s+L+.75,.1],[cx,s+L+.95,.1]],[0,0],1.04,[cx,s+L*.3,.46,0]);
+ return p;}
 
 // ---- faces: drawn flat, swapped per expression (no 3D eyelids)
 const LOOKS=[
