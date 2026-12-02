@@ -88,7 +88,7 @@ def ell(X, Y, cx, cy, rx, ry, rot=0, soft=.15):
 
 def furry(f, coord, amp=.08, freq=9, edge=.03):
     """Turn a signed field (>0 inside) into a mask with a fur-tufted zigzag edge."""
-    return sm(-edge, edge, f + amp * (tri(coord * freq) - .5))
+    return sm(-edge, edge, f + amp * .3 * (tri(coord * freq) - .5))
 
 
 INK = hexc('#5B2B3A')
@@ -197,17 +197,12 @@ def head_tex(name, X, V, F, st, wob, E):
             ink = np.maximum(ink, stroke(X, V, [(ox, oy), (ox + s * .09, oy + .10)], .02, (1, .2)))
         # open smile with tongue and one little fang
         mth = ell(X, V, 0, -.52, .15, .13, soft=.12) * (V < -.445 + .02 * np.cos(X * 20))
-        rgb = mix(rgb, hexc('#8E3238'), mth * (F > 0))
-        rgb = mix(rgb, hexc('#F08C8E'), ell(X, V, 0, -.60, .10, .07, soft=.2) * mth)
-        rgb = mix(rgb, np.ones(3), ell(X, V, -.085, -.47, .022, .035, soft=.3) * (F > 0))
         ink = np.maximum(ink, stroke(X, V, [(0, -.39), (0, -.44)], .013))
         ink = np.maximum(ink, stroke(X, V, [(-.21, -.40), (-.11, -.455), (0, -.44), (.11, -.455), (.21, -.40)], .015, (.4, .4)))
         ink = np.maximum(ink, (ell(X, V, 0, -.52, .165, .145, soft=.08) - ell(X, V, 0, -.52, .15, .13, soft=.08)).clip(0, 1) * (V < -.45))
     for i, s in enumerate((-1, 1)):      # fur around the eye matches the eyelid shells
-        rgb = mix(rgb, E['lid'][i], ell(X, V, s * E['x'], E['v'], E['rx'] * 1.08, E['rv'] * 1.08, soft=.2) * (F > 0))
-    rgb = _streak(rgb, st)
-    rgb = _shade(rgb, X, V, F, wob)
-    rgb = mix(rgb, INK, np.clip(ink, 0, 1) * (F > 0) * .92)
+        pass
+    rgb = _shade(rgb, X, V, F, wob, .10)
     return np.clip(rgb, 0, 1)
 
 
@@ -285,4 +280,29 @@ def cloth_tex(main, second, stitch, n=256):
     along = np.where(np.minimum(uu, 1 - uu) < np.minimum(Vv, 1 - Vv), Vv, uu)
     dash = (np.abs(edge - .055) < .012) & ((along * 22) % 1 < .6)
     rgb = mix(rgb, hexc(stitch), dash * .85)
+    return np.clip(rgb, 0, 1)
+
+
+def body_tile(name, n=512):
+    """Flat-colour body pattern, seamless: S wraps every 2 cells along the spine, A wraps around the body (0 = belly)."""
+    S, A = np.meshgrid(np.linspace(0, 2, n, endpoint=False), np.linspace(-np.pi, np.pi, n // 2)); a = np.abs(A)
+    wob = (fbm(n // 2, n, 3, 4, 11, 2, tx=True) - .5)
+    dS = lambda c: (S - c + 1) % 2 - 1
+    dA = lambda c: (A - c + np.pi) % (2 * np.pi) - np.pi
+    spot = lambda cs, ca, rs, ra: sm(1.06, .94, np.hypot(dS(cs) / rs, dA(ca) / ra) + wob * .25)
+    if name in ('salgu', 'huchu'):
+        base, belly, dk = (hexc('#F2983C'), hexc('#FCEACB'), hexc('#C9621F')) if name == 'salgu' else (hexc('#968C8E'), hexc('#DDD0C4'), hexc('#5F5661'))
+        rgb = np.broadcast_to(base, S.shape + (3,)).copy()
+        q = np.abs(((S * 2 + .22 * np.cos(A) + wob * .12) % 1) - .5)                 # four bold bands per tile, tapering toward the belly
+        rgb = mix(rgb, dk, sm(.02, -.02, q - .17 * sm(.95, 1.7, a)))
+        rgb = mix(rgb, belly, sm(.04, -.04, a - .68 - wob * .2))
+    elif name == 'bam':
+        rgb = np.broadcast_to(hexc('#473340'), S.shape + (3,)).copy()
+    elif name == 'moka':
+        rgb = np.broadcast_to(hexc('#F9E8CB'), S.shape + (3,)).copy()
+        rgb = mix(rgb, hexc('#9C6B43'), np.maximum(spot(.45, 2.3, .36, .95), spot(1.45, -2.0, .30, .8)))
+    else:
+        rgb = np.broadcast_to(hexc('#FCECD2'), S.shape + (3,)).copy()
+        rgb = mix(rgb, hexc('#F0923A'), np.maximum(spot(.40, 2.5, .40, .95), spot(1.55, 1.9, .26, .7)))
+        rgb = mix(rgb, hexc('#5C4047'), np.maximum(spot(1.30, -2.5, .40, 1.0), spot(.35, -1.7, .22, .6)))
     return np.clip(rgb, 0, 1)
