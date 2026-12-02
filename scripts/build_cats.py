@@ -444,7 +444,7 @@ CATS = {
         whiskers=[(.36, -.10, 10, .30), (.38, -.18, -4, .33), (.35, -.26, -16, .27)], body=dict(gh=1.14)),
     # 후추 v2 ("round mochi", concept/cats/huchu/v2.png): a wide round head, small folded ears, dot eyes set wide, a broad cream muzzle, no whiskers
     'huchu': dict(id=2, shade=(.82, .78, .87), fur='#C4C1CD', paw='#F8EFDD', mitts=True, stripe='#7B7584', whisk='#6A4A58', tail_r=.092, tail_col=stripes_tail('#C4C1CD', '#7B7584'),
-        head=dict(rx=.45, rv=.365, rf=.34, ew=.80, cheek=[(.09, -.34, .5)], top=.04, sq=.85, hz=.33, tilt=0,
+        head=dict(rx=.47, rv=.35, rf=.34, ew=.80, cheek=[(.09, -.34, .5)], top=.04, sq=.85, hz=.33, tilt=0,
                   bumps=[(.42, -.42, .03, .26), (0, -.40, .02, .2)]),
         eye=dict(x=.37, v=-.08, r=.052, roll=0, lin=-62, lout=62, up=54, lo=45, e=.9, lid=('#C4C1CD', '#C4C1CD'), lashw=.15),
         nose=dict(v=-.22, w=.042, col='#F29AA6'),

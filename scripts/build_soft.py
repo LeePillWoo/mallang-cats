@@ -73,7 +73,7 @@ def build_leg(sp, hind):
     """Short chubby leg along +X from its shoulder/hip, toe creases on top, pink pads underneath."""
     L = .40 if hind else .36; mitt = sp.get('mitts')          # 후추's paws: cream nearly all the way up, bolder toe lines, no pads (they are only ever seen from above)
     rad = [(.215, .15), (.155, .125), (.175, .125)] if hind else [(.135, .115), (.13, .11), (.165, .12)]
-    mb = limb([np.array([-.10, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp['fur'], sp['paw'], (.34 if hind else .24) if mitt else .52, sp['stripe'], segs=16, start=.3, toe_r=2.2 if mitt else 1.)
+    mb = limb([np.array([-.10, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp['fur'], sp['paw'], (.34 if hind else .24) if mitt else .52, sp['stripe'], segs=16, start=.3, toe_r=3. if mitt else 1.)
     for x, y, r in () if mitt else ((L - .085, 0, .062), (L + .0, -.068, .03), (L + .03, 0, .032), (L + .0, .068, .03)):
         v, f, _ = blob((x, y, -.108), (r, r * .9, .02), nr=5, ns=8); mb.add(v, f, None, hexc('#F2A0A4'))
     return mb

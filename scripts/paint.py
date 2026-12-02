@@ -159,7 +159,7 @@ def head_tex(name, X, V, F, st, wob, E):
             m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, .03), (s * .86, -.02), (s * .68, -.03)], .075, (1, .25), .2))
             m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, -.25), (s * .85, -.28), (s * .66, -.26)], .075, (1, .25), .2))
         rgb = mix(rgb, dk, m * (F > -.2))
-        rgb = mix(rgb, cream, sm(-.025, .025, 1 - np.sqrt((X / .80) ** 2 + ((V + .62) / .56) ** 2)) * (F > 0))
+        rgb = mix(rgb, cream, sm(-.025, .025, 1 - (np.abs(X / .84) ** 2.8 + np.abs((V + .64) / .55) ** 2.8) ** (1 / 2.8)) * (F > 0))
     elif name == 'bam':
         d = hexc('#4A3540'); cream = hexc('#F7EAD2')
         rgb = np.broadcast_to(d, X.shape + (3,)).copy()

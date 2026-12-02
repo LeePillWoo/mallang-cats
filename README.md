@@ -9,6 +9,8 @@ Three.js 0.170.0과 GLTFLoader를 `vendor/`에 고정해 두어 실행 중 외�
 | 이전 버전(왼쪽) ↔ 지금(오른쪽), 같은 판·같은 배정 | ![비교](screenshots/compare-before-after.png) |
 | 방 전체 | ![방](screenshots/room.png) |
 | 자세 모음(판 10장: 다섯 마리 × 칸 모양 다섯 × 자세 둘) | ![자세](screenshots/poses-all.png) |
+| 후추 새 원화(왼쪽 위) ↔ 게임 속 후추. 이 표의 다른 그림과 아래 영상은 후추를 바꾸기 전에 찍은 것입니다 | ![후추](screenshots/huchu-v2-compare.png) |
+| 후추: 칸 모양 다섯 × 자세 둘, 누운 모습과 들린 모습 | ![후추 모음](screenshots/huchu-v2-shapes.png) |
 
 움직임: 들어 올린 상태 [ㄴ자](screenshots/motion-held-L.mp4) [네모](screenshots/motion-held-square.mp4) [일자](screenshots/motion-held-line.mp4) · [집기 → 놓기](screenshots/motion-pick-drop.mp4) · [대기 중](screenshots/motion-idle.mp4) · 겹침 반응 [살구](screenshots/motion-overlap-salgu.mp4) [모카](screenshots/motion-overlap-moka.mp4) [후추](screenshots/motion-overlap-huchu.mp4) [밤](screenshots/motion-overlap-bam.mp4) [토리](screenshots/motion-overlap-tori.mp4)
 (각 영상 옆의 `-frames.png`는 같은 영상을 프레임으로 펼친 것입니다.)
@@ -43,7 +45,7 @@ $env:HOST='0.0.0.0'; node serve.cjs
 ## 고양이가 하는 일
 
 - **대기 중**: 숨 쉬고, 천천히 깜빡이고, 가끔 하품·기지개, 꼬리를 느리게 탁탁, 자면 머리 위에 Zz. 모카는 거의 늘 졸고, 살구·토리는 커서를 따라 두리번거리고, 후추는 건드리면 움찔합니다.
-- **소품**: 살구 털실, 모카 빵, 후추 체크 담요(배에 덮음)와 두툼한 목도리, 밤 책, 토리 깃털 장난감. 깨어 있으면 굴리거나 흔듭니다.
+- **소품**: 살구 털실, 모카 빵, 밤 책, 토리 깃털 장난감. 깨어 있으면 굴리거나 흔듭니다. 후추는 장난감 대신 짧은 보라 목도리 끝을 가슴 앞에 모은 두 발로 쥐고 있고, 놀라거나 들리면 더 꼭 쥡니다.
 - **이미 누운 고양이 위로 다른 고양이를 가져가면**: 밑 고양이는 올려다보며 귀를 젖히고 성격대로 반응합니다(살구 수다스러운 항의, 모카 눈 반쯤 뜨고 투덜, 후추 울먹이며 움츠림, 밤 실눈으로 하악, 토리 신나서 장난). 든 고양이는 칸 모양을 유지한 채 **옆으로 비켜서** 두 얼굴이 다 보이게 마주 봅니다. 그대로 놓으면 밑 고양이가 밀어내고(모카는 한 바퀴 굴러서, 밤·살구·토리는 앞발로), 위 고양이는 튕겨서 제자리로 돌아가 출렁입니다.
 
 ## 구조
@@ -85,6 +87,7 @@ node scripts/sheet.cjs out-dir              # 다섯 마리 × 칸 모양 다섯
 - `test.cjs` — 설치된 Chrome을 띄워 실제 마우스·키보드 입력으로 확인합니다: 누르면 눌림, 끌면 들리되 척추 전체가 자기 칸 위에 머물고 머리가 어깨에 붙어 있음, 빨리 옮기면 끝이 뒤처졌다가 멈추면 제자리로, 초록·붉은 테두리, 놓으면 착지 출렁임 뒤 누운 자세로 복귀, 판 밖·겹침 거부, 겹칠 때 밑 고양이 반응과 위 고양이의 비켜서기·튕겨 돌아가기, 네 판 클리어, 소리·음소거, 몸의 모든 정점이 숫자이고 바닥을 뚫지 않음, 콘솔 오류 0개.
 - `scripts/film.cjs` — 가까이서 찍은 영상(`.mp4`)과 프레임 모음(`-frames.png`), 휴대폰 세로·태블릿 가로 화면(Chrome 기기 흉내, 실제 터치 입력)을 `screenshots/`에 씁니다. ffmpeg가 필요합니다.
 - `scripts/snap.cjs` — 화면 한 장.
+- `scripts/huchu.cjs out-dir [주소]` — 후추만 가까이: 표정 셋(기본·놀람·졸림), 일자·ㄴ자 누운 모습과 들린 모습. 원화(`concept/cats/huchu/v2.png`)와 견줄 때 씁니다.
 
 ## 남은 한계
 
