@@ -32,6 +32,15 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
    await glide(a,[a[0],a[1]-40],6);await delay(900);for(let k=0;k<4&&await ev(`game.cats[${i}].cells.map(v=>v.join()).sort().join(';')`)!==want;k++){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'r',code:'KeyR'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'r',code:'KeyR'});await delay(450);}
    await glide([a[0],a[1]-40],to,26);await delay(700);await mouse('mouseReleased',...to);await delay(2300);}
   await save('motion-pick-drop',6,5,2.5);
+ }else if(scene==='held'){ // in the hand: an L, a square and a straight one — lifted, shaken side to side, swung round, stopped
+  await open('order=01423&pose=00000');
+  for(const [i,name] of [[0,'L'],[1,'square'],[3,'line']]){await ev(`(()=>{const c=game.cats[${i}],p=c.root.position;game.zoom(2,p.x+(p.x<0?1.8:-.8),p.z+.9);})()`);await delay(900);await rec();await delay(300);
+   const a=await ev(`(()=>{const c=game.cats[${i}],p=game.project(${i},c.A[4],.3,c.A[5]);return[p.x,p.y]})()`),b=[a[0],a[1]-40],go=async(x,y,n=5)=>{await glide([b[0],b[1]],[x,y],n,22);b[0]=x;b[1]=y;};
+   await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await delay(450);await glide(a,b,3,25);await delay(1100);await shot(`held-${name}.png`);
+   const s=a[0]<640?1:-1;await go(b[0]+s*190,b[1]);await delay(800);await go(b[0]-s*150,b[1]+60);await delay(800);
+   const c0=[...b];for(let k=1;k<=22;k++)await go(c0[0]+s*80*(1-Math.cos(k/22*6.283)),c0[1]+80*Math.sin(k/22*6.283),1);await delay(900);
+   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});await mouse('mouseReleased',...b);await delay(1500);
+   await save('motion-held-'+name,6,4,3.6);}
  }else if(scene==='overlap'){ // every cat gets someone lowered onto it, then dropped on it
   await open('order=01234&pose=01010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2.2,0,-.5);1");await delay(2500);
   for(const [under,carried] of [[2,4],[1,0],[3,1],[0,3],[4,2]]){await rec();await delay(400);

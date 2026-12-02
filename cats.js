@@ -48,11 +48,10 @@ export const POSES=[
    [[2.50,.50,.1],[2.62,.22,.1],[2.84,.02,.1],[3.06,.10,.12],[3.10,.34,.14]],[180,180],.98,[1.5,1.5,.44,90])]];
 function rotatePose(p,cx,cz,a){const q=p.slice(),c=Math.cos(a),s=Math.sin(a),r=(i,j)=>{const x=p[i]-cx,z=p[j]-cz;q[i]=cx+x*c-z*s;q[j]=cz+x*s+z*c;};
  for(let i=0;i<5;i++){r(i*2,i*2+1);r(I.tl+i*3,I.tl+i*3+1);}r(I.hd,I.hd+1);r(I.pr,I.pr+1);q[I.hd+3]+=a;q[I.pr+3]+=a;for(let i=0;i<4;i++)q[I.lg+i*5]+=a;return q;}
-// Picked up: seen from above, a dangling cat is mostly head, shoulders and paws — the body bunches up short under the hand and swings.
-function heldPose(shape){const cs=shapes[shape],w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1,cx=w/2,cz=h/2,L=Math.min(1.5,.3*cs.length+.5),z=cz-L/2-.2,s=z+.42;
- const p=pose([[cx,s],[cx+.03,s+L*.25],[cx-.03,s+L*.5],[cx+.02,s+L*.75],[cx,s+L]],[cx,z,.05,0,-6,0],[[150,-12,1.05,180],[30,-12,1.05,180],[125,-8,1.1,180],[55,-8,1.1,180]],
-  [[cx,s+L+.05,.1],[cx+.05,s+L+.3,.1],[cx-.04,s+L+.55,.1],[cx+.04,s+L+.75,.1],[cx,s+L+.95,.1]],[0,0],1.04,[cx,s+L*.3,.46,0]);
- return p;}
+// Picked up, a cat keeps the shape of its cells — you still have to see where it fits — and hangs from the hand like a rice cake:
+// a touch longer away from the grip, paws drooping. The give and the wobble come from tick().
+function hangPose(lie,gx,gz){const p=lie.slice(),out=(i,k)=>{const x=p[i]-gx,z=p[i+1]-gz,d=Math.hypot(x,z)||1,s=k*Math.min(d,1.6)/d;p[i]+=x*s;p[i+1]+=z*s;};
+ for(let i=0;i<5;i++){out(i*2,.06);out(I.tl+i*3,.1);}out(I.hd,.06);out(I.pr,.06);for(let i=0;i<4;i++)p[I.lg+i*5+1]=p[I.lg+i*5+1]*.4-.3;return p;}
 
 // ---- faces: drawn flat, swapped per expression (no 3D eyelids)
 const LOOKS=[
@@ -109,7 +108,7 @@ const NATURE=[{nap:.2,paddle:.9},{nap:.97,paddle:0},{nap:.6,paddle:.25},{nap:.5,
 
 export function makeCat(gltf,id,shape,flip,alt){
  const model=gltf.scene,root=new T.Group(),HS=HEADS[id],c={id,shape,root,model,HS,look:LOOKS[id],nat:NATURE[id],outlines:[],skins:[],legs:[],ears:[],sleep:.5,asleep:id!==4,alert:0,next:2+id,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
-  sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
+  sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,sag:0,sagv:0,gx:0,gz:0,fl:0,ox:0,oy:0,oz:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
  root.add(model);const parts={};model.traverse(o=>{if(o.isMesh){o.name=o.name.replace(/\.?\d{3}$/,'');parts[o.name]=o;}});
  const shade=parts.body.userData.shade;c.prof=parts.body.userData.prof;c.PN=c.prof.length/3;c.hz=parts.head.userData.hz;c.er=parts.head.userData.er;c.fa=parts.head.userData;
  const cv=document.createElement('canvas');cv.width=cv.height=FW;c.fctx=cv.getContext('2d');c.ftex=new T.CanvasTexture(cv);c.ftex.flipY=false;c.ftex.colorSpace=T.SRGBColorSpace;
@@ -124,9 +123,9 @@ export function makeCat(gltf,id,shape,flip,alt){
  c.prop=new T.Group();if(parts.prop)c.prop.add(parts.prop);model.add(c.prop);c.propAt=null;
  for(const n of ['body','clothes','tuft','wrap','tail'])if(parts[n]){const o=parts[n],par=o.geometry.attributes[Object.keys(o.geometry.attributes).find(a=>/param/i.test(a))].array,k=par.length/3,sn=new Float32Array(k),cs=new Float32Array(k);
   for(let i=0;i<k;i++){sn[i]=Math.sin(par[i*3+1]);cs[i]=Math.cos(par[i*3+1]);}o.frustumCulled=false;o.geometry.boundingBox=null;for(const ch of o.children)ch.frustumCulled=false;model.add(o);(n==='tail'?c:c.skins)[n==='tail'?'tail':c.skins.length]={mesh:o,par,sn,cs,cells:n==='clothes'||n==='tuft',body:n==='body',neck:n==='clothes'&&id>=2};}
- c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);
+ c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.py=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);
  const cs=shapes[shape],w=Math.max(...cs.map(v=>v[0]))+1,h=Math.max(...cs.map(v=>v[1]))+1;
- c.lie=flip?rotatePose(POSES[shape][alt?1:0],w/2,h/2,Math.PI):POSES[shape][alt?1:0];c.hang=heldPose(shape);c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);
+ c.lie=flip?rotatePose(POSES[shape][alt?1:0],w/2,h/2,Math.PI):POSES[shape][alt?1:0];c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);
  const ec=document.createElement('canvas');ec.width=ec.height=128;c.ectx=ec.getContext('2d');c.emote=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(ec),transparent:true,depthTest:false,toneMapped:false}));c.emote.renderOrder=9;c.emote.visible=false;root.add(c.emote);
  return c;}
 
@@ -141,7 +140,7 @@ function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=
  let lx=a*sgn(s)*pw(as,.88),ly=co>=0?h*(.42+.58*pw(ac,.92)):h*.42*(1-pw(ac,.45));
  if(off){const nx=lx/(a*a+1e-4),ny=(ly-.42*h)/(.3364*h*h+1e-4),nl=Math.hypot(nx,ny)+1e-9;lx+=nx/nl*off;ly+=ny/nl*off;}
  const k=c.kp[i]+(c.kp[i+1]-c.kp[i])*r;if(k>.01&&lx<-.9/k)lx=-.9/k;else if(k<-.01&&lx>-.9/k)lx=-.9/k; // never fold through the inside of a bend
- out[0]=c.px[i]+(c.px[i+1]-c.px[i])*r+ext*c.tx[e]+lx*tz;out[1]=Math.max(.002,ly+lift);out[2]=c.pz[i]+(c.pz[i+1]-c.pz[i])*r+ext*c.tz[e]-lx*tx;}
+ out[0]=c.px[i]+(c.px[i+1]-c.px[i])*r+ext*c.tx[e]+lx*tz;out[1]=Math.max(c.fl+.002,ly+lift+c.py[i]+(c.py[i+1]-c.py[i])*r);out[2]=c.pz[i]+(c.pz[i+1]-c.pz[i])*r+ext*c.tz[e]-lx*tx;}
 const TR=new Float32Array(180),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
 function spine(c,A){for(let j=0;j<49;j++){const f=j/48*4,i=Math.min(3,f|0),u=f-i,X=k=>k<0?2*A[0]-A[2]:k>4?2*A[8]-A[6]:A[k*2],Z=k=>k<0?2*A[1]-A[3]:k>4?2*A[9]-A[7]:A[k*2+1];
   DX[j]=cr(X(i-1),X(i),X(i+1),X(i+2),u);DZ[j]=cr(Z(i-1),Z(i),Z(i+1),Z(i+2),u);DL[j]=j?DL[j-1]+Math.hypot(DX[j]-DX[j-1],DZ[j]-DZ[j-1]):0;}
@@ -153,9 +152,12 @@ function spine(c,A){for(let j=0;j<49;j++){const f=j/48*4,i=Math.min(3,f|0),u=f-i
 const spring=(c,x,v,goal,k,d,dt)=>{c[v]+=(k*(goal-c[x])-d*c[v])*dt;c[x]+=c[v]*dt;};
 export function say(c,kind,secs=1.6){c.emo=kind;c.emoUntil=c.t+secs;}
 // Things that happen to a cat.
-export function lift(c){c.held=true;c.G=c.hang;c.alert=c.t+99;c.propAt=c.id===0||c.id===3?c.prop.getWorldPosition(new T.Vector3()):null;c.wob=1;if(c.id!==1)say(c,c.id===2?'!':c.id===4?'note':'?',1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
+const nearest=(c,x,z)=>{let best=0,bd=1e9;for(let i=0;i<NS;i++){const d=Math.hypot(x-c.px[i],z-c.pz[i]);if(d<bd){bd=d;best=i;}}return best;};
+// Gripped where it was pressed (by the scruff from the keyboard): that spot follows the hand, the rest hangs from it.
+export function lift(c,at){let b=5;if(at&&Math.hypot(at.x-c.A[I.hd],at.z-c.A[I.hd+1])<.5){b=0;c.gx=c.A[I.hd];c.gz=c.A[I.hd+1];}else{if(at)b=nearest(c,at.x,at.z);c.gx=c.px[b];c.gz=c.pz[b];}
+ c.prL=c.L*b/(NS-1);c.held=true;c.G=hangPose(c.lie,c.gx,c.gz);c.sqv=-2.5;c.alert=c.t+99;c.propAt=c.id===0||c.id===3?c.prop.getWorldPosition(new T.Vector3()):null;c.wob=1;if(c.id!==1)say(c,c.id===2?'!':c.id===4?'note':'?',1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
 export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.id===1?1.5:5);c.land=c.t;c.propBack=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
-export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(Math.hypot(local.x-h[I.hd],local.z-h[I.hd+1])<.5){c.hsqT=1;c.prT=0;}else{let best=0,bd=1e9;for(let i=0;i<NS;i++){const d=Math.hypot(local.x-c.px[i],local.z-c.pz[i]);if(d<bd){bd=d;best=i;}}c.prL=c.L*best/(NS-1);c.prT=1;}
+export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(Math.hypot(local.x-h[I.hd],local.z-h[I.hd+1])<.5){c.hsqT=1;c.prT=0;}else{c.prL=c.L*nearest(c,local.x,local.z)/(NS-1);c.prT=1;}
  if(!c.poked){c.poked=true;c.alert=c.t+(c.id===1?1.2:4);c.startle=c.id===2?1:.5;if(c.id===2)say(c,'!',.9);}}
 export function unpress(c){c.prT=c.hsqT=0;c.poked=false;}
 // A held cat hovers over this one: look up, ears back, puff or shrink — each in character.
@@ -176,8 +178,13 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  const re=c.hover?Math.min(1,(t-c.react)*5):0,sh=Math.max(0,1-(t-c.shove)/.9),knead=Math.max(0,1-(t-c.land)/2.5)*(c.held?0:1),ov=c.over?1:0;
  // -- springs: pose, squash, press, puff, wobble
  if(c.spin){const d=Math.min(c.spin,dt*9);c.spin-=d;c.roll=(c.roll||0)+d;}
- for(let i=0;i<I.N;i++){V[i]+=(150*(G[i]-S[i])-16*V[i])*dt;S[i]+=V[i]*dt;}
- spring(c,'sq','sqv',0,130,5,dt);spring(c,'pr','prv',c.prT,220,13,dt);spring(c,'hsq','hsqv',c.hsqT,200,11,dt);
+ // carried: the grip goes with the hand; everything else trails by how far it is from the grip, then springs back — it sloshes while moving and snaps home on a stop
+ const rp=c.root.position,mx=rp.x-c.ox,my=rp.y-c.oy,mz=rp.z-c.oz,far=(x,z)=>Math.min(1,Math.hypot(x-c.gx,z-c.gz)/1.5);c.ox=rp.x;c.oy=rp.y;c.oz=rp.z;c.fl=Math.min(0,(env.floor??rp.y)-rp.y);
+ if(c.held){const th=c.model.rotation.y,m=Math.hypot(mx,mz),k=m>.5?.5/m:1,lx=(mx*Math.cos(th)-mz*Math.sin(th))*k,lz=(mx*Math.sin(th)+mz*Math.cos(th))*k,trail=(i,w)=>{const f=w*far(S[i],S[i+1]);S[i]-=lx*f;S[i+1]-=lz*f;};
+  for(let i=0;i<5;i++){trail(i*2,.7);trail(I.tl+i*3,1);}trail(I.hd,.7);trail(I.pr,.7);c.sag=Math.max(-.2,Math.min(1.1,c.sag+my*.8));} // and the ends are slow to leave the floor
+ const K=c.held?45:150,Kd=c.held?3.8:16; // looser and bouncier in the hand, firm on the rug
+ for(let i=0;i<I.N;i++){V[i]+=(K*(G[i]-S[i])-Kd*V[i])*dt;S[i]+=V[i]*dt;}
+ spring(c,'sq','sqv',0,130,5,dt);spring(c,'pr','prv',c.held?-.5:c.prT,220,13,dt);spring(c,'sag','sagv',c.held?.25:0,50,4.5,dt);spring(c,'hsq','hsqv',c.hsqT,200,11,dt); // held: pinched up at the grip instead of pressed in
  spring(c,'puff','puffv',re*(id===2?-.7:id===1?.35:1)+sh*.5,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
  const br=Math.sin(t*(1.9-.9*c.sleep)+id*2),trem=(id===2?(re+c.startle*.6+(c.held?.5:0)):0)*Math.sin(t*47)*.012;
  c.hm=(1-.4*c.sq+.2*c.puff+.045*br)*(1-.1*stretch);c.wm=S[I.fat]*(1+.26*c.sq+.17*c.puff+.012*br);
@@ -198,22 +205,28 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   A[j]+=yaw;A[j+1]+=lf;A[j+2]+=len;}
  const thump=Math.max(0,Math.sin(t*1.15+id*1.3))**6*(c.held?0:1),lash=Math.sin(t*9)*.16*Math.max(re*(id===3||id===0?1:.2),c.held&&id===3?.8:0)+(id===4?Math.sin(t*3.2)*.1*(1-c.sleep):0)+(c.held?Math.sin(t*2.4)*.1:0);
  for(let i=2;i<5;i++){const j=I.tl+i*3,w=(i-1)/3,ux=A[I.tl+13]-A[I.tl+7],uz=A[I.tl+12]-A[I.tl+6],un=Math.hypot(ux,uz)||1;A[j]+=-ux/un*lash*w;A[j+1]+=uz/un*lash*w;A[j+2]+=thump*.22*w*w;}
- // -- rebuild body, clothes, tail from the spine
- const L=c.L=spine(c,A);c.capF=Math.min(.25*L,.24*c.wm);c.capB=Math.min(.45*L,.44*c.wm);const ck=Math.min(1,Math.max(.5,L/1.6)); // clothes shrink along a short (loafed) body instead of swallowing it
+ // -- the head never leaves the shoulders, whatever the springs and the acting did
+ {const dx=A[hx]-A[0],dz=A[hx+1]-A[1],d=Math.hypot(dx,dz),m=.6*HS;if(d>m){A[hx]=A[0]+dx*m/d;A[hx+1]=A[1]+dz*m/d;}}
+ // -- rebuild body, clothes, tail from the spine. In the hand the grip is drawn up a little and the rest sags from it by its weight.
+ const L=c.L=spine(c,A),pinch=Math.max(0,-c.pr)*.3,yo=(x,z)=>{const d=Math.hypot(x-c.gx,z-c.gz);return pinch*Math.exp(-d*d*4)-c.sag*Math.min(1,d/1.5)**1.5;};
+ for(let i=0;i<NS;i++)c.py[i]=yo(c.px[i],c.pz[i]);A[hx+2]+=yo(A[hx],A[hx+1]);A[I.pr+2]+=yo(A[I.pr],A[I.pr+1])+pinch*.6;for(let i=1;i<5;i++)A[I.tl+i*3+2]+=yo(A[I.tl+i*3],A[I.tl+i*3+1]);c.capF=Math.min(.25*L,.24*c.wm);c.capB=Math.min(.45*L,.44*c.wm);const ck=Math.min(1,Math.max(.5,L/1.6)); // clothes shrink along a short (loafed) body instead of swallowing it
  for(const m of c.skins){const P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3;for(let i=0;i<k;i++){sk(c,m.cells?P[i*3]*ck:P[i*3]*L,L,m.sn[i],m.cs[i],P[i*3+2],_o,m.neck);B[i*3]=_o[0];B[i*3+1]=_o[1];B[i*3+2]=_o[2];}
   if(m.body&&Math.abs(L-c.lastL)>.02){const uv=m.mesh.geometry.attributes.uv;for(let i=0;i<k;i++)uv.array[i*2]=P[i*3]*L/2;uv.needsUpdate=true;c.lastL=L;}
+  if(m.body){ // the neck: the front ring of the body is carried up into the head, so there is always fur between head and shoulders
+   const dx=A[hx]-c.px[0],dz=A[hx+1]-c.pz[0],f=Math.max(0,1-.15*HS/(Math.hypot(dx,dz)||1)),dy=A[hx+2]-c.py[0],top=A[hx+2]+c.hz*HS*(1-c.hsq*.3-c.sq*.25)+.08;
+   for(let i=0;i<k;i++)if(!P[i*3]){B[i*3]=c.px[0]+(B[i*3]-c.px[0])*1.5+dx*f;B[i*3+1]=Math.max(c.fl+.002,Math.min(B[i*3+1]+dy,top));B[i*3+2]=c.pz[0]+(B[i*3+2]-c.pz[0])*1.5+dz*f;}} // as wide as the shoulders, hidden inside the head
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}
  { // tail: a tube swept along its own curve, rooted in the rump
-  const m=c.tail,P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3,e=NS-1,q=A,o=I.tl;q[o]=c.px[e]-c.tx[e]*.12;q[o+1]=c.pz[e]-c.tz[e]*.12;q[o+2]=.13*c.hm;
+  const m=c.tail,P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3,e=NS-1,q=A,o=I.tl;q[o]=c.px[e]-c.tx[e]*.12;q[o+1]=c.pz[e]-c.tz[e]*.12;q[o+2]=.13*c.hm+c.py[e];
   const C=(d,f)=>{const i=Math.min(3,f|0),u=f-i,g=n=>q[o+Math.max(0,Math.min(4,n))*3+d];return cr(g(i-1),g(i),g(i+1),g(i+2),u);};let nx=0,ny=1,nz=0;
   for(let r=0;r<20;r++){const f=r/19*4,f2=Math.min(4,f+.05),f1=Math.max(0,f-.05),w=r*9;_x.set(C(0,f2)-C(0,f1),C(2,f2)-C(2,f1),C(1,f2)-C(1,f1)).normalize();
    const dn=nx*_x.x+ny*_x.y+nz*_x.z;nx-=_x.x*dn;ny-=_x.y*dn;nz-=_x.z*dn;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
    TR[w]=C(0,f);TR[w+1]=C(2,f);TR[w+2]=C(1,f);TR[w+3]=nx;TR[w+4]=ny;TR[w+5]=nz;TR[w+6]=ny*_x.z-nz*_x.y;TR[w+7]=nz*_x.x-nx*_x.z;TR[w+8]=nx*_x.y-ny*_x.x;}
   for(let i=0;i<k;i++){const w=Math.round(P[i*3]*19)*9,rad=P[i*3+2],cp=Math.cos(P[i*3+1])*rad,sp=Math.sin(P[i*3+1])*rad;
-   B[i*3]=TR[w]+cp*TR[w+6]+sp*TR[w+3];B[i*3+1]=Math.max(.01,TR[w+1]+cp*TR[w+7]+sp*TR[w+4]);B[i*3+2]=TR[w+2]+cp*TR[w+8]+sp*TR[w+5];}
+   B[i*3]=TR[w]+cp*TR[w+6]+sp*TR[w+3];B[i*3+1]=Math.max(c.fl+.01,TR[w+1]+cp*TR[w+7]+sp*TR[w+4]);B[i*3+2]=TR[w+2]+cp*TR[w+8]+sp*TR[w+5];}
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}
  // -- legs grow out of the body surface
- c.legs.forEach((l,i)=>{const j=I.lg+i*5;sk(c,l.u*L,L,Math.sin(A[j+4]),Math.cos(A[j+4]),-.03,_o);const y=Math.max(.1,_o[1]),yaw=A[j],lf=A[j+1],ro=A[j+3],cl=Math.cos(lf);
+ c.legs.forEach((l,i)=>{const j=I.lg+i*5;sk(c,l.u*L,L,Math.sin(A[j+4]),Math.cos(A[j+4]),-.03,_o);const y=Math.max(c.fl+.1,_o[1]),yaw=A[j],lf=A[j+1],ro=A[j+3],cl=Math.cos(lf);
   _x.set(Math.cos(yaw)*cl,Math.sin(lf),Math.sin(yaw)*cl);_v.set(-Math.cos(yaw)*Math.sin(lf),cl,-Math.sin(yaw)*Math.sin(lf));_z.crossVectors(_x,_v);
   _y.copy(_v).multiplyScalar(Math.cos(ro)).addScaledVector(_z,Math.sin(ro));_z.multiplyScalar(Math.cos(ro)).addScaledVector(_v,-Math.sin(ro));
   l.o.matrix.makeBasis(_x.multiplyScalar(A[j+2]*(1+.1*c.puff)),_y,_z).setPosition(_o[0],y,_o[2]);l.tipx=_o[0]+_x.x*.36;l.tipy=y+_x.y*.36;l.tipz=_o[2]+_x.z*.36;});

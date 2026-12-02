@@ -16,18 +16,23 @@ let ws;
  const key=async(key,code=key)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code});};
  await ev(`window.audioStarts=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){audioStarts++;return start.apply(this,a)};
   // every soft mesh of every cat: [lowest point above what it lies on, any vertex not a number]
-  window.bodies=()=>game.cats.map(c=>{let low=9,bad=0;for(const m of [...c.skins,c.tail]){const a=m.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++){if(!isFinite(a[i]))bad++;else if(i%3===1&&a[i]<low)low=a[i];}}return{id:c.id,low,bad};});
+  window.bodies=()=>game.cats.map(c=>{let low=9,bad=0;for(const m of [...c.skins,c.tail]){const a=m.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++){if(!isFinite(a[i]))bad++;else if(i%3===1&&a[i]<low)low=a[i];}}return{id:c.id,low:low-c.fl,held:c.held,bad};});
   window.sample=i=>Array.from(game.cats[i].skins[0].mesh.geometry.attributes.position.array.slice(0,600)).concat(Array.from(game.cats[i].tail.mesh.geometry.attributes.position.array.slice(-300)));1`);
- const sound=rows=>{for(const r of rows){assert.equal(r.bad,0,'no broken vertices: cat '+r.id);assert(r.low>=0&&r.low<.06,'lies on its surface, never through it: '+JSON.stringify(r));}};
+ const sound=rows=>{for(const r of rows){assert.equal(r.bad,0,'no broken vertices: cat '+r.id);assert(r.low>=0&&(r.held||r.low<.06),'lies on its surface, never through it: '+JSON.stringify(r));}};
  await delay(800);sound(await ev('bodies()'));
  // Nobody is touching anything: every cat still breathes and its tail still moves.
  const a0=await ev('[0,1,2,3,4].map(sample)');await delay(800);const a1=await ev('[0,1,2,3,4].map(sample)');await delay(800);const a2=await ev('[0,1,2,3,4].map(sample)'); // two later looks, so a breath caught at its turning point still counts
  for(let i=0;i<5;i++)assert([a1,a2].some(s=>a0[i].some((v,k)=>Math.abs(v-s[i][k])>.002)),'cat '+i+' moves while idle');
- // Press with the real mouse: it squashes under the pointer. Drag: it is picked up and changes pose. Release over the rug: it lands and wobbles.
+ // Press with the real mouse: it squashes under the pointer. Drag: it is picked up and keeps the shape of its cells. Release over the rug: it lands and wobbles.
  const p=await ev('game.project(0,.5,.3,1.5)');await mouse('mouseMoved',p);await mouse('mousePressed',p);assert.equal(await ev('game.drag?.c.id'),0,'raycast picks the cat under the pointer');
  await delay(400);const pressed=await ev('game.cats[0].pr');assert(pressed>.5,'pressing squashes: '+pressed);const lying=await ev('game.cats[0].L');
  await mouse('mouseMoved',{x:p.x-70,y:p.y-60});await delay(700);assert(await ev('game.drag.moved&&game.cats[0].held'),'dragging picks it up');
- const dangling=await ev('game.cats[0].L');assert(dangling<lying-.3,'picked up, it bunches into a dangling pose: '+lying+' -> '+dangling);sound(await ev('bodies()'));
+ // In the hand every part of the spine stays over one of its own cells, and the head stays on the shoulders. Jerked sideways, the far end trails and then springs home.
+ const shape='(()=>{const c=game.cats[0],d=(x,z)=>Math.min(...c.cells.map(([a,b])=>Math.hypot(Math.max(a-x,0,x-a-1),Math.max(b-z,0,z-b-1))));return{L:c.L,off:Math.max(...Array.from(c.px,(x,i)=>d(x,c.pz[i]))),neck:Math.hypot(c.A[10]-c.px[0],c.A[11]-c.pz[0])/c.HS}})()';
+ const hung=await ev(shape);assert(Math.abs(hung.L-lying)<.35&&hung.off<.25&&hung.neck<.61,'picked up, it keeps the shape of its cells: '+JSON.stringify(hung));sound(await ev('bodies()'));
+ const sway='(()=>{const c=game.cats[0];return Math.hypot(c.S[8]-c.G[8],c.S[9]-c.G[9])})()';await mouse('mouseMoved',{x:p.x+130,y:p.y-60});
+ const slosh=await ev(`new Promise(r=>{let m=0,o=0;const iv=setInterval(()=>{m=Math.max(m,${sway});o=Math.max(o,${shape}.off)},16);setTimeout(()=>{clearInterval(iv);r({m,o})},400)})`);assert(slosh.m>.05&&slosh.o<.6,'carried, it sloshes without losing its shape: '+JSON.stringify(slosh));
+ await delay(1100);const still=await ev(sway);assert(still<.02,'and snaps back when the hand stops: '+still);
  const dest=await ev('game.world(game.origin.x+game.drag.offset.x,.55,game.origin.z+game.drag.offset.z)');await mouse('mouseMoved',dest);await delay(150);
  assert.equal(await ev('game.preview'),'#58b946','a free spot is outlined in green');await mouse('mouseReleased',dest);assert.equal(await ev('game.cats[0].placed'),true,'dropped on the rug');
  const landing=await ev('new Promise(r=>{let m=0;const iv=setInterval(()=>m=Math.max(m,Math.abs(game.cats[0].sq)),16);setTimeout(()=>{clearInterval(iv);r(m)},500)})');assert(landing>.03,'landing wobbles: '+landing);await delay(1800);assert(Math.abs(await ev('game.cats[0].L')-lying)<.15,'and settles back into its lying pose');sound(await ev('bodies()'));
@@ -49,5 +54,5 @@ let ws;
   }
   assert.equal(await ev('document.querySelector("#count").textContent'),'20 / 20');await delay(600);sound(await ev('bodies()'));if(n<3)await ev('document.querySelector("#next").click()');
  }
- assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:4,pressed,lying,dangling,landing,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
+ assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:4,pressed,lying,hung,slosh,still,landing,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});

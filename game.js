@@ -47,8 +47,8 @@ function orient(c){const a=c.turns*Math.PI/2;const pts=shapes[c.shape].map(([x,z
  c.model.rotation.y=-a;c.model.position.set(-minx,0,-minz);}
 function select(c){selected=c;$('#cat-buttons').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===c.id)));}
 function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.length,0);$('#count').textContent=`${n} / 20`;if(n===20){$('#celebration').hidden=false;sound('clear');}}
-function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.clone());drag={c,start,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position),px:c.root.position.x,pz:c.root.position.z,rx:0,rz:0};press(c,local);sound('press',c.id);}
-function raise(){if(!drag.moved){drag.moved=true;drag.c.placed=false;unpress(drag.c);lift(drag.c);sound('pick',drag.c.id);update();}}
+function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.clone());drag={c,start,local,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position),px:c.root.position.x,pz:c.root.position.z,rx:0,rz:0};press(c,local);sound('press',c.id);}
+function raise(){if(!drag.moved){drag.moved=true;drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);sound('pick',drag.c.id);update();}}
 // Outline of the cells the held cat would take: green when it fits there.
 function ghost(){clearGroup(preview);if(!drag?.moved)return;const c=drag.c;drag.gx=Math.round(drag.px-origin.x);drag.gz=Math.round(drag.pz-origin.z);const valid=fits(c,drag.gx,drag.gz),has=new Set(c.cells.map(v=>key(...v)));
  const mat=new T.MeshBasicMaterial({color:valid?'#58b946':'#e77b6c',toneMapped:false});
@@ -89,7 +89,9 @@ async function init(){const loader=new GLTFLoader(),q=new URLSearchParams(locati
  load(0);ready=true;}
 new ResizeObserver(resize).observe(canvas);
 let last=performance.now(),frames=0,slow=0;const env={gaze:null,look:null},_p=new T.Vector3(),_q=new T.Vector3();
-function frame(ms){const dt=Math.max(0,Math.min((ms-last)/1000,.05)),t=ms/1000; // never negative: a frame stamped earlier than the last one would run every spring backwardslast=ms;shared.uT.value=t;
+// The cats' clock runs three times wall time: their springs were tuned at a fixed .05 a frame on a 60 Hz screen. Capped so a slow frame cannot blow a spring up.
+function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; // never negative: a frame stamped earlier than the last one would run every spring backwards
+ last=ms;shared.uT.value=t;
  if(ready){if(!pinned&&++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
   for(const c of cats){
    if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;if(k>=1){c.fly=null;orient(c);land(c);sound('drop',c.id);}}
@@ -100,7 +102,7 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)/1000,.05)),t=ms/1000; 
       for(let k=0;k<12;k++)for(const m of [0,.7,1.1,1.5,2]){const sx=Math.cos(k*.5236)*m,sz=Math.sin(k*.5236)*m;let cost=m*.35+.3*Math.hypot(pts[0][0]+sx-_p.x,pts[0][1]+sz-_p.z)+Math.max(0,-sz)*.5;for(const p of pts)for(const f of faces)cost+=f[2]*Math.max(0,1.05-Math.hypot(p[0]+sx-f[0],p[1]+sz-f[1]));if(cost<best-1e-6){best=cost;tx=sx;tz=sz;}}}
      drag.rx+=(tx-drag.rx)*Math.min(1,dt*9);drag.rz+=(tz-drag.rz)*Math.min(1,dt*9);c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz;}}
    env.gaze=hasGaze?gaze:null;env.look=drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).add(drag.c.model.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null;
-   tick(c,t,dt,env);}
+   env.floor=support(c);tick(c,t,dt,env);}
   room.update(t);}
  renderer.render(scene,camera);requestAnimationFrame(frame);}
 applyQuality();requestAnimationFrame(frame);
