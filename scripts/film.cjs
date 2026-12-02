@@ -44,8 +44,8 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   for(let k=0;k<=40;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}
   await save('motion-idle',6,4,1.3);
  }else{ // phone (portrait) and tablet (landscape): the layout, then a real touch drag with a second-finger turn
-  await open('order=12340&pose=10100');await delay(1800);await shot(scene+'-01-start.png');
+  await open('order=12340&pose=10100&quality=2');await delay(1800);await shot(scene+'-01-start.png');
   const a=await at(2);await touch('touchStart',[a]);await delay(500);for(let k=1;k<=10;k++){await touch('touchMove',[[a[0]+k*6,a[1]-k*7]]);await delay(40);}
-  const m=[a[0]+60,a[1]-70];await touch('touchStart',[m,[m[0]+90,m[1]+60]]);await delay(80);await touch('touchEnd',[m]);await delay(700);await shot(scene+'-02-held-turned.png');
+  const m=[a[0]+60,a[1]-70];await touch('touchStart',[m,[m[0]+90,m[1]+60]]);await delay(80);await touch('touchMove',[m]);await delay(700);await shot(scene+'-02-held-turned.png');
   await touch('touchEnd',[]);await delay(600);await ev("game.solve();document.querySelector('#celebration').hidden=true;1");await delay(2500);await shot(scene+'-03-solved.png');}
  console.log(JSON.stringify({scene,errors:errors.slice(0,6)}));await send('Browser.close');})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});

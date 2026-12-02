@@ -154,7 +154,7 @@ const spring=(c,x,v,goal,k,d,dt)=>{c[v]+=(k*(goal-c[x])-d*c[v])*dt;c[x]+=c[v]*dt
 export function say(c,kind,secs=1.6){c.emo=kind;c.emoUntil=c.t+secs;}
 // Things that happen to a cat.
 export function lift(c){c.held=true;c.G=c.hang;c.alert=c.t+99;c.propAt=c.id===0||c.id===3?c.prop.getWorldPosition(new T.Vector3()):null;c.wob=1;if(c.id!==1)say(c,c.id===2?'!':c.id===4?'note':'?',1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
-export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.id===1?1.5:5);c.land=c.t;c.propBack=c.t;if(hard){c.sqv=5.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
+export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.id===1?1.5:5);c.land=c.t;c.propBack=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
 export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(Math.hypot(local.x-h[I.hd],local.z-h[I.hd+1])<.5){c.hsqT=1;c.prT=0;}else{let best=0,bd=1e9;for(let i=0;i<NS;i++){const d=Math.hypot(local.x-c.px[i],local.z-c.pz[i]);if(d<bd){bd=d;best=i;}}c.prL=c.L*best/(NS-1);c.prT=1;}
  if(!c.poked){c.poked=true;c.alert=c.t+(c.id===1?1.2:4);c.startle=c.id===2?1:.5;if(c.id===2)say(c,'!',.9);}}
 export function unpress(c){c.prT=c.hsqT=0;c.poked=false;}
@@ -177,7 +177,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  // -- springs: pose, squash, press, puff, wobble
  if(c.spin){const d=Math.min(c.spin,dt*9);c.spin-=d;c.roll=(c.roll||0)+d;}
  for(let i=0;i<I.N;i++){V[i]+=(150*(G[i]-S[i])-16*V[i])*dt;S[i]+=V[i]*dt;}
- spring(c,'sq','sqv',0,160,9,dt);spring(c,'pr','prv',c.prT,220,13,dt);spring(c,'hsq','hsqv',c.hsqT,200,11,dt);
+ spring(c,'sq','sqv',0,130,5,dt);spring(c,'pr','prv',c.prT,220,13,dt);spring(c,'hsq','hsqv',c.hsqT,200,11,dt);
  spring(c,'puff','puffv',re*(id===2?-.7:id===1?.35:1)+sh*.5,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
  const br=Math.sin(t*(1.9-.9*c.sleep)+id*2),trem=(id===2?(re+c.startle*.6+(c.held?.5:0)):0)*Math.sin(t*47)*.012;
  c.hm=(1-.4*c.sq+.2*c.puff+.045*br)*(1-.1*stretch);c.wm=S[I.fat]*(1+.26*c.sq+.17*c.puff+.012*br);

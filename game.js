@@ -12,8 +12,8 @@ const $=s=>document.querySelector(s),canvas=$('#scene'),now=()=>performance.now(
 const phone=matchMedia('(pointer:coarse)').matches;
 const scene=new T.Scene();scene.background=new T.Color('#e0b06a');
 const renderer=new T.WebGLRenderer({canvas,antialias:!phone,preserveDrawingBuffer:true,powerPreference:'high-performance'});
-// Quality steps: start by device class, then step down once if the first seconds run slow.
-let quality=phone?1:2;const applyQuality=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][quality]));sun.shadow.mapSize.setScalar([1024,1024,2048][quality]);sun.shadow.map?.dispose();sun.shadow.map=null;room.dust.visible=quality>0;resize();};
+// Quality steps: start by device class, then step down once if the first seconds run slow (?quality=0..2 pins it).
+const pinned=new URLSearchParams(location.search).get('quality');let quality=pinned?+pinned:phone?1:2;const applyQuality=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][quality]));sun.shadow.mapSize.setScalar([1024,1024,2048][quality]);sun.shadow.map?.dispose();sun.shadow.map=null;room.dust.visible=quality>0;resize();};
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
 const camera=new T.OrthographicCamera(-9,9,5,-5,.1,100);
 const sun=new T.DirectionalLight('#fff',1);sun.position.copy(SUN).multiplyScalar(22);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=5;scene.add(sun);
@@ -90,7 +90,7 @@ async function init(){const loader=new GLTFLoader(),q=new URLSearchParams(locati
 new ResizeObserver(resize).observe(canvas);
 let last=performance.now(),frames=0,slow=0;const env={gaze:null,look:null},_p=new T.Vector3(),_q=new T.Vector3();
 function frame(ms){const dt=Math.max(0,Math.min((ms-last)/1000,.05)),t=ms/1000; // never negative: a frame stamped earlier than the last one would run every spring backwardslast=ms;shared.uT.value=t;
- if(ready){if(++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
+ if(ready){if(!pinned&&++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
   for(const c of cats){
    if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;if(k>=1){c.fly=null;orient(c);land(c);sound('drop',c.id);}}
    else{const held=drag?.c===c&&drag.moved,ty=held?1.35:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
@@ -107,6 +107,6 @@ applyQuality();requestAnimationFrame(frame);
 init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. node serve.cjs로 실행해 주세요.';console.error(e);});
 // Read-only QA measurements and projections; input tests still use real mouse/keyboard events.
 window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0){const c=cats[i];c.turns=0;c.cells=shapes[c.shape].map(a=>[...a]);for(let k=0;k<turns;k++){c.cells=rotate(c.cells);c.turns++;}orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);land(c);update();},
- solve(){const tg=solution(level);cats.forEach((c,i)=>{const t=tg[c.shape],mx=Math.min(...t.map(v=>v[0])),mz=Math.min(...t.map(v=>v[1])),want=t.map(([x,z])=>key(x-mx,z-mz)).sort().join(';');let cells=shapes[c.shape],k=0;while(k<4&&cells.map(v=>key(...v)).sort().join(';')!==want){cells=rotate(cells);k++;}this.put(i,mx,mz,k);});},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get cats(){return cats},get drag(){return drag},get level(){return level},get portrait(){return portrait},get quality(){return quality},solution,load,select,turn,fits,slot,
+ solve(){const tg=solution(level);cats.forEach((c,i)=>{const t=tg[c.shape],mx=Math.min(...t.map(v=>v[0])),mz=Math.min(...t.map(v=>v[1])),want=t.map(([x,z])=>key(x-mx,z-mz)).sort().join(';');let cells=shapes[c.shape],k=0;while(k<4&&cells.map(v=>key(...v)).sort().join(';')!==want){cells=rotate(cells);k++;}this.put(i,mx,mz,k);});},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get cats(){return cats},get drag(){return drag},get level(){return level},get portrait(){return portrait},get quality(){return quality},solution,load,select,turn,fits,slot,
  project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
  world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};
