@@ -54,8 +54,10 @@ function hangPose(lie,gx,gz){const p=lie.slice(),out=(i,k)=>{const x=p[i]-gx,z=p
  for(let i=0;i<5;i++){out(i*2,.06);out(I.tl+i*3,.1);}out(I.hd,.06);out(I.pr,.06);for(let i=0;i<4;i++)p[I.lg+i*5+1]=p[I.lg+i*5+1]*.4-.3;return p;}
 
 // 후추 lies the way her sheet shows her: on her back, front paws gathered into two round mitts on the chest, one of them on the end of her scarf, hind feet together.
-function timid(lie){const p=lie.slice(),dir=(a,b)=>Math.atan2(p[b*2+1]-p[a*2+1],p[b*2]-p[a*2]),f=dir(0,1),h=dir(3,4);p[I.rl]=p[I.rl+1]=0;
- [[f,-.2,.75,.9,0,-28],[f,.2,.75,.9,0,28],[h,-.3,.12,1,Math.PI,-52],[h,.3,.12,1,Math.PI,52]].forEach(([a,s,up,len,ro,at],i)=>p.set([a+s,up,len,ro,at*D],I.lg+i*5));return p;}
+function timid(lie){const p=lie.slice(),dir=(a,b)=>Math.atan2(p[b*2+1]-p[a*2+1],p[b*2]-p[a*2]),f=dir(0,1),h=dir(3,4);p[I.rl]=p[I.rl+1]=p[I.hd+5]=0;
+ [[f,-.2,.75,.9,0,-28],[f,.2,.75,.9,0,28],[h,-.1,.85,.9,0,-40],[h,.1,.85,.9,0,40]].forEach(([a,s,up,len,ro,at],i)=>p.set([a+s,up,len,ro,at*D],I.lg+i*5));
+ const ex=p[8],ez=p[9],dx=Math.cos(h),dz=Math.sin(h);[.15,.3,.45,.6].forEach((b,i)=>p.set([ex-dx*b,ez-dz*b,.13],I.tl+3+i*3)); // on her back her tail is under her, as on the sheet
+ return p;}
 
 // ---- faces: drawn flat, swapped per expression (no 3D eyelids)
 const LOOKS=[
@@ -135,8 +137,8 @@ export function makeCat(gltf,id,shape,flip,alt){
   for(let i=0;i<k;i++){sn[i]=Math.sin(par[i*3+1]);cs[i]=Math.cos(par[i*3+1]);}o.frustumCulled=false;o.geometry.boundingBox=null;for(const ch of o.children)ch.frustumCulled=false;model.add(o);(n==='tail'?c:c.skins)[n==='tail'?'tail':c.skins.length]={mesh:o,par,sn,cs,cells:n==='clothes'||n==='tuft',body:n==='body',neck:n==='clothes'&&id>=2};}
  c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.py=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);
  const cs=shapes[shape],w=Math.max(...cs.map(v=>v[0]))+1,h=Math.max(...cs.map(v=>v[1]))+1;
- let lie=POSES[shape][alt?1:0];if(id===2){if(shape===0||shape===2)lie=POSES[shape][0];if(shape===0){lie=lie.slice();lie.set([.50,.92,.48,1.58,.56,2.24,1.02,2.52,1.58,2.50]);} // the L and the straight one always as drawn (the L with a real corner);
-  if(shape===0||Math.cos(lie[I.rl])>.5)lie=timid(lie);c.legs[0].cl=c.legs[1].cl=.2;} // any other belly-up pose with her paws gathered too, always just under the scarf
+ let lie=POSES[shape][alt?1:0];if(id===2){if(shape===0||shape===2)lie=POSES[shape][0];if(shape===0){lie=lie.slice();lie.set([.50,.92,.50,1.70,.52,2.42,1.02,2.54,1.60,2.50]);} // the L and the straight one always as drawn (the L with a real corner);
+  if(shape===0||Math.cos(lie[I.rl])>.5){lie=timid(lie);c.legs[2].u=c.legs[3].u=.93;}c.legs[0].cl=c.legs[1].cl=.2;} // any other belly-up pose with her paws gathered too, always just under the scarf
  c.lie=flip?rotatePose(lie,w/2,h/2,Math.PI):lie;c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);
  const ec=document.createElement('canvas');ec.width=ec.height=128;c.ectx=ec.getContext('2d');c.emote=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(ec),transparent:true,depthTest:false,toneMapped:false}));c.emote.renderOrder=9;c.emote.visible=false;root.add(c.emote);
  return c;}
@@ -250,7 +252,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   _y.copy(_v).multiplyScalar(Math.cos(ro)).addScaledVector(_x,-Math.sin(ro));_x.multiplyScalar(Math.cos(ro)).addScaledVector(_v,Math.sin(ro));
   c.head.matrix.makeBasis(_x.multiplyScalar(HS*(1+sq*.5)),_y.multiplyScalar(HS*(1-sq)),_z.multiplyScalar(-HS*(1+sq*.5))).setPosition(A[hx],A[hx+2]+c.hz*HS*(1-sq)+id*.012,A[hx+1]);
   const back=Math.max(re,sh,c.startle*(id===2?1:.5),c.held&&id!==1&&id!==4?.6:0),tw=Math.max(0,Math.sin(t*.7+id*2))**20*.25;
-  c.ears.forEach((e,i)=>{const s=i?1:-1;e.rotation.set(-back*.55,0,s*(-back*.5+tw*(i===id%2?1:0)-(1-c.sleep)*.04));});}
+  c.ears.forEach((e,i)=>{const s=i?1:-1;if(id===2)e.rotation.set(0,s*(back*.3+tw*(1-i)),0);else e.rotation.set(-back*.55,0,s*(-back*.5+tw*(i===id%2?1:0)-(1-c.sleep)*.04));});}
  // -- plaything: hugged while napping, fiddled with when awake, clutched or left behind when lifted
  {const p=c.prop,kind=c.look.prop,a=1-c.sleep;let x=A[I.pr],z=A[I.pr+1],y=A[I.pr+2],r=-A[I.pr+3],rx=0;
   if(kind==='yarn'){x+=Math.sin(t*1.6)*.07*a;rx=t*1.6*a;}else if(kind==='feather'){r+=Math.sin(t*7)*.5*a;y+=Math.abs(Math.sin(t*3.5))*.05*a;}

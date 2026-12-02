@@ -153,11 +153,11 @@ def head_tex(name, X, V, F, st, wob, E):
     elif name == 'huchu':      # v2: clear silver, three bold forehead stripes, two bars on each cheek, and a cream muzzle that reaches right across the cheeks
         g = hexc('#C4C1CD'); cream = hexc('#F8EFDD'); dk = hexc('#7B7584')
         rgb = np.broadcast_to(g, X.shape + (3,)).copy()
-        m = stroke(Xw, Vw, [(0, 1.0), (0, .78), (0, .44)], .06, (.9, .2), .2)
+        m = stroke(Xw, Vw, [(0, 1.0), (0, .78), (0, .40)], .085, (1, .25), .2)
         for s in (-1, 1):
-            m = np.maximum(m, stroke(Xw, Vw, [(s * .23, .99), (s * .24, .78), (s * .21, .48)], .055, (.9, .2), .2))
-            m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, .03), (s * .86, -.02), (s * .71, -.03)], .055, (1, .25), .2))
-            m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, -.25), (s * .85, -.28), (s * .66, -.26)], .055, (1, .25), .2))
+            m = np.maximum(m, stroke(Xw, Vw, [(s * .25, .99), (s * .26, .78), (s * .23, .46)], .075, (1, .25), .2))
+            m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, .03), (s * .86, -.02), (s * .68, -.03)], .075, (1, .25), .2))
+            m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, -.25), (s * .85, -.28), (s * .66, -.26)], .075, (1, .25), .2))
         rgb = mix(rgb, dk, m * (F > -.2))
         rgb = mix(rgb, cream, sm(-.025, .025, 1 - np.sqrt((X / .80) ** 2 + ((V + .62) / .56) ** 2)) * (F > 0))
     elif name == 'bam':

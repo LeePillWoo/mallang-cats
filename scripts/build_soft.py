@@ -71,9 +71,9 @@ def build_body(B):
 
 def build_leg(sp, hind):
     """Short chubby leg along +X from its shoulder/hip, toe creases on top, pink pads underneath."""
-    L = .40 if hind else .36; mitt = sp.get('mitts') and not hind          # 후추's front paws: cream all the way up, bolder toe lines, no pads (they are only ever seen from above)
+    L = .40 if hind else .36; mitt = sp.get('mitts')          # 후추's paws: cream nearly all the way up, bolder toe lines, no pads (they are only ever seen from above)
     rad = [(.215, .15), (.155, .125), (.175, .125)] if hind else [(.135, .115), (.13, .11), (.165, .12)]
-    mb = limb([np.array([-.10, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp['fur'], sp['paw'], .24 if mitt else .52, sp['stripe'], segs=16, start=.3, toe_r=2.2 if mitt else 1.)
+    mb = limb([np.array([-.10, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp['fur'], sp['paw'], (.34 if hind else .24) if mitt else .52, sp['stripe'], segs=16, start=.3, toe_r=2.2 if mitt else 1.)
     for x, y, r in () if mitt else ((L - .085, 0, .062), (L + .0, -.068, .03), (L + .03, 0, .032), (L + .0, .068, .03)):
         v, f, _ = blob((x, y, -.108), (r, r * .9, .02), nr=5, ns=8); mb.add(v, f, None, hexc('#F2A0A4'))
     return mb
@@ -132,9 +132,9 @@ def wear(name, B):
         for k in (-1, 1): W.ball(.56, np.pi + k * .42, .03, .10, h('#D2443A'), (1.2, .75, .55))
         W.ball(.56, np.pi, .04, .05, h('#B8362E'))
     elif name == 'huchu':      # one short fat scarf, its end lying on the chest where her paws can hold on to it
-        W.ring(.03, .14, .095, .02, h('#C39BD3'), .02, .5)
+        W.ring(.03, .12, .065, .02, h('#C39BD3'), .02, .5)
         t = np.linspace(0, 1, 8)[:, None]; u = np.linspace(-1, 1, 7)[None, :]
-        W.grid(.12 + .62 * t + 0 * u, .50 + u * .36, .03, .08, h('#C39BD3'))
+        W.grid(.10 + .48 * t + 0 * u, .52 + u * .34, .03, .08, h('#C39BD3'))
     elif name == 'bam':        # bow tie on a collar, white chest blaze
         W.ring(.05, .03, .02, .008, h('#F2A62A'))
         for k in (-1, 1): W.ball(.07, k * .50, .03, .115, h('#F2A62A'), (1.25, .78, .5))

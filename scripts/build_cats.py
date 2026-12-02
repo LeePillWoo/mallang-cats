@@ -182,7 +182,24 @@ def build_head(H, sp):
     return mb
 
 
+def build_flap(H, e):
+    """A folded ear as the sheet draws it: a padded triangle lying on the corner of the head. a-b is the hinge along the skull's edge, tip hangs down the face (all in head X,V)."""
+    side = e['side']; R2 = H.R[:2]; A, B, Ct = (np.array(e[k]) * R2 for k in ('a', 'b', 'tip')); Mid = (A + B) / 2; ac = (B - A) / 2
+    o = np.array([-ac[1], ac[0]]); o = o / np.linalg.norm(o) * (1 if o @ (Mid - Ct) > 0 else -1); zmin = H.at(*(Ct / R2))[0][2] * e.get('zmin', .5)
+    rows = [(Mid + o * e['cap'] * math.sin(b_), math.cos(b_)) for b_ in np.linspace(1.35, .15, 5)] + [(Mid + (Ct - Mid) * t, (1 - t) ** e.get('pw', .7)) for t in np.linspace(0, .96, 10)]
+    Mn = 14; ph = np.linspace(0, 2 * np.pi, Mn, endpoint=False); V = []
+    for c2, w in rows:
+        for p_ in ph:
+            q = c2 + ac * w * math.cos(p_); T = e.get('th', .03) * min(1., w * 3); sn = math.sin(p_)
+            V.append([side * q[0], q[1], max(H.at(q[0] / R2[0], q[1] / R2[1])[0][2], zmin) + .022 + T * (1 + np.sign(sn) * abs(sn) ** .6)])
+    for c2 in (rows[0][0] + o * e['cap'] * .03, Ct): V.append([side * c2[0], c2[1], max(H.at(*(c2 / R2))[0][2], zmin) + .03])
+    nr = len(rows); F = quads(nr, Mn, True) + [(nr * Mn, (j + 1) % Mn, j) for j in range(Mn)] + [(nr * Mn + 1, (nr - 1) * Mn + j, (nr - 1) * Mn + (j + 1) % Mn) for j in range(Mn)]
+    if side > 0: F = [f[::-1] for f in F]
+    return MB().add(V, F, None, np.broadcast_to(hexc(e['back']), (len(V), 3)))
+
+
 def build_ear(H, e):
+    if 'tip' in e: return build_flap(H, e)
     side = e['side']; base, _ = H.at(side * e['x'], e['v']); spl = math.radians(e['splay'])
     td = nrm(np.array([side * math.sin(spl), math.cos(spl), e.get('fwd', -.10)]))
     nd = np.array([side * e.get('yaw', .30), 0, 1.]); nd = nrm(nd - td * (nd @ td)); ud = np.cross(td, nd)
@@ -426,12 +443,12 @@ CATS = {
         tufts=[(0, .985, 90, .06, .05), (.09, .975, 70, .045, .04)],
         whiskers=[(.36, -.10, 10, .30), (.38, -.18, -4, .33), (.35, -.26, -16, .27)], body=dict(gh=1.14)),
     # 후추 v2 ("round mochi", concept/cats/huchu/v2.png): a wide round head, small folded ears, dot eyes set wide, a broad cream muzzle, no whiskers
-    'huchu': dict(id=2, shade=(.76, .72, .82), fur='#C4C1CD', paw='#F8EFDD', mitts=True, stripe='#7B7584', whisk='#6A4A58', tail_r=.092, tail_col=stripes_tail('#C4C1CD', '#7B7584'),
+    'huchu': dict(id=2, shade=(.82, .78, .87), fur='#C4C1CD', paw='#F8EFDD', mitts=True, stripe='#7B7584', whisk='#6A4A58', tail_r=.092, tail_col=stripes_tail('#C4C1CD', '#7B7584'),
         head=dict(rx=.45, rv=.365, rf=.34, ew=.80, cheek=[(.09, -.34, .5)], top=.04, sq=.85, hz=.33, tilt=0,
                   bumps=[(.42, -.42, .03, .26), (0, -.40, .02, .2)]),
         eye=dict(x=.37, v=-.08, r=.052, roll=0, lin=-62, lout=62, up=54, lo=45, e=.9, lid=('#C4C1CD', '#C4C1CD'), lashw=.15),
         nose=dict(v=-.22, w=.042, col='#F29AA6'),
-        ears=[dict(side=sd, x=.56, v=.68, splay=52, h=.30, w=.20, pw=.9, lean=.0, fold=125, fold_t=.28, back='#C4C1CD', inner='#A5A0AE', tuft='#F8EFDD') for sd in (-1, 1)],
+        ears=[dict(side=sd, x=.47, v=.87, a=(.20, .97), b=(.75, .74), tip=(.64, .38), cap=.055, pw=.8, back='#C4C1CD') for sd in (-1, 1)],
         tufts=[], whiskers=[], body=dict(gh=.98)),
     'bam': dict(id=3, shade=(.62, .52, .60), fur='#473340', paw='#F7EAD2', stripe=None, whisk='#F3E6D0', tail_r=.105, tail_col=tip_tail('#473340', '#F7EAD2', .74),
         head=dict(rx=.42, rv=.36, rf=.34, ew=.85, cheek=[(.17, -.45, .42)], top=.08, sq=.82, hz=.34, tilt=0,
