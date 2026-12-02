@@ -96,8 +96,8 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)/1000,.05)),t=ms/1000; 
    else{const held=drag?.c===c&&drag.moved,ty=held?1.35:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
     if(held){let tx=0,tz=0;const o=drag.over;
      if(o){ // step aside just far enough that the cat underneath keeps its face in view, ending up nose to nose with it
-      o.model.localToWorld(_p.set(o.A[10],0,o.A[11]));const pts=[[c.A[10],c.A[11]],[c.A[4],c.A[5]],[c.A[8],c.A[9]]].map(([x,z])=>{const w=c.model.localToWorld(_q.set(x,0,z));return[w.x-drag.rx,w.z-drag.rz];});let best=1e9;
-      for(let k=0;k<12;k++)for(const m of [0,.7,1.1,1.5]){const sx=Math.cos(k*.5236)*m,sz=Math.sin(k*.5236)*m;let cost=m*.35+.3*Math.hypot(pts[0][0]+sx-_p.x,pts[0][1]+sz-_p.z)+Math.max(0,-sz)*.5;for(const p of pts)cost+=4*Math.max(0,1.05-Math.hypot(p[0]+sx-_p.x,p[1]+sz-_p.z));if(cost<best-1e-6){best=cost;tx=sx;tz=sz;}}}
+      o.model.localToWorld(_p.set(o.A[10],0,o.A[11]));const pts=[[c.A[10],c.A[11]],[c.A[4],c.A[5]],[c.A[8],c.A[9]]].map(([x,z])=>{const w=c.model.localToWorld(_q.set(x,0,z));return[w.x-drag.rx,w.z-drag.rz];}),faces=cats.filter(q=>q!==c&&q.placed).map(q=>{const w=q.model.localToWorld(_q.set(q.A[10],0,q.A[11]));return[w.x,w.z,q===o?4:2];});let best=1e9; // its face above all, but not by hiding a neighbour's
+      for(let k=0;k<12;k++)for(const m of [0,.7,1.1,1.5,2]){const sx=Math.cos(k*.5236)*m,sz=Math.sin(k*.5236)*m;let cost=m*.35+.3*Math.hypot(pts[0][0]+sx-_p.x,pts[0][1]+sz-_p.z)+Math.max(0,-sz)*.5;for(const p of pts)for(const f of faces)cost+=f[2]*Math.max(0,1.05-Math.hypot(p[0]+sx-f[0],p[1]+sz-f[1]));if(cost<best-1e-6){best=cost;tx=sx;tz=sz;}}}
      drag.rx+=(tx-drag.rx)*Math.min(1,dt*9);drag.rz+=(tz-drag.rz)*Math.min(1,dt*9);c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz;}}
    env.gaze=hasGaze?gaze:null;env.look=drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).add(drag.c.model.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null;
    tick(c,t,dt,env);}

@@ -33,7 +33,8 @@ export function buildRoom(scene){
  // dust drifting through the beam
  const N=90,pos=new Float32Array(N*3),col=new Float32Array(N*3),seed=[];for(let i=0;i<N;i++)seed.push([Math.random()*18-9,.4+Math.random()*2.6,Math.random()*14-7,Math.random()*6.3]);
  const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(pos,3));dg.setAttribute('color',new T.BufferAttribute(col,3));
- const dust=new T.Points(dg,new T.PointsMaterial({size:3.5,sizeAttenuation:false,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));dust.frustumCulled=false;scene.add(dust);
+ const mote=document.createElement('canvas');mote.width=mote.height=32;{const g=mote.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(.35,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);} // soft round motes, not square pixels
+ const dust=new T.Points(dg,new T.PointsMaterial({map:new T.CanvasTexture(mote),size:.16,sizeAttenuation:true,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));dust.frustumCulled=false;scene.add(dust);
  const haze=new T.Mesh(new T.PlaneGeometry(80,80),hazeMat());haze.rotation.x=-Math.PI/2;haze.position.y=1.2;haze.renderOrder=8;haze.frustumCulled=false;scene.add(haze);
  return {dust,
   // keep the decor in the corners of whatever the camera currently shows

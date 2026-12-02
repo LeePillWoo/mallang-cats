@@ -35,12 +35,13 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  }else if(scene==='overlap'){ // every cat gets someone lowered onto it, then dropped on it
   await open('order=01234&pose=01010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2.2,0,-.5);1");await delay(2500);
   for(const [under,carried] of [[2,4],[1,0],[3,1],[0,3],[4,2]]){await rec();await delay(400);
-   await ev(`(()=>{const u=game.cats[${under}].root.position;game.hold(${carried},u.x-2.2,u.z+.3);})()`);await delay(700);
-   for(let k=1;k<=10;k++){await ev(`(()=>{const u=game.cats[${under}].root.position;game.carry(u.x-2.2+2.2*${k}/10,u.z+.3-.3*${k}/10);})()`);await delay(45);}
+   const dx=under===3?1:0; // Bam's long shape leaves a free column in its box: aim at the one he is lying in
+   await ev(`(()=>{const u=game.cats[${under}].root.position;game.hold(${carried},u.x+${dx}-2.2,u.z+.3);})()`);await delay(700);
+   for(let k=1;k<=10;k++){await ev(`(()=>{const u=game.cats[${under}].root.position;game.carry(u.x+${dx}-2.2+2.2*${k}/10,u.z+.3-.3*${k}/10);})()`);await delay(45);}
    await delay(2600);await ev('game.drop();1');await delay(2600);await ev('game.solve();1');await delay(900);
    await save('motion-overlap-'+['salgu','moka','huchu','bam','tori'][under],4,3,1.6);}
  }else if(scene==='idle'){ // nobody touches anything: breathing, blinking, yawns, tails, Zz, dust in the light
-  await open('order=40312&pose=10010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(1.5,0,-.1);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
+  await open('order=40312&pose=10010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2,0,-.2);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
   for(let k=0;k<=40;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}
   await save('motion-idle',6,4,1.3);
  }else{ // phone (portrait) and tablet (landscape): the layout, then a real touch drag with a second-finger turn
