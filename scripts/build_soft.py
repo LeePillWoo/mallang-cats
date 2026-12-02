@@ -20,7 +20,7 @@ from build_cats import MB, quads, cr3, sweep, blob, Head, build_head, build_ear,
 
 LC, Y0 = 2.2, .40          # canonical body length in cells, and where the neck starts behind the head centre
 MOUTH = dict(salgu=-.40, moka=-.17, huchu=-.62, bam=-.33, tori=-.47)
-GIRTH = dict(salgu=(1., 1.), moka=(1.08, 1.12), huchu=(.96, .98), bam=(1., 1.), tori=(.97, .95))
+GIRTH = dict(salgu=(1., 1.), moka=(1.04, 1.1), huchu=(.97, .98), bam=(1., 1.), tori=(.97, .95))
 
 
 class PB(MB):
@@ -38,20 +38,21 @@ class PB(MB):
 
 class Soft:
     """Body cross-sections along the spine. u = 0 neck .. 1 rump, psi = 0 belly. Keep sec() in sync with cats.js."""
-    N = 33
+    N = 65
 
     def __init__(s, ga, gh):
-        K = np.array([(0, .30, .30), (.07, .39, .37), (.22, .445, .44), (.50, .41, .42), (.76, .475, .46), (.90, .45, .44), (1., .34, .36)])
+        K = np.array([(0, .40, .40), (.12, .42, .42), (.22, .435, .44), (.50, .405, .42), (.76, .44, .46), (.90, .43, .44), (1., .40, .40)])
         u = np.linspace(0, 1, s.N); a = np.interp(u, K[:, 0], K[:, 1]); h = np.interp(u, K[:, 0], K[:, 2])
         for q in (a, h): q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
-        cap = (1 - np.clip((u - .84) / .16, 0, 1) ** 2.6) ** (1 / 2.6)                  # rounded rump
-        s.u = u; s.a = a * ga * cap; hf = h * gh; s.h = hf * (.4 + .6 * cap); s.lift = (hf - s.h) * .35
+        cap = np.sqrt(1 - np.clip((u - .84) / .16, 0, 1) ** 2)                          # round rump: the game gives this stretch a fixed length
+        capf = .55 + .45 * np.sqrt(1 - (1 - np.clip(u / .12, 0, 1)) ** 2)                # and round shoulders tucking under the chin
+        s.u = u; s.a = a * ga * cap * capf; hf = h * gh * (.75 + .25 * capf); s.h = hf * (.4 + .6 * cap); s.lift = (hf - s.h) * .35
 
     def sec(s, u, psi, off=0.):
         u, psi, off = np.broadcast_arrays(np.asarray(u, float), np.asarray(psi, float), np.asarray(off, float))
         a = np.interp(u, s.u, s.a); h = np.interp(u, s.u, s.h); lift = np.interp(u, s.u, s.lift); sn, cs = np.sin(psi), np.cos(psi)
-        lx = a * np.sign(sn) * np.abs(sn) ** .72
-        ly = np.where(cs >= 0, h * (.42 + .58 * np.abs(cs) ** .8), h * .42 * (1 - np.abs(cs) ** .45))
+        lx = a * np.sign(sn) * np.abs(sn) ** .88
+        ly = np.where(cs >= 0, h * (.42 + .58 * np.abs(cs) ** .92), h * .42 * (1 - np.abs(cs) ** .45))
         nx = lx / (a * a + 1e-4); ny = (ly - .42 * h) / ((.58 * h) ** 2 + 1e-4); nl = np.hypot(nx, ny) + 1e-9
         return lx + nx / nl * off, ly + lift + ny / nl * off
 
@@ -72,7 +73,7 @@ def build_leg(sp, hind):
     """Short chubby leg along +X from its shoulder/hip, toe creases on top, pink pads underneath."""
     L = .40 if hind else .36
     rad = [(.215, .15), (.155, .125), (.175, .125)] if hind else [(.135, .115), (.13, .11), (.165, .12)]
-    mb = limb([np.array([-.08, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp['fur'], sp['paw'], .52, sp['stripe'])
+    mb = limb([np.array([-.10, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp['fur'], sp['paw'], .52, sp['stripe'], segs=16, start=.3)
     for x, y, r in ((L - .085, 0, .062), (L + .0, -.068, .03), (L + .03, 0, .032), (L + .0, .068, .03)):
         v, f, _ = blob((x, y, -.108), (r, r * .9, .02), nr=5, ns=8); mb.add(v, f, None, hexc('#F2A0A4'))
     return mb
@@ -96,7 +97,9 @@ class Wear:
 
     def grid(s, S, PSI, off, th, col):                    # a slab of cloth with real thickness
         S, PSI = np.broadcast_arrays(S, PSI); nt, npn = S.shape; N = S.size
-        Pm = np.concatenate([np.stack([S.ravel(), PSI.ravel(), np.full(N, o)], -1) for o in (off + th, off)])
+        e = np.maximum(np.abs(np.linspace(-1, 1, nt))[:, None], np.abs(np.linspace(-1, 1, npn))[None, :]) ** 3         # padded cloth: thick in the middle, rolling off to the hem
+        top = off + th * (.25 + .75 * np.sqrt(1 - e * e)).ravel()
+        Pm = np.concatenate([np.stack([S.ravel(), PSI.ravel(), o], -1) for o in (top, np.full(N, off))])
         bd = [j for j in range(npn)] + [i * npn + npn - 1 for i in range(1, nt)] + [(nt - 1) * npn + j for j in range(npn - 2, -1, -1)] + [i * npn for i in range(nt - 2, 0, -1)]
         F = quads(nt, npn) + [tuple(i + N for i in q) for q in quads(nt, npn)] + [(bd[k], bd[(k + 1) % len(bd)], bd[(k + 1) % len(bd)] + N, bd[k] + N) for k in range(len(bd))]
         s._add(Pm, F, col)
@@ -115,17 +118,17 @@ def wear(name, B):
     W = Wear(B); h = hexc; tuft = wrap = None
     if name == 'salgu':        # vest, open in a V over the chest, two gold buttons
         t = np.linspace(0, 1, 9)[:, None]; j = np.linspace(0, 1, 41)[None, :]; gap = .10 + .55 * (1 - t) ** 1.6
-        W.grid(.12 + .66 * t + 0 * j, gap + (2 * np.pi - 2 * gap) * j, .012, .032, h('#2F8A84'))
+        W.grid(.12 + .66 * t + 0 * j, gap + (2 * np.pi - 2 * gap) * j, .012, .05, h('#2F8A84'))
         for k in (-1, 1):
             tt = np.linspace(0, 1, 6)[:, None]; w = np.linspace(0, 1, 3)[None, :]
-            W.grid(.13 + .40 * tt + 0 * w, k * (.13 + .55 * (1 - tt) ** 1.6 + w * .20 * np.sin(np.pi * tt * .9 + .2)), .05, .016, h('#49A69C'))
+            W.grid(.13 + .40 * tt + 0 * w, k * (.13 + .55 * (1 - tt) ** 1.6 + w * .20 * np.sin(np.pi * tt * .9 + .2)), .05, .03, h('#49A69C'))
         for sv in (.50, .66): W.ball(sv, .27, .045, .045, h('#F6C23A'), (1, 1, .6))
     elif name == 'moka':       # apron: neck strap, bib with a pocket, waist tie with the bow at the back
         W.ring(.07, .035, .018, .010, h('#D2443A')); W.ring(.56, .04, .016, .010, h('#D2443A'))
         t = np.linspace(0, 1, 10)[:, None]; u = np.linspace(-1, 1, 15)[None, :]
-        W.grid(.10 + .95 * t + 0 * u, u * (.50 + .45 * sm(0, .3, t)) * np.sqrt(1 - .6 * sm(.7, 1, t) ** 2), .012, .03, h('#D2443A'))
+        W.grid(.10 + .95 * t + 0 * u, u * (.50 + .45 * sm(0, .3, t)) * np.sqrt(1 - .6 * sm(.7, 1, t) ** 2), .012, .06, h('#D2443A'))
         t = np.linspace(0, 1, 6)[:, None]; u = np.linspace(-1, 1, 9)[None, :]
-        W.grid(.50 + .36 * t + 0 * u, u * .48 * np.sqrt(1 - .55 * sm(.5, 1, t) ** 2), .046, .016, h('#F8E6C6'))
+        W.grid(.50 + .36 * t + 0 * u, u * .48 * np.sqrt(1 - .55 * sm(.5, 1, t) ** 2), .06, .03, h('#F8E6C6'))
         for k in (-1, 1): W.ball(.56, np.pi + k * .42, .03, .10, h('#D2443A'), (1.2, .75, .55))
         W.ball(.56, np.pi, .04, .05, h('#B8362E'))
     elif name == 'huchu':      # scarf wound twice, one thick end hanging down the side with tassels
@@ -177,11 +180,13 @@ def build_prop(name):
         chk = (np.floor(v[:, 0] / .12) + np.floor(v[:, 1] / .12)) % 2
         mb.add(v, f, None, np.where(chk[:, None] > 0, h('#CDB7E8'), h('#F4EAF8')))
     elif name == 'bam':        # an open book
+        def pad(cx, rx, ry, rz, z0, k, col):                      # one soft, thick leaf of a cloth picture book, sagging open
+            v, f, d = blob((0, 0, 0), (1, 1, 1), nr=8, ns=18); q = np.sign(d) * np.abs(d) ** .6; x = k * cx + q[:, 0] * rx
+            mb.add(np.stack([x, q[:, 1] * ry, z0 + q[:, 2] * rz + .22 * np.abs(x)], -1), f, None, col)
         for k in (-1, 1):
-            v, f = box((k * .125, 0, .035), (.13, .17, .012), k * .16); mb.add(v, f, None, h('#8E3B46'))
-            v, f = box((k * .12, 0, .058), (.112, .155, .016), k * .16); mb.add(v, f, None, h('#FBF1DC'))
-            for y in (.08, .02, -.04):
-                v, f, _, _ = sweep([(k * .04, y, .078 + .001), (k * .19, y, .078 + .025)], .006, segs=4); mb.add(v, f, None, h('#B9A58C'))
+            pad(.135, .15, .19, .028, .03, k, h('#8E3B46')); pad(.125, .125, .168, .034, .062, k, h('#FBF1DC'))
+            for y in (.09, .03, -.03):
+                v, f, _, _ = sweep([(k * .05, y, .108), (k * .21, y, .144)], .008, segs=5); mb.add(v, f, None, h('#B9A58C'))
     else:                      # feather wand with a bell
         v, f, _, _ = sweep([(-.26, 0, .03), (-.05, .01, .03), (.10, 0, .035)], .016, segs=6); mb.add(v, f, None, h('#B07A4A'))
         v, f, d = blob((.27, 0, .045), (.18, .075, .022), nr=8, ns=14); mb.add(v, f, None, np.where(d[:, 0:1] > .3, h('#3E9C8E'), h('#63C2B0')))

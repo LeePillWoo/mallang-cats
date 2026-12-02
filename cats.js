@@ -18,7 +18,7 @@ const pose=(sp,hd,lg,tl,rl,fat,pr)=>Float32Array.from([...sp.flat(),hd[0],hd[1],
 export const POSES=[
  // L — a: on her side, bent at the hips, hind legs and tail spilling into the foot of the L
  [pose([[.50,.92],[.42,1.50],[.52,2.12],[.95,2.50],[1.52,2.50]],[.50,.46,0,-14,0,10],[[28,8,1,90],[58,0,.95,90],[-35,6,1,90],[-5,0,1,90]],
-   [[1.62,2.55,.1],[1.95,2.72,.1],[1.80,2.98,.1],[1.35,3.02,.1],[.95,2.92,.12]],[80,95],1,[.80,1.24,.10,20]),
+   [[1.62,2.55,.1],[1.95,2.72,.1],[1.80,2.98,.1],[1.35,3.02,.1],[.95,2.92,.12]],[80,95],.98,[.80,1.24,.10,20]),
   // b: the other way round — head in the foot, on the back with paws up, hips flopped over up the long arm
   pose([[1.06,2.50],[.62,2.36],[.46,1.80],[.52,1.20],[.50,.66]],[1.50,2.50,0,90,0,-8],[[-70,48,.9,180],[-110,48,.9,180],[-62,8,1,150],[-118,8,1,150]],
    [[.50,.50,.1],[.42,.22,.1],[.60,.02,.1],[.86,.14,.12],[.84,.44,.14]],[0,40],1,[.60,1.62,.40,60])],
@@ -29,23 +29,23 @@ export const POSES=[
   pose([[1.0,.98],[1.0,1.16],[1.0,1.34],[1.0,1.52],[1.0,1.68]],[1.0,.50,0,6,0,6],[[-148,30,1,180],[-32,30,1,180],[128,12,1.1,180],[52,12,1.1,180]],
    [[1.0,1.8,.1],[1.34,1.94,.1],[1.68,1.84,.1],[1.86,1.56,.12],[1.80,1.28,.14]],[0,0],1.62,[1.0,1.22,.44,10])],
  // 1×3 — a: flat on the back, belly up, front paws in the air
- [pose([[.50,.90],[.46,1.35],[.53,1.85],[.50,2.28],[.50,2.60]],[.50,.46,0,8,0,-8],[[-118,50,.9,180],[-62,50,.9,180],[138,15,1,180],[42,15,1,180]],
-   [[.52,2.72,.1],[.74,2.95,.1],[1.0,2.84,.1],[1.06,2.5,.12],[1.0,2.25,.14]],[0,0],1,[.50,1.36,.40,15]),
+ [pose([[.50,.90],[.46,1.35],[.53,1.85],[.50,2.28],[.50,2.60]],[.50,.46,0,8,0,-8],[[-118,50,.9,180],[-62,50,.9,180],[120,15,1,180],[60,15,1,180]],
+   [[.50,2.72,.1],[.56,2.96,.1],[.72,3.16,.1],[.92,3.18,.12],[1.02,3.02,.14]],[0,0],.98,[.50,1.36,.40,15]),
   // b: splooted on the tummy, chin down, elbows out, back feet trailing with the pads up
   pose([[.50,.92],[.55,1.36],[.46,1.84],[.52,2.24],[.50,2.52]],[.50,.48,0,-10,6,6],[[-100,0,.8,0,150],[-80,0,.8,0,-150],[112,0,1.15,180,125],[68,0,1.15,180,-125]],
-   [[.50,2.62,.1],[.36,2.84,.1],[.14,2.92,.1],[.02,2.72,.12],[.10,2.50,.14]],[180,180],1.05,[.50,1.5,.44,0])],
+   [[.50,2.62,.1],[.42,2.86,.1],[.26,3.06,.1],[.08,3.10,.12],[-.02,2.94,.14]],[180,180],.98,[.50,1.5,.44,0])],
  // long J — a: stretched out on the tummy, arms past the cheeks, hips twisting into the foot
  [pose([[1.50,.98],[1.58,1.80],[1.44,2.62],[1.34,3.26],[.74,3.50]],[1.5,.52,0,-6,8,5],[[-100,0,.85,0,150],[-80,0,.85,0,-150],[205,0,1.2,180,125],[155,0,1.2,180,-125]],
-   [[.58,3.46,.1],[.30,3.30,.1],[.12,3.02,.1],[.20,2.72,.12],[.42,2.62,.14]],[180,150],1.12,[1.16,.16,0,-30]),
+   [[.58,3.46,.1],[.26,3.50,.1],[-.02,3.40,.1],[-.14,3.16,.12],[-.04,2.98,.14]],[180,150],1.0,[1.16,.16,0,-30]),
   // b: a long lazy S on the back, one paw up, hips rolled onto the side with the legs kicked into the foot
   pose([[1.46,.96],[1.60,1.70],[1.40,2.50],[1.44,3.20],[.90,3.52]],[1.48,.50,0,14,0,-10],[[-125,55,.9,180],[-48,20,1,180],[168,6,1.05,110],[200,6,1,110]],
-   [[.72,3.52,.1],[.42,3.70,.1],[.14,3.52,.1],[.10,3.22,.12],[.30,3.08,.14]],[0,70],1.1,[1.52,1.50,.42,-20])],
+   [[.72,3.52,.1],[.40,3.60,.1],[.10,3.50,.1],[-.10,3.30,.12],[-.06,3.06,.14]],[0,70],1.0,[1.52,1.50,.42,-20])],
  // other L — a: twisted — chest up with paws raised, hips rolled half onto the side, legs splayed
  [pose([[2.48,.92],[2.46,1.28],[2.12,1.56],[1.42,1.52],[.62,1.50]],[2.5,.47,0,12,0,8],[[-125,48,.9,180],[-55,48,.9,180],[-115,10,1,120],[115,10,1,120]],
    [[.50,1.50,.1],[.24,1.62,.1],[.04,1.50,.1],[-.04,1.24,.12],[.10,1.06,.14]],[0,55],1,[2.46,1.32,.38,-10]),
   // b: head at the far end, flat on the tummy, rump tucked up into the corner cell
   pose([[.96,1.50],[1.50,1.56],[2.08,1.46],[2.44,1.08],[2.50,.62]],[.50,1.50,0,-90,6,-6],[[170,0,.8,0,150],[-170,0,.8,0,-150],[-45,0,.9,180,125],[-135,0,.9,180,-125]],
-   [[2.50,.50,.1],[2.44,.22,.1],[2.20,.04,.1],[1.92,.10,.12],[1.84,.34,.14]],[180,180],1.05,[1.5,1.5,.44,90])]];
+   [[2.50,.50,.1],[2.62,.22,.1],[2.84,.02,.1],[3.06,.10,.12],[3.10,.34,.14]],[180,180],.98,[1.5,1.5,.44,90])]];
 function rotatePose(p,cx,cz,a){const q=p.slice(),c=Math.cos(a),s=Math.sin(a),r=(i,j)=>{const x=p[i]-cx,z=p[j]-cz;q[i]=cx+x*c-z*s;q[j]=cz+x*s+z*c;};
  for(let i=0;i<5;i++){r(i*2,i*2+1);r(I.tl+i*3,I.tl+i*3+1);}r(I.hd,I.hd+1);r(I.pr,I.pr+1);q[I.hd+3]+=a;q[I.pr+3]+=a;for(let i=0;i<4;i++)q[I.lg+i*5]+=a;return q;}
 // Picked up: the whole cat hangs long and loose from where it is held.
@@ -111,7 +111,7 @@ export function makeCat(gltf,id,shape,flip,alt){
  const model=gltf.scene,root=new T.Group(),HS=HEADS[id],c={id,shape,root,model,HS,look:LOOKS[id],nat:NATURE[id],outlines:[],skins:[],legs:[],ears:[],sleep:.5,asleep:id!==4,alert:0,next:2+id,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
   sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
  root.add(model);const parts={};model.traverse(o=>{if(o.isMesh){o.name=o.name.replace(/\.?\d{3}$/,'');parts[o.name]=o;}});
- const shade=parts.body.userData.shade;c.prof=parts.body.userData.prof;c.hz=parts.head.userData.hz;c.er=parts.head.userData.er;c.fa=parts.head.userData;
+ const shade=parts.body.userData.shade;c.prof=parts.body.userData.prof;c.PN=c.prof.length/3;c.hz=parts.head.userData.hz;c.er=parts.head.userData.er;c.fa=parts.head.userData;
  const cv=document.createElement('canvas');cv.width=cv.height=FW;c.fctx=cv.getContext('2d');c.ftex=new T.CanvasTexture(cv);c.ftex.flipY=false;c.ftex.colorSpace=T.SRGBColorSpace;
  for(const o of Object.values(parts)){const kind=o.material.name.split('_')[0];o.geometry=o.geometry.clone();
   o.material=softMat({kind,map:o.material.map,vcol:!!o.geometry.attributes.color,shade,face:o.name==='head'?c.ftex:null});o.castShadow=o.receiveShadow=true;o.removeFromParent();
@@ -133,10 +133,12 @@ export function makeCat(gltf,id,shape,flip,alt){
 // Body surface point at spine distance l (cells), angle (sin,cos) around, `off` above the skin. Mirrors Soft.sec in build_soft.py.
 function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=uu<0?0:uu>1?1:uu;const f=uu*(NS-1),i=Math.min(NS-2,f|0),r=f-i,pf=c.prof,e=uu>=1?i+1:i;
  const tx=c.tx[i]+(c.tx[i+1]-c.tx[i])*r,tz=c.tz[i]+(c.tz[i+1]-c.tz[i])*r,g=c.pr*Math.exp(-(((l-c.prL)/.42)**2)),hm=c.hm*(1-.42*g),wm=c.wm*(1+.2*g);
- const a=(pf[i*3]+(pf[i*3+3]-pf[i*3])*r)*wm,h=(pf[i*3+1]+(pf[i*3+4]-pf[i*3+1])*r)*hm,lift=(pf[i*3+2]+(pf[i*3+5]-pf[i*3+2])*r)*hm;
+ // the rounded shoulders and rump keep their own length however long or short the body is, so the ends stay round instead of squashing flat
+ const ll=uu*L,cf=c.capF,cb=c.capB,pu=(ll<cf?.12*ll/cf:ll>L-cb?.84+.16*(ll-L+cb)/cb:.12+.72*(ll-cf)/(L-cf-cb))*(c.PN-1),j=Math.min(c.PN-2,pu|0),q=pu-j;
+ const a=(pf[j*3]+(pf[j*3+3]-pf[j*3])*q)*wm,h=(pf[j*3+1]+(pf[j*3+4]-pf[j*3+1])*q)*hm,lift=(pf[j*3+2]+(pf[j*3+5]-pf[j*3+2])*q)*hm;
  let cR=c.cR[i]+(c.cR[i+1]-c.cR[i])*r,sR=c.sR[i]+(c.sR[i+1]-c.sR[i])*r;if(neck&&l<.5){const w=l<.25?0:(l-.25)*4,n=Math.hypot(cR*w+1-w,sR*w)||1;cR=(cR*w+1-w)/n;sR=sR*w/n;}
  const s=sn*cR+cs*sR,co=cs*cR-sn*sR,as=Math.abs(s),ac=Math.abs(co);
- let lx=a*sgn(s)*pw(as,.72),ly=co>=0?h*(.42+.58*pw(ac,.8)):h*.42*(1-pw(ac,.45));
+ let lx=a*sgn(s)*pw(as,.88),ly=co>=0?h*(.42+.58*pw(ac,.92)):h*.42*(1-pw(ac,.45));
  if(off){const nx=lx/(a*a+1e-4),ny=(ly-.42*h)/(.3364*h*h+1e-4),nl=Math.hypot(nx,ny)+1e-9;lx+=nx/nl*off;ly+=ny/nl*off;}
  const k=c.kp[i]+(c.kp[i+1]-c.kp[i])*r;if(k>.01&&lx<-.9/k)lx=-.9/k;else if(k<-.01&&lx>-.9/k)lx=-.9/k; // never fold through the inside of a bend
  out[0]=c.px[i]+(c.px[i+1]-c.px[i])*r+ext*c.tx[e]+lx*tz;out[1]=Math.max(.002,ly+lift);out[2]=c.pz[i]+(c.pz[i+1]-c.pz[i])*r+ext*c.tz[e]-lx*tx;}
@@ -197,7 +199,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  const thump=Math.max(0,Math.sin(t*1.15+id*1.3))**6*(c.held?0:1),lash=Math.sin(t*9)*.16*Math.max(re*(id===3||id===0?1:.2),c.held&&id===3?.8:0)+(id===4?Math.sin(t*3.2)*.1*(1-c.sleep):0)+(c.held?Math.sin(t*2.4)*.1:0);
  for(let i=2;i<5;i++){const j=I.tl+i*3,w=(i-1)/3,ux=A[I.tl+13]-A[I.tl+7],uz=A[I.tl+12]-A[I.tl+6],un=Math.hypot(ux,uz)||1;A[j]+=-ux/un*lash*w;A[j+1]+=uz/un*lash*w;A[j+2]+=thump*.22*w*w;}
  // -- rebuild body, clothes, tail from the spine
- const L=c.L=spine(c,A),ck=Math.min(1,Math.max(.5,L/1.6)); // clothes shrink along a short (loafed) body instead of swallowing it
+ const L=c.L=spine(c,A);c.capF=Math.min(.25*L,.24*c.wm);c.capB=Math.min(.45*L,.44*c.wm);const ck=Math.min(1,Math.max(.5,L/1.6)); // clothes shrink along a short (loafed) body instead of swallowing it
  for(const m of c.skins){const P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3;for(let i=0;i<k;i++){sk(c,m.cells?P[i*3]*ck:P[i*3]*L,L,m.sn[i],m.cs[i],P[i*3+2],_o,m.neck);B[i*3]=_o[0];B[i*3+1]=_o[1];B[i*3+2]=_o[2];}
   if(m.body&&Math.abs(L-c.lastL)>.02){const uv=m.mesh.geometry.attributes.uv;for(let i=0;i<k;i++)uv.array[i*2]=P[i*3]*L/2;uv.needsUpdate=true;c.lastL=L;}
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}

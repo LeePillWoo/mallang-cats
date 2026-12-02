@@ -347,11 +347,13 @@ class Body:
         return s.pt(Sg, Pg, off + .007 * np.sin(Pg * 6 + Sg * 8) * Tg).reshape(-1, 3), quads(nt, len(psis)), uv
 
 
-def limb(pts, radii, fur, paw, split, stripes=None, toes=True, segs=12):
+def limb(pts, radii, fur, paw, split, stripes=None, toes=True, segs=12, start=0.):
     """Arm/leg: swept tube ending in a rounded paw with two toe creases."""
     Pd = cr3(pts, 7); K = len(Pd); tk = np.linspace(0, 1, K)
     ra = np.interp(tk, np.linspace(0, 1, len(radii)), [r[0] for r in radii]); rb = np.interp(tk, np.linspace(0, 1, len(radii)), [r[1] for r in radii])
-    endf = np.sqrt(np.clip(1 - sm(.80, 1., tk) ** 2, .02, 1)); V, F, t, ph = sweep(Pd, ra * endf, rb * endf, segs)
+    endf = np.sqrt(np.clip(1 - sm(.80, 1., tk) ** 2, .02, 1))
+    if start: endf = endf * np.sqrt(np.clip(1 - sm(start, 0., tk) ** 2, .02, 1))      # round the shoulder/thigh end too
+    V, F, t, ph = sweep(Pd, ra * endf, rb * endf, segs)
     m = sm(split - .03, split + .03, t + .03 * np.sin(ph * 5)); C = P.mix(np.broadcast_to(hexc(fur), (len(V), 3)).copy(), hexc(paw), m)
     if stripes: C = P.mix(C, hexc(stripes), (1 - m) * (np.abs(((t * 5.5) % 1) - .5) < .17) * .9)
     mb = MB().add(V, F, None, C)

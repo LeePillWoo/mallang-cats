@@ -48,7 +48,7 @@ void main(){
  // The face (eyes, brows, mouth) is drawn by the game into a canvas that covers the middle of the head texture.
  vec2 f=(vUv-.25)*2.;if(uFace>.5&&f.x>0.&&f.y>0.&&f.x<1.&&f.y<1.){vec4 o=texture2D(face,f);base=mix(base,o.rgb,o.a);}
  vec3 n=normalize(vN),l=directionalLights[0].direction,v=normalize(vV);
- float lit=smoothstep(.02,.10,dot(n,l))*getShadowMask();
+ float lit=smoothstep(.02,.10,dot(n,normalize(l+vec3(0.,.55,0.))))*getShadowMask(); // the toon terminator sits lower than the real sun, so round bodies keep a broad lit top
  vec3 col=mix(base*uShade,base,lit);
  col=col*vec3(.93,.88,.86)+col*vec3(.46,.33,.14)*sunPatch(vW)*lit; // room shade, plus the beam where the sun reaches
  col+=uSpec*pow(max(dot(n,normalize(l+v)),0.),50.);
