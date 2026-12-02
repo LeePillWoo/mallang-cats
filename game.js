@@ -17,7 +17,7 @@ let quality=phone?1:2;const applyQuality=()=>{renderer.setPixelRatio(Math.min(de
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
 const camera=new T.OrthographicCamera(-9,9,5,-5,.1,100);
 const sun=new T.DirectionalLight('#fff',1);sun.position.copy(SUN).multiplyScalar(22);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=5;scene.add(sun);
-const room=buildRoom(scene),board=new T.Group(),preview=new T.Group();scene.add(board,preview);
+const room=buildRoom(scene),board=new T.Group(),preview=new T.Group(),mats=new T.Group();scene.add(board,preview,mats);
 const PUFF=puffGeo(.42,20,10),RUG=puffGeo(.3,72,12);
 let origin={x:-2.5,z:-2},cats=[],selected=null,drag=null,level=0,allowed=new Set(),ready=false,portrait=false,view={k:1,x:0,z:0};
 const key=(x,y)=>`${x},${y}`;
@@ -29,7 +29,10 @@ function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;cons
  const W=portrait?Math.max(l.w+2.6,8.2):l.w+11.6,H=portrait?l.h+12.2:Math.max(l.h+3.2,9.4),span=Math.max(W/2,H/2*aspect)/view.k,cz=portrait?.3:-.1;
  Object.assign(camera,{left:-span,right:span,top:span/aspect,bottom:-span/aspect});camera.position.set(view.x,24,cz+view.z+6.5);camera.lookAt(view.x,0,cz+view.z+.6);camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);
  room.place({x0:-span+view.x,x1:span+view.x,z0:cz+view.z-span/aspect+.4,z1:cz+view.z+span/aspect+.6});
- if(was!==portrait&&ready)cats.forEach(c=>{if(!c.placed&&drag?.c!==c)home(c);});}
+ if(was!==portrait&&ready){layMats();cats.forEach(c=>{if(!c.placed&&drag?.c!==c)home(c);});}}
+// a little blanket on the floor for each waiting cat, so nobody naps on bare boards
+function layMats(){clearGroup(mats);shapes.forEach((cs,i)=>{const s=slot(i),w=Math.max(...cs.map(v=>v[0]))+1,h=Math.max(...cs.map(v=>v[1]))+1,m=mesh(RUG,{color:['#f1c6b4','#cfe0c2','#dccff0','#f3dc9c','#c2dcea'][i]},false);
+  m.scale.set(w/2+.16,.03,h/2+.16);m.position.set(s[0]+w/2,-.065,s[1]+h/2);m.rotation.y=[.06,-.05,.04,-.07,.05][i];mats.add(m);});}
 function home(c){const s=slot(c.shape);c.turns=0;c.cells=shapes[c.shape].map(a=>[...a]);orient(c);c.root.position.set(s[0],support(c),s[1]);}
 function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!cats.some(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>o.gx+u===x+a&&o.gz+v===y+b)));}
 function clearGroup(g){while(g.children.length){const m=g.children.pop();m.traverse(o=>{if(o.isMesh&&o.geometry!==PUFF&&o.geometry!==RUG)o.geometry.dispose();});m.parent=null;}}
@@ -39,7 +42,7 @@ function load(n){if(drag)finish(true);level=n;selected=null;$('#celebration').hi
  const rug=mesh(RUG,{color:'#b9c796'},false);rug.scale.set(l.w/2+.8,.07,l.h/2+.8);rug.position.set(0,.01,0);board.add(rug);
  for(let i=0;i<l.h*4+6;i++)for(const s of [-1,1]){const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:'#efe6c4'},false);f.position.set(s*(l.w/2+.9),.0,-l.h/2-.65+i*.25);board.add(f);}
  for(let z=0;z<l.h;z++)for(let x=0;x<l.w;x++)if(allowed.has(key(x,z))){const t=mesh(PUFF,{color:(x+z)%2?'#f3e6c6':'#ecdcb6'},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
- resize();cats.forEach(c=>{c.placed=false;c.gx=c.gz=0;c.fly=null;home(c);c.ry=c.root.position.y;if(c.held)land(c,false);});update();$('#status').textContent='고양이를 꾹 눌러 보세요. 끌어서 포근한 깔개에 눕혀 주세요.';}
+ resize();layMats();cats.forEach(c=>{c.placed=false;c.gx=c.gz=0;c.fly=null;home(c);c.ry=c.root.position.y;if(c.held)land(c,false);});update();$('#status').textContent='고양이를 꾹 눌러 보세요. 끌어서 포근한 깔개에 눕혀 주세요.';}
 function orient(c){const a=c.turns*Math.PI/2;const pts=shapes[c.shape].map(([x,z])=>[Math.round(x*Math.cos(a)-z*Math.sin(a)),Math.round(x*Math.sin(a)+z*Math.cos(a))]);const minx=Math.min(...pts.map(v=>v[0])),minz=Math.min(...pts.map(v=>v[1]));
  c.model.rotation.y=-a;c.model.position.set(-minx,0,-minz);}
 function select(c){selected=c;$('#cat-buttons').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===c.id)));}

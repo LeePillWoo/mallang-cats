@@ -1,18 +1,18 @@
 // The room: a warm wooden floor in late-afternoon window light, with soft things around the nap rug.
 // Our own set-dressing: floor cushions, a yarn basket, a folded knit blanket, a book pile with a teacup, potted plants.
 import * as T from 'three';
-import {mesh,addOutline,softMat,sunPatch} from './look.js';
+import {mesh,addOutline,softMat,sunPatch,hazeMat} from './look.js';
 
 // A sphere pushed toward a box: the puffy, pillow-like building block of everything soft here.
 export function puffGeo(e=.5,w=24,h=14){const g=new T.SphereGeometry(1,w,h),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,Math.sign(p.getX(i))*Math.abs(p.getX(i))**e,Math.sign(p.getY(i))*Math.abs(p.getY(i))**e,Math.sign(p.getZ(i))*Math.abs(p.getZ(i))**e);g.computeVertexNormals();return g;}
 const PUFF=puffGeo(.55),BALL=new T.SphereGeometry(1,20,14);
 function thing(geo,color,pos,scale,parent,outline=.03,rot){const m=mesh(geo,{color});m.position.set(...pos);m.scale.set(...scale);if(rot)m.rotation.set(...rot);if(outline){const o=addOutline(m,outline/Math.max(...scale));o.scale.set(1,1,1);}parent.add(m);return m;}
 function planks(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),tones=['#e3b672','#dcab63','#e8bf7e','#d9a75c','#e0b06a'];
- for(let r=0;r<8;r++){const off=(r%2)*128+r*37;for(let k=-1;k<3;k++){g.fillStyle=tones[(r*3+k+5)%5];g.fillRect(off%256+k*256-128,r*64,256,64);g.fillStyle='rgba(150,96,44,.5)';g.fillRect(off%256+k*256-129,r*64,3,64);}g.fillStyle='rgba(150,96,44,.45)';g.fillRect(0,r*64,512,3);}
+ for(let r=0;r<8;r++){const off=(r%2)*128+r*37;for(let k=-1;k<3;k++){g.fillStyle=tones[(r*3+k+5)%5];g.fillRect(off%256+k*256-128,r*64,256,64);g.fillStyle='rgba(150,96,44,.34)';g.fillRect(off%256+k*256-129,r*64,3,64);}g.fillStyle='rgba(150,96,44,.3)';g.fillRect(0,r*64,512,3);}
  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 
 export function buildRoom(scene){
- const floor=mesh(new T.PlaneGeometry(80,80),{map:planks(),rep:[26,26],shade:[.74,.56,.5]},false);floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
+ const floor=mesh(new T.PlaneGeometry(80,80),{map:planks(),rep:[11,26],shade:[.74,.56,.5]},false);floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
  const corner=n=>{const g=new T.Group();scene.add(g);return g;},tl=corner(),tr=corner(),bl=corner(),br=corner(),top=corner(),bot=corner();
  // top-left: big floor cushions
  thing(PUFF,'#e79a86',[0,.2,0],[1.25,.28,1.25],tl);thing(BALL,'#c9715f',[0,.44,0],[.12,.05,.12],tl,0);
@@ -34,6 +34,7 @@ export function buildRoom(scene){
  const N=90,pos=new Float32Array(N*3),col=new Float32Array(N*3),seed=[];for(let i=0;i<N;i++)seed.push([Math.random()*18-9,.4+Math.random()*2.6,Math.random()*14-7,Math.random()*6.3]);
  const dg=new T.BufferGeometry();dg.setAttribute('position',new T.BufferAttribute(pos,3));dg.setAttribute('color',new T.BufferAttribute(col,3));
  const dust=new T.Points(dg,new T.PointsMaterial({size:3.5,sizeAttenuation:false,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));dust.frustumCulled=false;scene.add(dust);
+ const haze=new T.Mesh(new T.PlaneGeometry(80,80),hazeMat());haze.rotation.x=-Math.PI/2;haze.position.y=1.2;haze.renderOrder=8;haze.frustumCulled=false;scene.add(haze);
  return {dust,
   // keep the decor in the corners of whatever the camera currently shows
   place(v){tl.position.set(v.x0+.2,0,v.z0+.1);tr.position.set(v.x1-.2,0,v.z0+.0);bl.position.set(v.x0+.4,0,v.z1-.3);br.position.set(v.x1-.5,0,v.z1-.2);const wide=v.x1-v.x0>v.z1-v.z0;top.visible=bot.visible=!wide;top.position.set(v.x1-2.6,0,v.z0+.3);bot.position.set(v.x0+3.2,0,v.z1-.2);},

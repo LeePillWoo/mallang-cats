@@ -5,15 +5,21 @@ export const SUN=new T.Vector3(-.5,.75,-.45).normalize(); // direction toward th
 export const shared={uT:{value:0},uSunDir:{value:SUN},uWinO:{value:new T.Vector2(-7.2,-6.4)},uSunAmt:{value:1}};
 const SUN_GLSL=`
 uniform float uT,uSunAmt;uniform vec3 uSunDir;uniform vec2 uWinO;
-// Window panes projected on the floor along the sun: 2 across, 3 along, the right edge softened by a swaying curtain.
+// Two windows side by side, projected on the floor along the low sun: each 2 panes across and 3 along, the frame's shadow between them.
+// The outer edge of each is a curtain that sways a little; edges blur with distance from the window.
 float sunPatch(vec3 w){vec2 p=w.xz-uSunDir.xz/uSunDir.y*w.y,g=normalize(-uSunDir.xz),d=p-uWinO;
- float a=dot(d,g),b=dot(d,vec2(-g.y,g.x)),e=.05+.012*max(a,0.),sway=sin(uT*.35+a*.5)*.06,bb=abs(b+sway*.3);
- float across=smoothstep(.10-e,.10+e,bb)*(1.-smoothstep(2.05-e,2.05+e,bb+(b>0.?sway*1.5+.12*sin(a*1.7+uT*.5):0.)));
- float f=mod(a,3.6),along=smoothstep(.12-e,.12+e,f)*(1.-smoothstep(3.48-e,3.48+e,f))*step(0.,a)*(1.-smoothstep(10.6,10.8,a));
- return across*along*uSunAmt;}`;
+ float a=dot(d,g),b=dot(d,vec2(-g.y,g.x));b-=5.9*step(2.95,b);
+ float e=.045+.014*max(a,0.),sway=sin(uT*.35+a*.5)*.06,bb=abs(b+sway*.3);
+ float across=smoothstep(.11-e,.11+e,bb)*(1.-smoothstep(2.05-e,2.05+e,bb+(b>0.?sway*1.5+.12*sin(a*1.7+uT*.5):0.)));
+ float f=mod(a,4.2),along=smoothstep(.13-e,.13+e,f)*(1.-smoothstep(4.07-e,4.07+e,f))*step(0.,a)*(1.-smoothstep(12.4,12.6,a));
+ return across*along*uSunAmt;}
+// The same light as a soft glow hanging in the air (no frame lines): what a bloom would add around the beam.
+float sunHaze(vec3 w){vec2 p=w.xz-uSunDir.xz/uSunDir.y*w.y,g=normalize(-uSunDir.xz),d=p-uWinO;
+ float a=dot(d,g),b=dot(d,vec2(-g.y,g.x));b-=5.9*step(2.95,b);
+ return (1.-smoothstep(1.2,2.9,abs(b)))*smoothstep(-2.,2.,a)*(1.-smoothstep(9.,14.5,a))*uSunAmt;}`;
 // Same pattern on the CPU, for the dust that only glints inside the beam.
 export function sunPatch(x,y,z,t){const k=1/SUN.y,px=x-SUN.x*k*y,pz=z-SUN.z*k*y,gl=Math.hypot(SUN.x,SUN.z),gx=-SUN.x/gl,gz=-SUN.z/gl,dx=px-shared.uWinO.value.x,dz=pz-shared.uWinO.value.y;
- const a=dx*gx+dz*gz,b=Math.abs(dx*-gz+dz*gx),f=((a%3.6)+3.6)%3.6;return a>0&&a<10.7&&b>.1&&b<2.05&&f>.12&&f<3.48?1:0;}
+ let b=dx*-gz+dz*gx;if(b>2.95)b-=5.9;b=Math.abs(b);const a=dx*gx+dz*gz,f=((a%4.2)+4.2)%4.2;return a>0&&a<12.5&&b>.11&&b<2.05&&f>.13&&f<4.07?1:0;}
 const VERT=`
 #include <common>
 #include <color_pars_vertex>
@@ -50,7 +56,7 @@ void main(){
  vec3 n=normalize(vN),l=directionalLights[0].direction,v=normalize(vV);
  float lit=smoothstep(.02,.10,dot(n,normalize(l+vec3(0.,.55,0.))))*getShadowMask(); // the toon terminator sits lower than the real sun, so round bodies keep a broad lit top
  vec3 col=mix(base*uShade,base,lit);
- col=col*vec3(.93,.88,.86)+col*vec3(.46,.33,.14)*sunPatch(vW)*lit; // room shade, plus the beam where the sun reaches
+ col=col*vec3(.86,.79,.79)+col*vec3(.62,.44,.20)*sunPatch(vW)*lit; // a dim, warm room — and the beam where the sun reaches
  col+=uSpec*pow(max(dot(n,normalize(l+v)),0.),50.);
  if(uUseFlat>.5)col=uFlat;
  gl_FragColor=vec4(col,1.);
@@ -66,4 +72,8 @@ export function softMat({kind='prop',color='#ffffff',map=null,vcol=false,shade=[
 }
 // Inverted hull sharing the mesh's geometry: an even, bold outline that follows every deformation.
 export function addOutline(mesh,w=.024,ink){const o=new T.Mesh(mesh.geometry,softMat({outline:w,ink}));o.raycast=()=>{};o.userData.outline=true;mesh.add(o);return o;}
+// A sheet of warm air over the room that glows where the beam passes. Additive, never written to depth.
+export function hazeMat(){return new T.ShaderMaterial({uniforms:shared,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,toneMapped:false,
+ vertexShader:`varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+ fragmentShader:`varying vec3 vW;${SUN_GLSL}\nvoid main(){float h=sunHaze(vW)*(.85+.15*sin(uT*.23));gl_FragColor=vec4(vec3(1.,.74,.40)*h*.10,1.);}`});}
 export const mesh=(geo,opt,shadow=true)=>{const m=new T.Mesh(geo,softMat(opt));m.castShadow=shadow;m.receiveShadow=true;return m;};
