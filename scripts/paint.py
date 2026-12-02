@@ -300,9 +300,9 @@ def body_tile(name, n=512):
         rgb = np.broadcast_to(hexc('#473340'), S.shape + (3,)).copy()
     elif name == 'moka':
         rgb = np.broadcast_to(hexc('#F9E8CB'), S.shape + (3,)).copy()
-        rgb = mix(rgb, hexc('#9C6B43'), np.maximum(spot(.45, 2.3, .36, .95), spot(1.45, -2.0, .30, .8)))
+        rgb = mix(rgb, hexc('#9C6B43'), np.maximum(spot(.45, 1.7, .36, 1.0), spot(1.45, -1.5, .30, .9)))
     else:
         rgb = np.broadcast_to(hexc('#FCECD2'), S.shape + (3,)).copy()
-        rgb = mix(rgb, hexc('#F0923A'), np.maximum(spot(.40, 2.5, .40, .95), spot(1.55, 1.9, .26, .7)))
-        rgb = mix(rgb, hexc('#5C4047'), np.maximum(spot(1.30, -2.5, .40, 1.0), spot(.35, -1.7, .22, .6)))
+        rgb = mix(rgb, hexc('#F0923A'), np.maximum(spot(.40, 1.9, .40, 1.1), spot(1.55, 1.2, .26, .7)))
+        rgb = mix(rgb, hexc('#5C4047'), np.maximum(spot(1.30, -1.9, .40, 1.1), spot(.35, -1.2, .22, .6)))
     return np.clip(rgb, 0, 1)

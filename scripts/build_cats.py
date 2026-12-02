@@ -428,7 +428,7 @@ CATS = {
                   bumps=[(.11, -.52, .03, .08), (0, -.74, .02, .08), (0, -.30, .022, .09), (.44, -.02, -.012, .2)]),
         eye=dict(x=.44, v=-.02, r=.138, roll=-9, lin=-62, lout=62, up=54, lo=45, e=.9, lid=('#9C9192', '#9C9192'), lashw=.15),
         nose=dict(v=-.42, w=.026, col='#F09A84'),
-        ears=[dict(side=sd, x=.72, v=.52, splay=122, h=.37, w=.18, pw=.78, lean=.0, fwd=.02, yaw=.05, cup=.34, tz=.8, back='#93898B', inner='#F4A08C', tuft='#E4D2C6') for sd in (-1, 1)],
+        ears=[dict(side=sd, x=.66, v=.50, splay=150, h=.33, w=.18, pw=.78, lean=.0, fwd=.02, yaw=.05, cup=.34, tz=.8, back='#93898B', inner='#F4A08C', tuft='#E4D2C6') for sd in (-1, 1)],
         tufts=[(0, .985, 90, .07, .04), (.10, .975, 75, .05, .035), (.80, -.30, -20, .07, .05), (.70, -.48, -38, .07, .05)],
         whiskers=[(.30, -.47, 8, .26), (.31, -.54, -6, .28), (.28, -.60, -20, .23)], body=dict(gh=.98)),
     'bam': dict(id=3, shade=(.62, .52, .60), fur='#473340', paw='#F7EAD2', stripe=None, whisk='#F3E6D0', tail_r=.105, tail_col=tip_tail('#473340', '#F7EAD2', .74),

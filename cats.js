@@ -9,29 +9,45 @@ import {shapes} from './puzzle.js';
 import {sound} from './sound.js';
 
 const D=Math.PI/180,NS=33,HEADS=[1.08,1.02,1.32,1.06,1.14],TAU=Math.PI*2;
-// Pose vector layout: spine 5×(x,z) | head x,z,y,yaw,pitch,roll | 4 legs ×(yaw,lift,len,roll) | tail 5×(x,z,y) | body roll front,back | fat | prop x,z,y,rot
-const I={sp:0,hd:10,lg:16,tl:32,rl:47,fat:49,pr:50,N:54};
-const pose=(sp,hd,lg,tl,rl,fat,pr)=>Float32Array.from([...sp.flat(),hd[0],hd[1],hd[2],hd[3]*D,hd[4]*D,hd[5]*D,...lg.flatMap(l=>[l[0]*D,l[1]*D,l[2],l[3]*D]),...tl.flat(),rl[0]*D,rl[1]*D,fat,pr[0],pr[1],pr[2],pr[3]*D]);
+// Pose vector layout: spine 5×(x,z) | head x,z,y,yaw,pitch,roll | 4 legs ×(yaw,lift,len,roll,where round the body it grows from) | tail 5×(x,z,y) | body roll front,back | fat | prop x,z,y,rot
+const I={sp:0,hd:10,lg:16,tl:36,rl:51,fat:53,pr:54,N:58};
+const pose=(sp,hd,lg,tl,rl,fat,pr)=>Float32Array.from([...sp.flat(),hd[0],hd[1],hd[2],hd[3]*D,hd[4]*D,hd[5]*D,...lg.flatMap((l,i)=>[l[0]*D,l[1]*D,l[2],l[3]*D,(l[4]??[-57,57,-60,60][i])*D]),...tl.flat(),rl[0]*D,rl[1]*D,fat,pr[0],pr[1],pr[2],pr[3]*D]);
 // Lying poses per shape, in that shape's cell coordinates (x right, z down the screen; a cell is 1×1).
 // Angles in degrees: leg yaw 0 = right, 90 = down; head yaw 0 = crown up the screen; body roll 0 = belly up, 90 = on its side, 180 = on its tummy.
+// A leg's optional fifth number says where round the body it grows from (0 = belly); tummy-down poses grow them near the back so the paws show.
 export const POSES=[
- // L: on her side, bent at the hips; hind legs and tail spill into the foot of the L
- pose([[.50,.92],[.42,1.50],[.52,2.12],[.95,2.50],[1.52,2.50]],[.50,.46,0,-14,0,10],[[28,8,1,90],[58,0,.95,90],[-35,6,1,90],[-5,0,1,90]],
-  [[1.62,2.55,.1],[1.95,2.72,.1],[1.80,2.98,.1],[1.35,3.02,.1],[.95,2.92,.12]],[80,95],1,[.80,1.24,.10,20]),
- // 2×2: curled into a ring around her paws and plaything, tail wrapped over the top
- pose([[.66,.98],[.72,1.45],[1.22,1.66],[1.62,1.25],[1.42,.66]],[.52,.56,0,-22,0,-6],[[20,0,.8,90],[45,0,.7,90],[200,0,.8,90],[170,0,.75,90]],
-  [[1.30,.42,.1],[.98,.22,.1],[.60,.12,.12],[.25,.22,.12],[.12,.50,.14]],[115,125],1.05,[1.02,1.08,.03,0]),
- // 1×3: flat on the back, belly up, front paws in the air
- pose([[.50,.90],[.46,1.35],[.53,1.85],[.50,2.28],[.50,2.60]],[.50,.46,0,8,0,-8],[[-118,50,.9,180],[-62,50,.9,180],[138,15,1,180],[42,15,1,180]],
-  [[.52,2.72,.1],[.74,2.95,.1],[1.0,2.84,.1],[1.06,2.5,.12],[1.0,2.25,.14]],[0,0],1,[.50,1.36,.40,15]),
- // long J: stretched out on the tummy, arms past the cheeks, hips twisting into the foot
- pose([[1.50,.98],[1.58,1.80],[1.44,2.62],[1.34,3.26],[.74,3.50]],[1.5,.52,0,-6,8,5],[[-156,0,1.3,0],[-24,0,1.3,0],[195,0,1.1,0],[165,0,1.1,0]],
-  [[.58,3.46,.1],[.30,3.30,.1],[.12,3.02,.1],[.20,2.72,.12],[.42,2.62,.14]],[180,150],1.12,[1.16,.16,0,-30]),
- // other L: twisted — chest up with paws raised, hips rolled half onto the side, legs splayed
- pose([[2.48,.92],[2.46,1.28],[2.12,1.56],[1.42,1.52],[.62,1.50]],[2.5,.47,0,12,0,8],[[-125,48,.9,180],[-55,48,.9,180],[-115,10,1,120],[115,10,1,120]],
-  [[.50,1.50,.1],[.24,1.62,.1],[.04,1.50,.1],[-.04,1.24,.12],[.10,1.06,.14]],[0,55],1,[2.46,1.32,.38,-10])];
+ // L — a: on her side, bent at the hips, hind legs and tail spilling into the foot of the L
+ [pose([[.50,.92],[.42,1.50],[.52,2.12],[.95,2.50],[1.52,2.50]],[.50,.46,0,-14,0,10],[[28,8,1,90],[58,0,.95,90],[-35,6,1,90],[-5,0,1,90]],
+   [[1.62,2.55,.1],[1.95,2.72,.1],[1.80,2.98,.1],[1.35,3.02,.1],[.95,2.92,.12]],[80,95],1,[.80,1.24,.10,20]),
+  // b: the other way round — head in the foot, on the back with paws up, hips flopped over up the long arm
+  pose([[1.06,2.50],[.62,2.36],[.46,1.80],[.52,1.20],[.50,.66]],[1.50,2.50,0,90,0,-8],[[-70,48,.9,180],[-110,48,.9,180],[-62,8,1,150],[-118,8,1,150]],
+   [[.50,.50,.1],[.42,.22,.1],[.60,.02,.1],[.86,.14,.12],[.84,.44,.14]],[0,40],1,[.60,1.62,.40,60])],
+ // 2×2 — a: a loaf — tummy down, paws tucked under with just the toes showing, tail wrapped round the side
+ [pose([[.94,.98],[.98,1.16],[1.02,1.34],[1.04,1.52],[1.04,1.68]],[.86,.52,0,-12,5,-7],[[-104,0,.75,0,165],[-84,0,.75,0,-165],[150,0,.9,0,115],[30,0,.9,0,-115]],
+   [[1.06,1.8,.1],[1.46,1.95,.1],[1.84,1.74,.1],[1.92,1.30,.12],[1.80,.92,.14]],[180,180],1.6,[1.62,.34,0,25]),
+  // b: flat on the back like a starfish, round tummy up, paws to the four corners
+  pose([[1.0,.98],[1.0,1.16],[1.0,1.34],[1.0,1.52],[1.0,1.68]],[1.0,.50,0,6,0,6],[[-148,30,1,180],[-32,30,1,180],[128,12,1.1,180],[52,12,1.1,180]],
+   [[1.0,1.8,.1],[1.34,1.94,.1],[1.68,1.84,.1],[1.86,1.56,.12],[1.80,1.28,.14]],[0,0],1.62,[1.0,1.22,.44,10])],
+ // 1×3 — a: flat on the back, belly up, front paws in the air
+ [pose([[.50,.90],[.46,1.35],[.53,1.85],[.50,2.28],[.50,2.60]],[.50,.46,0,8,0,-8],[[-118,50,.9,180],[-62,50,.9,180],[138,15,1,180],[42,15,1,180]],
+   [[.52,2.72,.1],[.74,2.95,.1],[1.0,2.84,.1],[1.06,2.5,.12],[1.0,2.25,.14]],[0,0],1,[.50,1.36,.40,15]),
+  // b: splooted on the tummy, chin down, elbows out, back feet trailing with the pads up
+  pose([[.50,.92],[.55,1.36],[.46,1.84],[.52,2.24],[.50,2.52]],[.50,.48,0,-10,6,6],[[-100,0,.8,0,150],[-80,0,.8,0,-150],[112,0,1.15,180,125],[68,0,1.15,180,-125]],
+   [[.50,2.62,.1],[.36,2.84,.1],[.14,2.92,.1],[.02,2.72,.12],[.10,2.50,.14]],[180,180],1.05,[.50,1.5,.44,0])],
+ // long J — a: stretched out on the tummy, arms past the cheeks, hips twisting into the foot
+ [pose([[1.50,.98],[1.58,1.80],[1.44,2.62],[1.34,3.26],[.74,3.50]],[1.5,.52,0,-6,8,5],[[-100,0,.85,0,150],[-80,0,.85,0,-150],[205,0,1.2,180,125],[155,0,1.2,180,-125]],
+   [[.58,3.46,.1],[.30,3.30,.1],[.12,3.02,.1],[.20,2.72,.12],[.42,2.62,.14]],[180,150],1.12,[1.16,.16,0,-30]),
+  // b: a long lazy S on the back, one paw up, hips rolled onto the side with the legs kicked into the foot
+  pose([[1.46,.96],[1.60,1.70],[1.40,2.50],[1.44,3.20],[.90,3.52]],[1.48,.50,0,14,0,-10],[[-125,55,.9,180],[-48,20,1,180],[168,6,1.05,110],[200,6,1,110]],
+   [[.72,3.52,.1],[.42,3.70,.1],[.14,3.52,.1],[.10,3.22,.12],[.30,3.08,.14]],[0,70],1.1,[1.52,1.50,.42,-20])],
+ // other L — a: twisted — chest up with paws raised, hips rolled half onto the side, legs splayed
+ [pose([[2.48,.92],[2.46,1.28],[2.12,1.56],[1.42,1.52],[.62,1.50]],[2.5,.47,0,12,0,8],[[-125,48,.9,180],[-55,48,.9,180],[-115,10,1,120],[115,10,1,120]],
+   [[.50,1.50,.1],[.24,1.62,.1],[.04,1.50,.1],[-.04,1.24,.12],[.10,1.06,.14]],[0,55],1,[2.46,1.32,.38,-10]),
+  // b: head at the far end, flat on the tummy, rump tucked up into the corner cell
+  pose([[.96,1.50],[1.50,1.56],[2.08,1.46],[2.44,1.08],[2.50,.62]],[.50,1.50,0,-90,6,-6],[[170,0,.8,0,150],[-170,0,.8,0,-150],[-45,0,.9,180,125],[-135,0,.9,180,-125]],
+   [[2.50,.50,.1],[2.44,.22,.1],[2.20,.04,.1],[1.92,.10,.12],[1.84,.34,.14]],[180,180],1.05,[1.5,1.5,.44,90])]];
 function rotatePose(p,cx,cz,a){const q=p.slice(),c=Math.cos(a),s=Math.sin(a),r=(i,j)=>{const x=p[i]-cx,z=p[j]-cz;q[i]=cx+x*c-z*s;q[j]=cz+x*s+z*c;};
- for(let i=0;i<5;i++){r(i*2,i*2+1);r(I.tl+i*3,I.tl+i*3+1);}r(I.hd,I.hd+1);r(I.pr,I.pr+1);q[I.hd+3]+=a;q[I.pr+3]+=a;for(let i=0;i<4;i++)q[I.lg+i*4]+=a;return q;}
+ for(let i=0;i<5;i++){r(i*2,i*2+1);r(I.tl+i*3,I.tl+i*3+1);}r(I.hd,I.hd+1);r(I.pr,I.pr+1);q[I.hd+3]+=a;q[I.pr+3]+=a;for(let i=0;i<4;i++)q[I.lg+i*5]+=a;return q;}
 // Picked up: the whole cat hangs long and loose from where it is held.
 function heldPose(shape){const cs=shapes[shape],w=Math.max(...cs.map(c=>c[0]))+1,h=Math.max(...cs.map(c=>c[1]))+1,cx=w/2,cz=h/2,L=.5*cs.length+.5,z=cz-L/2-.25,s=z+.45;
  const p=pose([[cx,s],[cx+.03,s+L*.25],[cx-.03,s+L*.5],[cx+.02,s+L*.75],[cx,s+L]],[cx,z,.05,0,-6,0],[[150,-12,1.05,180],[30,-12,1.05,180],[125,-8,1.1,180],[55,-8,1.1,180]],
@@ -91,7 +107,7 @@ const sgn=Math.sign,pw=Math.pow,_m=new T.Matrix4(),_x=new T.Vector3(),_y=new T.V
 // What each cat is like: how much it naps, how it takes being held, and what it does when someone lands on it.
 const NATURE=[{nap:.2,paddle:.9},{nap:.97,paddle:0},{nap:.6,paddle:.25},{nap:.5,paddle:.1},{nap:.06,paddle:1}];
 
-export function makeCat(gltf,id,shape,flip){
+export function makeCat(gltf,id,shape,flip,alt){
  const model=gltf.scene,root=new T.Group(),HS=HEADS[id],c={id,shape,root,model,HS,look:LOOKS[id],nat:NATURE[id],outlines:[],skins:[],legs:[],ears:[],sleep:.5,asleep:id!==4,alert:0,next:2+id,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
   sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
  root.add(model);const parts={};model.traverse(o=>{if(o.isMesh){o.name=o.name.replace(/\.?\d{3}$/,'');parts[o.name]=o;}});
@@ -105,12 +121,12 @@ export function makeCat(gltf,id,shape,flip){
  for(const n of ['head','nose','whiskers','glasses'])if(parts[n])c.head.add(parts[n]);
  for(const n of ['ear_L','ear_R']){const e=parts[n],p=e.userData.piv,g=new T.Group();e.geometry.translate(-p[0],-p[1],-p[2]);g.position.set(p[0],p[1],p[2]);g.add(e);c.head.add(g);c.ears.push(g);}
  for(const [n,u,psi] of [['leg_F',.13,-1],['leg_F',.13,1],['leg_H',.82,-1.05],['leg_H',.82,1.05]]){const l=new T.Mesh(parts[n].geometry,parts[n].material);l.castShadow=l.receiveShadow=true;l.matrixAutoUpdate=false;c.outlines.push(addOutline(l));model.add(l);c.legs.push({o:l,u,sn:Math.sin(psi),cs:Math.cos(psi)});}
- c.prop=new T.Group();c.prop.add(parts.prop);model.add(c.prop);c.propAt=null;
- for(const n of ['body','clothes','tuft','tail'])if(parts[n]){const o=parts[n],par=o.geometry.attributes[Object.keys(o.geometry.attributes).find(a=>/param/i.test(a))].array,k=par.length/3,sn=new Float32Array(k),cs=new Float32Array(k);
-  for(let i=0;i<k;i++){sn[i]=Math.sin(par[i*3+1]);cs[i]=Math.cos(par[i*3+1]);}o.frustumCulled=false;o.geometry.boundingBox=null;for(const ch of o.children)ch.frustumCulled=false;model.add(o);(n==='tail'?c:c.skins)[n==='tail'?'tail':c.skins.length]={mesh:o,par,sn,cs,cells:n!=='body',body:n==='body',neck:n==='clothes'&&id>=2};}
+ c.prop=new T.Group();if(parts.prop)c.prop.add(parts.prop);model.add(c.prop);c.propAt=null;
+ for(const n of ['body','clothes','tuft','wrap','tail'])if(parts[n]){const o=parts[n],par=o.geometry.attributes[Object.keys(o.geometry.attributes).find(a=>/param/i.test(a))].array,k=par.length/3,sn=new Float32Array(k),cs=new Float32Array(k);
+  for(let i=0;i<k;i++){sn[i]=Math.sin(par[i*3+1]);cs[i]=Math.cos(par[i*3+1]);}o.frustumCulled=false;o.geometry.boundingBox=null;for(const ch of o.children)ch.frustumCulled=false;model.add(o);(n==='tail'?c:c.skins)[n==='tail'?'tail':c.skins.length]={mesh:o,par,sn,cs,cells:n==='clothes'||n==='tuft',body:n==='body',neck:n==='clothes'&&id>=2};}
  c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);
  const cs=shapes[shape],w=Math.max(...cs.map(v=>v[0]))+1,h=Math.max(...cs.map(v=>v[1]))+1;
- c.lie=flip?rotatePose(POSES[shape],w/2,h/2,Math.PI):POSES[shape];c.hang=heldPose(shape);c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);
+ c.lie=flip?rotatePose(POSES[shape][alt?1:0],w/2,h/2,Math.PI):POSES[shape][alt?1:0];c.hang=heldPose(shape);c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);
  const ec=document.createElement('canvas');ec.width=ec.height=128;c.ectx=ec.getContext('2d');c.emote=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(ec),transparent:true,depthTest:false,toneMapped:false}));c.emote.renderOrder=9;c.emote.visible=false;root.add(c.emote);
  return c;}
 
@@ -171,7 +187,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  A[hx]+=trem;A[hx+2]+=.012*br+re*.16+sh*.1+c.startle*.05*(id===2?2:1)+yawn*.03;A[hx+3]+=(id===4?Math.sin(t*1.3)*.1*(1-c.sleep):0)+(id===0&&sh?Math.sin(t*30)*.08:0);
  {const la=Math.max(curious*.8,re,ov)*.3;A[hx+4]-=up*la;A[hx+5]-=rgt*la;}
  A[hx+4]+=-yawn*.28+stretch*.15-c.sleep*.05;A[hx+5]+=(id===4?Math.sin(t*.9+1)*.12:Math.sin(t*.5+id)*.03)*(1-c.sleep);
- for(let i=0;i<4;i++){const j=I.lg+i*4,front=i<2,s=i%2?1:-1;let yaw=0,lf=0,len=stretch*.3;
+ for(let i=0;i<4;i++){const j=I.lg+i*5,front=i<2,s=i%2?1:-1;let yaw=0,lf=0,len=stretch*.3;
   if(c.held){yaw+=Math.sin(t*13+i*1.7)*.45*n.paddle+Math.sin(t*2.2+i)*.12;lf+=Math.sin(t*11+i)*.2*n.paddle;}
   else{if(front&&knead)lf+=Math.max(0,Math.sin(t*9+i*Math.PI))*.35*knead;
    if(id===4||id===0)yaw+=Math.sin(t*(id===4?4.2:2.1)+i*2)*.14*(1-c.sleep);
@@ -181,8 +197,8 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  const thump=Math.max(0,Math.sin(t*1.15+id*1.3))**6*(c.held?0:1),lash=Math.sin(t*9)*.16*Math.max(re*(id===3||id===0?1:.2),c.held&&id===3?.8:0)+(id===4?Math.sin(t*3.2)*.1*(1-c.sleep):0)+(c.held?Math.sin(t*2.4)*.1:0);
  for(let i=2;i<5;i++){const j=I.tl+i*3,w=(i-1)/3,ux=A[I.tl+13]-A[I.tl+7],uz=A[I.tl+12]-A[I.tl+6],un=Math.hypot(ux,uz)||1;A[j]+=-ux/un*lash*w;A[j+1]+=uz/un*lash*w;A[j+2]+=thump*.22*w*w;}
  // -- rebuild body, clothes, tail from the spine
- const L=c.L=spine(c,A);
- for(const m of c.skins){const P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3;for(let i=0;i<k;i++){sk(c,m.cells?P[i*3]:P[i*3]*L,L,m.sn[i],m.cs[i],P[i*3+2],_o,m.neck);B[i*3]=_o[0];B[i*3+1]=_o[1];B[i*3+2]=_o[2];}
+ const L=c.L=spine(c,A),ck=Math.min(1,Math.max(.5,L/1.6)); // clothes shrink along a short (loafed) body instead of swallowing it
+ for(const m of c.skins){const P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3;for(let i=0;i<k;i++){sk(c,m.cells?P[i*3]*ck:P[i*3]*L,L,m.sn[i],m.cs[i],P[i*3+2],_o,m.neck);B[i*3]=_o[0];B[i*3+1]=_o[1];B[i*3+2]=_o[2];}
   if(m.body&&Math.abs(L-c.lastL)>.02){const uv=m.mesh.geometry.attributes.uv;for(let i=0;i<k;i++)uv.array[i*2]=P[i*3]*L/2;uv.needsUpdate=true;c.lastL=L;}
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}
  { // tail: a tube swept along its own curve, rooted in the rump
@@ -195,7 +211,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
    B[i*3]=TR[w]+cp*TR[w+6]+sp*TR[w+3];B[i*3+1]=Math.max(.01,TR[w+1]+cp*TR[w+7]+sp*TR[w+4]);B[i*3+2]=TR[w+2]+cp*TR[w+8]+sp*TR[w+5];}
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}
  // -- legs grow out of the body surface
- c.legs.forEach((l,i)=>{const j=I.lg+i*4;sk(c,l.u*L,L,l.sn,l.cs,-.03,_o);const y=Math.max(.1,_o[1]),yaw=A[j],lf=A[j+1],ro=A[j+3],cl=Math.cos(lf);
+ c.legs.forEach((l,i)=>{const j=I.lg+i*5;sk(c,l.u*L,L,Math.sin(A[j+4]),Math.cos(A[j+4]),-.03,_o);const y=Math.max(.1,_o[1]),yaw=A[j],lf=A[j+1],ro=A[j+3],cl=Math.cos(lf);
   _x.set(Math.cos(yaw)*cl,Math.sin(lf),Math.sin(yaw)*cl);_v.set(-Math.cos(yaw)*Math.sin(lf),cl,-Math.sin(yaw)*Math.sin(lf));_z.crossVectors(_x,_v);
   _y.copy(_v).multiplyScalar(Math.cos(ro)).addScaledVector(_z,Math.sin(ro));_z.multiplyScalar(Math.cos(ro)).addScaledVector(_v,-Math.sin(ro));
   l.o.matrix.makeBasis(_x.multiplyScalar(A[j+2]*(1+.1*c.puff)),_y,_z).setPosition(_o[0],y,_o[2]);l.tipx=_o[0]+_x.x*.36;l.tipy=y+_x.y*.36;l.tipz=_o[2]+_x.z*.36;});
@@ -203,14 +219,14 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  {const yaw=A[hx+3],pt=A[hx+4],ro=A[hx+5],sy=Math.sin(yaw),cy=Math.cos(yaw),sq=c.hsq*.3+c.sq*.25;
   _z.set(sy*Math.cos(pt),Math.sin(pt),-cy*Math.cos(pt));_v.set(-sy*Math.sin(pt),Math.cos(pt),cy*Math.sin(pt));_x.set(cy,0,sy);
   _y.copy(_v).multiplyScalar(Math.cos(ro)).addScaledVector(_x,-Math.sin(ro));_x.multiplyScalar(Math.cos(ro)).addScaledVector(_v,Math.sin(ro));
-  c.head.matrix.makeBasis(_x.multiplyScalar(HS*(1+sq*.5)),_y.multiplyScalar(HS*(1-sq)),_z.multiplyScalar(-HS*(1+sq*.5))).setPosition(A[hx],A[hx+2]+c.hz*HS*(1-sq),A[hx+1]);
+  c.head.matrix.makeBasis(_x.multiplyScalar(HS*(1+sq*.5)),_y.multiplyScalar(HS*(1-sq)),_z.multiplyScalar(-HS*(1+sq*.5))).setPosition(A[hx],A[hx+2]+c.hz*HS*(1-sq)+id*.012,A[hx+1]);
   const back=Math.max(re,sh,c.startle*(id===2?1:.5),c.held&&id!==1&&id!==4?.6:0),tw=Math.max(0,Math.sin(t*.7+id*2))**20*.25;
   c.ears.forEach((e,i)=>{const s=i?1:-1;e.rotation.set(-back*.55,0,s*(-back*.5+tw*(i===id%2?1:0)-(1-c.sleep)*.04));});}
  // -- plaything: hugged while napping, fiddled with when awake, clutched or left behind when lifted
  {const p=c.prop,kind=c.look.prop,a=1-c.sleep;let x=A[I.pr],z=A[I.pr+1],y=A[I.pr+2],r=-A[I.pr+3],rx=0;
   if(kind==='yarn'){x+=Math.sin(t*1.6)*.07*a;rx=t*1.6*a;}else if(kind==='feather'){r+=Math.sin(t*7)*.5*a;y+=Math.abs(Math.sin(t*3.5))*.05*a;}
   else if(kind==='book'){r+=Math.sin(t*.6)*.05;}else y+=.01*br;
-  p.position.set(x,y,z);p.rotation.set(0,r,rx*.0);if(kind==='yarn')p.children[0].rotation.z=-rx;
+  p.position.set(x,y,z);p.rotation.set(0,r,rx*.0);if(kind==='yarn'&&p.children[0])p.children[0].rotation.z=-rx;
   if(c.propAt){c.model.worldToLocal(_v.copy(c.propAt));p.position.set(_v.x,0,_v.z);}else if(t-(c.propBack??-9)<.5){const k=(t-c.propBack)/.5;p.position.y+=Math.sin(k*Math.PI)*.4;}
   if(!c.held&&c.propAt&&t-c.land>.05){c.propAt=null;c.propBack=t;}}
  // -- face

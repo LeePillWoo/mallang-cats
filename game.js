@@ -80,8 +80,8 @@ $('#rotate').onclick=turn;$('#reset').onclick=()=>load(level);$('#next').onclick
 
 async function init(){const loader=new GLTFLoader(),q=new URLSearchParams(location.search),o=q.get('order');
  // Who naps in which shape — and which way round — is drawn fresh every run (?order=01234 pins it, for tests and screenshots).
- const order=o?.length===5?[...o].map(Number):[0,1,2,3,4].sort(()=>Math.random()-.5);
- for(let id=0;id<5;id++){const c=makeCat(await loader.loadAsync(`./assets/cat-${id}.glb`),id,order[id],!o&&[1,2].includes(order[id])&&Math.random()<.5);
+ const order=o?.length===5?[...o].map(Number):[0,1,2,3,4].sort(()=>Math.random()-.5),alt=q.get('pose'); // ?pose=01011 pins each cat's pose variant too
+ for(let id=0;id<5;id++){const c=makeCat(await loader.loadAsync(`./assets/cat-${id}.glb`),id,order[id],!o&&[1,2].includes(order[id])&&Math.random()<.5,alt?alt[id]==='1':Math.random()<.5);
   c.model.userData.cat=c;c.cells=shapes[c.shape];c.turns=0;scene.add(c.root);cats.push(c);const b=document.createElement('button');b.textContent=roster[id].name;b.style.borderColor=roster[id].color;b.onclick=()=>select(c);$('#cat-buttons').append(b);}
  load(0);ready=true;}
 new ResizeObserver(resize).observe(canvas);
