@@ -1,7 +1,7 @@
 // Every cat in every shape and both poses, close up: one sheet waiting, one sheet held. For checking necks, clothes and the held shape by eye.
-//   node scripts/sheet.cjs <outDir> [baseUrl]      (start the server first; needs ffmpeg)
+//   node scripts/sheet.cjs <outDir> [baseUrl] [onlyThisCat]      (start the server first; needs ffmpeg)
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const [out,base='http://127.0.0.1:8791']=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));fs.mkdirSync(out,{recursive:true});
+const [out,base='http://127.0.0.1:8791',only]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));fs.mkdirSync(out,{recursive:true});
 const proc=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--remote-debugging-port=9247','--user-data-dir='+fs.mkdtempSync(path.join(os.tmpdir(),'mallang-sheet-')),'--window-size=1440,1000','about:blank'],{windowsHide:true,stdio:'ignore'});
 let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('http://127.0.0.1:9247/json')).json();break;}catch{await delay(100);}}
  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let seq=0;const pending=new Map(),errors=[];
@@ -15,7 +15,7 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  for(let pose=0;pose<2;pose++)for(let sh=0;sh<5;sh++){const order=[0,1,2,3,4].map(i=>(i+sh)%5).join('');
   await send('Page.navigate',{url:base+`/?order=${order}&pose=${String(pose).repeat(5)}`});for(let i=0;i<150;i++){if(await ev('window.game?.ready'))break;await delay(100);}
   await ev("document.querySelector('.scene-label').style.visibility='hidden';1");await delay(1200);
-  for(let i=0;i<5;i++){const shape=(i+sh)%5;
+  for(let i=0;i<5;i++){const shape=(i+sh)%5;if(only&&names[i]!==only)continue;
    await ev(`(()=>{const c=game.cats[${i}],p=c.root.position,w=Math.max(...c.cells.map(v=>v[0]))+1,h=Math.max(...c.cells.map(v=>v[1]))+1;game.zoom(1.6,p.x+w/2,p.z+h/2-.1);})()`);await delay(300);
    await shot(`wait-p${pose}-s${shape}-${names[i]}.png`);
    await ev(`(()=>{const c=game.cats[${i}],p=c.root.position;game.hold(${i},p.x,p.z+.6);})()`);await delay(1600);
@@ -24,5 +24,5 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  console.log(JSON.stringify({n,errors:errors.slice(0,6)}));await send('Browser.close');
  const NL=String.fromCharCode(10),Q=String.fromCharCode(39);
  for(const k of ['wait','held'])for(let pose=0;pose<2;pose++){const files=fs.readdirSync(out).filter(f=>f.startsWith(k+'-p'+pose+'-')).sort();const list=path.join(out,k+pose+'.txt');fs.writeFileSync(list,files.map(f=>'file '+Q+path.join(out,f).split(path.sep).join('/')+Q+NL+'duration 1').join(NL));
-  execFileSync('ffmpeg',['-y','-loglevel','error','-f','concat','-safe','0','-i',list,'-vf','tile=5x5','-frames:v','1',path.join(out,'sheet-'+k+'-p'+pose+'.png')]);}
+  execFileSync('ffmpeg',['-y','-loglevel','error','-f','concat','-safe','0','-i',list,'-vf',only?'tile=5x1':'tile=5x5','-frames:v','1',path.join(out,'sheet-'+k+'-p'+pose+'.png')]);}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});

@@ -347,7 +347,7 @@ class Body:
         return s.pt(Sg, Pg, off + .007 * np.sin(Pg * 6 + Sg * 8) * Tg).reshape(-1, 3), quads(nt, len(psis)), uv
 
 
-def limb(pts, radii, fur, paw, split, stripes=None, toes=True, segs=12, start=0.):
+def limb(pts, radii, fur, paw, split, stripes=None, toes=True, segs=12, start=0., toe_r=1.):
     """Arm/leg: swept tube ending in a rounded paw with two toe creases."""
     Pd = cr3(pts, 7); K = len(Pd); tk = np.linspace(0, 1, K)
     ra = np.interp(tk, np.linspace(0, 1, len(radii)), [r[0] for r in radii]); rb = np.interp(tk, np.linspace(0, 1, len(radii)), [r[1] for r in radii])
@@ -361,7 +361,7 @@ def limb(pts, radii, fur, paw, split, stripes=None, toes=True, segs=12, start=0.
         d = nrm(Pd[-1] - Pd[-4]); sd = nrm(np.cross(d, [0, 0, 1.]))
         for k in (-1, 1):
             c = Pd[-4] + sd * k * ra[-5] * .34 + np.array([0, 0, rb[-5] * .78])
-            v, f, _, _ = sweep([c, c + d * .028, c + d * .05 - np.array([0, 0, .02])], [.0042, .0042, .0025], segs=5); mb.add(v, f, None, hexc('#C99A8C'))
+            v, f, _, _ = sweep([c, c + d * .028, c + d * .05 - np.array([0, 0, .02])], [.0042 * toe_r, .0042 * toe_r, .0025 * toe_r], segs=5); mb.add(v, f, None, hexc('#C99A8C'))
     return mb
 
 
@@ -425,14 +425,14 @@ CATS = {
         ears=[dict(side=sd, x=.63, v=.60, splay=38, h=.19, w=.165, pw=.60, lean=.04, tz=.6, back='#9C6B43', inner='#F3A6A6', tuft='#F7C2BE') for sd in (-1, 1)],
         tufts=[(0, .985, 90, .06, .05), (.09, .975, 70, .045, .04)],
         whiskers=[(.36, -.10, 10, .30), (.38, -.18, -4, .33), (.35, -.26, -16, .27)], body=dict(gh=1.14)),
-    'huchu': dict(id=2, shade=(.66, .60, .68), fur='#93898B', paw='#EFE4D6', stripe='#5F5661', whisk='#6A4A58', tail_r=.092, tail_col=stripes_tail('#93898B', '#5F5661'),
-        head=dict(rx=.36, rv=.33, rf=.32, ew=1., cheek=[(.06, .0, .4)], jaw=.38, sq=.85, hz=.32, tilt=0,
-                  bumps=[(.11, -.52, .03, .08), (0, -.74, .02, .08), (0, -.30, .022, .09), (.44, -.02, -.012, .2)]),
-        eye=dict(x=.44, v=-.02, r=.138, roll=-9, lin=-62, lout=62, up=54, lo=45, e=.9, lid=('#9C9192', '#9C9192'), lashw=.15),
-        nose=dict(v=-.42, w=.026, col='#F09A84'),
-        ears=[dict(side=sd, x=.66, v=.50, splay=150, h=.33, w=.18, pw=.78, lean=.0, fwd=.02, yaw=.05, cup=.34, tz=.8, back='#93898B', inner='#F4A08C', tuft='#E4D2C6') for sd in (-1, 1)],
-        tufts=[(0, .985, 90, .07, .04), (.10, .975, 75, .05, .035), (.80, -.30, -20, .07, .05), (.70, -.48, -38, .07, .05)],
-        whiskers=[(.30, -.47, 8, .26), (.31, -.54, -6, .28), (.28, -.60, -20, .23)], body=dict(gh=.98)),
+    # 후추 v2 ("round mochi", concept/cats/huchu/v2.png): a wide round head, small folded ears, dot eyes set wide, a broad cream muzzle, no whiskers
+    'huchu': dict(id=2, shade=(.76, .72, .82), fur='#C4C1CD', paw='#F8EFDD', mitts=True, stripe='#7B7584', whisk='#6A4A58', tail_r=.092, tail_col=stripes_tail('#C4C1CD', '#7B7584'),
+        head=dict(rx=.45, rv=.365, rf=.34, ew=.80, cheek=[(.09, -.34, .5)], top=.04, sq=.85, hz=.33, tilt=0,
+                  bumps=[(.42, -.42, .03, .26), (0, -.40, .02, .2)]),
+        eye=dict(x=.37, v=-.08, r=.052, roll=0, lin=-62, lout=62, up=54, lo=45, e=.9, lid=('#C4C1CD', '#C4C1CD'), lashw=.15),
+        nose=dict(v=-.22, w=.042, col='#F29AA6'),
+        ears=[dict(side=sd, x=.56, v=.68, splay=52, h=.30, w=.20, pw=.9, lean=.0, fold=125, fold_t=.28, back='#C4C1CD', inner='#A5A0AE', tuft='#F8EFDD') for sd in (-1, 1)],
+        tufts=[], whiskers=[], body=dict(gh=.98)),
     'bam': dict(id=3, shade=(.62, .52, .60), fur='#473340', paw='#F7EAD2', stripe=None, whisk='#F3E6D0', tail_r=.105, tail_col=tip_tail('#473340', '#F7EAD2', .74),
         head=dict(rx=.42, rv=.36, rf=.34, ew=.85, cheek=[(.17, -.45, .42)], top=.08, sq=.82, hz=.34, tilt=0,
                   bumps=[(.16, -.32, .05, .10), (0, -.62, .04, .14), (0, -.12, .03, .10), (.36, .44, .02, .13), (.37, .17, -.010, .14), (.60, -.48, .03, .2)]),

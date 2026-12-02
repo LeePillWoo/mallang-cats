@@ -150,23 +150,16 @@ def head_tex(name, X, V, F, st, wob, E):
         for s in (-1, 1):  # long droopy lash lines past the outer corners
             ink = np.maximum(ink, stroke(X, V, [(s * (E['x'] + E['rx'] * .7), E['v'] + .03), (s * (E['x'] + E['rx'] * 1.5), E['v'] - .03)], .02, (1, .2)))
         ink = np.maximum(ink, _mouth_w(X, V, -.13, w=.07, drop=.06, smile=.02))
-    elif name == 'huchu':
-        g = hexc('#9C9192'); lt = hexc('#DCCFC3'); dk = hexc('#5F5661')
+    elif name == 'huchu':      # v2: clear silver, three bold forehead stripes, two bars on each cheek, and a cream muzzle that reaches right across the cheeks
+        g = hexc('#C4C1CD'); cream = hexc('#F8EFDD'); dk = hexc('#7B7584')
         rgb = np.broadcast_to(g, X.shape + (3,)).copy()
-        rgb = mix(rgb, hexc('#A99E9D'), ell(Xw, Vw, 0, .3, .7, .6, soft=.9) * .5)
-        rgb = mix(rgb, lt, ell(Xw, Vw, 0, -.62, .50, .44, soft=.55) * (F > 0))
-        m = stroke(Xw, Vw, [(0, 1.0), (0, .78), (0, .40)], .055, (.8, 0))
+        m = stroke(Xw, Vw, [(0, 1.0), (0, .78), (0, .44)], .06, (.9, .2), .2)
         for s in (-1, 1):
-            m = np.maximum(m, stroke(Xw, Vw, [(s * .21, .98), (s * .22, .80), (s * .16, .56)], .045, (.8, 0)))
-        rgb = mix(rgb, dk, m * .9)
-        rgb = mix(rgb, hexc('#F0A29A'), (ell(X, V, .66, -.34, .17, .085, soft=.9) + ell(X, V, -.66, -.34, .17, .085, soft=.9)) * .55)
-        ink = np.zeros(X.shape)
-        for s in (-1, 1):
-            ink = np.maximum(ink, stroke(X, V, [(s * .20, .66), (s * .34, .62), (s * .50, .50)], .028, (.9, .5)))
-            ox = s * (E['x'] + E['rx'] * .86); oy = E['v'] - .02
-            ink = np.maximum(ink, stroke(X, V, [(ox, oy + .05), (ox + s * .10, oy + .10)], .016, (1, .2)))
-            ink = np.maximum(ink, stroke(X, V, [(ox, oy - .02), (ox + s * .11, oy - .01)], .016, (1, .2)))
-        ink = np.maximum(ink, stroke(X, V, [(-.07, -.64), (-.035, -.60), (0, -.64), (.035, -.60), (.07, -.64)], .013))
+            m = np.maximum(m, stroke(Xw, Vw, [(s * .23, .99), (s * .24, .78), (s * .21, .48)], .055, (.9, .2), .2))
+            m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, .03), (s * .86, -.02), (s * .71, -.03)], .055, (1, .25), .2))
+            m = np.maximum(m, stroke(Xw, Vw, [(s * 1.0, -.25), (s * .85, -.28), (s * .66, -.26)], .055, (1, .25), .2))
+        rgb = mix(rgb, dk, m * (F > -.2))
+        rgb = mix(rgb, cream, sm(-.025, .025, 1 - np.sqrt((X / .80) ** 2 + ((V + .62) / .56) ** 2)) * (F > 0))
     elif name == 'bam':
         d = hexc('#4A3540'); cream = hexc('#F7EAD2')
         rgb = np.broadcast_to(d, X.shape + (3,)).copy()
@@ -291,11 +284,12 @@ def body_tile(name, n=512):
     dA = lambda c: (A - c + np.pi) % (2 * np.pi) - np.pi
     spot = lambda cs, ca, rs, ra: sm(1.06, .94, np.hypot(dS(cs) / rs, dA(ca) / ra) + wob * .25)
     if name in ('salgu', 'huchu'):
-        base, belly, dk = (hexc('#F2983C'), hexc('#FCEACB'), hexc('#C9621F')) if name == 'salgu' else (hexc('#968C8E'), hexc('#DDD0C4'), hexc('#5F5661'))
+        base, belly, dk = (hexc('#F2983C'), hexc('#FCEACB'), hexc('#C9621F')) if name == 'salgu' else (hexc('#C4C1CD'), hexc('#F8EFDD'), hexc('#7B7584'))
         rgb = np.broadcast_to(base, S.shape + (3,)).copy()
         q = np.abs(((S * 2 + .22 * np.cos(A) + wob * .12) % 1) - .5)                 # four bold bands per tile, tapering toward the belly
-        rgb = mix(rgb, dk, sm(.02, -.02, q - .17 * sm(.95, 1.7, a)))
-        rgb = mix(rgb, belly, sm(.04, -.04, a - .68 - wob * .2))
+        sg = name == 'salgu'                                                       # 후추's bars are fatter and run further in over a narrower belly
+        rgb = mix(rgb, dk, sm(.02, -.02, q - (.17 * sm(.95, 1.7, a) if sg else .20 * sm(.36, .62, a))))
+        rgb = mix(rgb, belly, sm(.04, -.04, a - (.68 + wob * .2 if sg else .50 + wob * .12)))
     elif name == 'bam':
         rgb = np.broadcast_to(hexc('#473340'), S.shape + (3,)).copy()
     elif name == 'moka':
