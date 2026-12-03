@@ -171,7 +171,7 @@ const nearest=(c,x,z)=>{let best=0,bd=1e9;for(let i=0;i<NS;i++){const d=Math.hyp
 // Gripped where it was pressed (by the scruff from the keyboard): that spot follows the hand, the rest hangs from it.
 export function lift(c,at){let b=5;if(at&&Math.hypot(at.x-c.A[I.hd],at.z-c.A[I.hd+1])<.5){b=0;c.gx=c.A[I.hd];c.gz=c.A[I.hd+1];}else{if(at)b=nearest(c,at.x,at.z);c.gx=c.px[b];c.gz=c.pz[b];}
  c.prL=c.L*b/(NS-1);c.held=true;c.G=hangPose(c.lie,c.gx,c.gz);if(c.id===2)for(const i of [I.lg+1,I.lg+6])c.G[i]=c.lie[i]; // 후추 does not let go of her scarf
- c.sqv=-2.5;c.alert=c.t+99;c.propAt=c.id===0||c.id===3?c.prop.getWorldPosition(new T.Vector3()):null;c.wob=1;if(c.id!==1)say(c,c.id===2?'!':c.id===4?'note':'?',1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
+ c.sqv=-2.5;c.alert=c.t+99;c.propFrom=null;c.propAt=c.id===0||c.id===3?c.prop.getWorldPosition(new T.Vector3()).setY(c.root.position.y):null;c.propYaw=c.prop.rotation.y+c.model.rotation.y;c.wob=1;if(c.id!==1)say(c,c.id===2?'!':c.id===4?'note':'?',1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
 export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.id===1?1.5:5);c.land=c.t;c.propBack=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
 export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(Math.hypot(local.x-h[I.hd],local.z-h[I.hd+1])<.5){c.hsqT=1;c.prT=0;}else{c.prL=c.L*nearest(c,local.x,local.z)/(NS-1);c.prT=1;}
  if(!c.poked){c.poked=true;c.alert=c.t+(c.id===1?1.2:4);c.startle=c.id===2?1:.5;if(c.id===2)say(c,'!',.9);}}
@@ -181,6 +181,14 @@ export function hover(c,by){if(c.hover===by)return;c.hover=by;if(!by)return;c.re
  say(c,['anger','sweat','tear','anger','note'][c.id],2.2);sound(['chatter','grumble','whine','hiss','trill'][c.id],c.id);say(by,by.id===4?'note':by.id===1?'zzz':'sweat',1.6);}
 // Someone was dropped on this cat: push them off.
 export function shove(c,by){c.shove=c.t;c.alert=c.t+6;c.hover=null;by.over=null;say(c,['anger','zzz','tear','anger','note'][c.id],1.8);sound('pop',c.id);if(c.id===1){c.spin=(c.spin||0)+TAU;}c.wob=1.2;c.sqv=-3;}
+
+// Where a plaything comes to rest when set down from above on the body and clothes under it. Each kind stands on a few round feet (x,z in its own
+// frame, radius); a foot over a skin point d away sits sqrt(R²−d²)−R above it, so the height glides as the body moves and never steps.
+const FOOT={yarn:[[0,0,.17]],bread:[[0,0,.16]],book:[[-.16,0,.13],[.16,0,.13]],feather:[[-.2,0,.05],[.05,0,.05],[.27,0,.09],[.42,0,.05]]};
+function rest(c,x,z,r){const co=Math.cos(r),si=Math.sin(r);let y=c.fl;
+ for(const [u,w,R] of FOOT[c.look.prop]||[]){const sx=x+u*co+w*si,sz=z-u*si+w*co,R2=R*R;
+  for(const m of c.skins){const B=m.mesh.geometry.attributes.position.array;for(let i=0;i<B.length;i+=3){const dx=B[i]-sx;if(dx>R||dx<-R)continue;const dz=B[i+2]-sz,d2=dx*dx+dz*dz;if(d2<R2){const h=B[i+1]+Math.sqrt(R2-d2)-R;if(h>y)y=h;}}}}
+ return y;}
 
 export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A=c.A,id=c.id;
  // -- mood
@@ -254,13 +262,19 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   c.head.matrix.makeBasis(_x.multiplyScalar(HS*(1+sq*.5)),_y.multiplyScalar(HS*(1-sq)),_z.multiplyScalar(-HS*(1+sq*.5))).setPosition(A[hx],A[hx+2]+c.hz*HS*(1-sq)+id*.012,A[hx+1]);
   const back=Math.max(re,sh,c.startle*(id===2?1:.5),c.held&&id!==1&&id!==4?.6:0),tw=Math.max(0,Math.sin(t*.7+id*2))**20*.25;
   c.ears.forEach((e,i)=>{const s=i?1:-1;if(id===2)e.rotation.set(0,s*(back*.3+tw*(1-i)),0);else e.rotation.set(-back*.55,0,s*(-back*.5+tw*(i===id%2?1:0)-(1-c.sleep)*.04));});}
- // -- plaything: hugged while napping, fiddled with when awake, clutched or left behind when lifted
- {const p=c.prop,kind=c.look.prop,a=1-c.sleep;let x=A[I.pr],z=A[I.pr+1],y=A[I.pr+2],r=-A[I.pr+3],rx=0;
-  if(kind==='yarn'){x+=Math.sin(t*1.6)*.07*a;rx=t*1.6*a;}else if(kind==='feather'){r+=Math.sin(t*7)*.5*a;y+=Math.abs(Math.sin(t*3.5))*.05*a;}
-  else if(kind==='book'){r+=Math.sin(t*.6)*.05;}else y+=.01*br;
-  p.position.set(x,y,z);p.rotation.set(0,r,rx*.0);if(kind==='yarn'&&p.children[0])p.children[0].rotation.z=-rx;
-  if(c.propAt){c.model.worldToLocal(_v.copy(c.propAt));p.position.set(_v.x,0,_v.z);}else if(t-(c.propBack??-9)<.5){const k=(t-c.propBack)/.5;p.position.y+=Math.sin(k*Math.PI)*.4;}
-  if(!c.held&&c.propAt&&t-c.land>.05){c.propAt=null;c.propBack=t;}}
+ // -- plaything: hugged while napping, fiddled with when awake, clutched or left behind when lifted. It rests on whatever is under it (fur, clothes
+ //    or the floor), so it rides the breath, the squash and the puff instead of sinking into them. The yarn used to spin round the floor point under
+ //    it (its origin) by t×rate: it swung down through her, and any change in how awake she was made that angle leap — the shaking.
+ {const p=c.prop,kind=c.look.prop,a=1-c.sleep;c.prPh=(c.prPh||0)+dt*1.6*a; // summed, not t×rate, so waking up cannot make it jump
+  let x=A[I.pr],z=A[I.pr+1],y=A[I.pr+2],r=-A[I.pr+3],bob=0;
+  if(kind==='yarn'){const d=Math.sin(c.prPh)*.07;x+=Math.cos(r)*d;z-=Math.sin(r)*d;r+=d*5;} // batted to and fro, turning under the paw (the loose end stays on the ground)
+  else if(kind==='feather'){r+=Math.sin(t*7)*.5*a;bob=Math.abs(Math.sin(t*3.5))*.05*a;}
+  else if(kind==='book'){r+=Math.sin(t*.6)*.05;}else bob=.01*br;
+  if(c.propAt){c.model.worldToLocal(_v.copy(c.propAt));x=_v.x;y=_v.y;z=_v.z;r=c.propYaw-c.model.rotation.y;bob=0;} // left lying on the rug where she was
+  else{y=Math.max(y,rest(c,x,z,r));const k=(t-(c.propBack??-9))/.5,f=c.propFrom;
+   if(k<1){if(f){const e=k*k*(3-2*k);x=f.x+(x-f.x)*e;z=f.z+(z-f.z)*e;y=f.y+(y-f.y)*e;}y+=Math.sin(k*Math.PI)*.4;}} // gathered up again on landing, with a hop
+  p.position.set(x,y+bob,z);p.rotation.set(0,r,0);
+  if(!c.held&&c.propAt&&t-c.land>.05){c.propFrom={x,y,z};c.propAt=null;c.propBack=t;}}
  // -- face
  {const L_=c.look,f={open:L_.open,px:0,py:0,pupil:1,shut:'sleep',mouth:L_.mouth,brow:L_.worry?1:id===3?3:0,tear:0,blush:0};
   f.px=Math.round(rgt*4)/4;f.py=Math.round(up*4)/4;
