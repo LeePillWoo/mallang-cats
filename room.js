@@ -11,6 +11,20 @@ function planks(){const c=document.createElement('canvas');c.width=c.height=512;
  for(let r=0;r<8;r++){const off=(r%2)*128+r*37;for(let k=-1;k<3;k++){g.fillStyle=tones[(r*3+k+5)%5];g.fillRect(off%256+k*256-128,r*64,256,64);g.fillStyle='rgba(150,96,44,.34)';g.fillRect(off%256+k*256-129,r*64,3,64);}g.fillStyle='rgba(150,96,44,.3)';g.fillRect(0,r*64,512,3);}
  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 
+// One soft rug cut to any set of cells: a fine sheet raised where it is within M of a cell and rounded over at its rim. The distance is a 4-norm,
+// so the outer corners come out like a cushion's, softly squared, not round. Outside the rim the sheet dips just under the floor.
+export function rugGeo(cells,M=.75,top=.08){const S=.06,R=.15,xs=cells.map(c=>c[0]),zs=cells.map(c=>c[1]),x0=Math.min(...xs)-M-.3,x1=Math.max(...xs)+1+M+.3,z0=Math.min(...zs)-M-.3,z1=Math.max(...zs)+1+M+.3;
+ const g=new T.PlaneGeometry(x1-x0,z1-z0,Math.ceil((x1-x0)/S),Math.ceil((z1-z0)/S));g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);let d=9;for(const [a,b] of cells){const dx=Math.max(a-x,0,x-a-1),dz=Math.max(b-z,0,z-b-1);d=Math.min(d,Math.hypot(dx*dx,dz*dz)**.5);}
+  const e=M-d;p.setY(i,e>=R?top:e>0?top*Math.sqrt(1-(1-e/R)**2):Math.max(-.07,top*e/R));}
+ g.computeVertexNormals();return g;}
+// Something already sitting on a rug cell, so nobody can nap there: a little cushion, a teacup on its saucer, or a potted sprout.
+export function nook(kind){const g=new T.Group();
+ if(kind===0){thing(PUFF,'#e79a86',[0,.1,0],[.36,.12,.36],g);thing(BALL,'#c9715f',[0,.23,0],[.06,.03,.06],g,0);}
+ else if(kind===1){thing(new T.CylinderGeometry(.3,.26,.05,24),'#fbf3e2',[0,.03,0],[1,1,1],g);thing(new T.CylinderGeometry(.17,.12,.22,20),'#9fb7d9',[0,.16,0],[1,1,1],g);thing(BALL,'#b9763f',[0,.27,0],[.14,.015,.14],g,0);thing(new T.TorusGeometry(.07,.025,8,16),'#9fb7d9',[.19,.17,0],[1,1,1],g,.02);}
+ else{thing(new T.CylinderGeometry(.22,.16,.28,20),'#d98f6a',[0,.14,0],[1,1,1],g);thing(BALL,'#6b513c',[0,.28,0],[.19,.03,.19],g,0);for(let i=0;i<5;i++){const a=i*1.26;thing(BALL,i%2?'#7fa860':'#96bb6e',[Math.cos(a)*.1,.38,Math.sin(a)*.1],[.15,.04,.08],g,.02,[0,-a,.5]);}}
+ return g;}
+
 export function buildRoom(scene){
  const floor=mesh(new T.PlaneGeometry(80,80),{map:planks(),rep:[11,26],shade:[.74,.56,.5]},false);floor.rotation.x=-Math.PI/2;floor.position.y=-.05;scene.add(floor);
  const corner=n=>{const g=new T.Group();scene.add(g);return g;},tl=corner(),tr=corner(),bl=corner(),br=corner(),top=corner(),bot=corner();

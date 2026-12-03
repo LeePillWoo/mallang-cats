@@ -1,6 +1,9 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>말랑한 오후 · 햇살 공방</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<main><header><a href="./">말랑한 오후 <small>MALLANG CATS</small></a><div class="chapter"><span id="level-number"></span><strong id="level-title"></strong></div><button id="sound">소리 켜짐</button></header>
+<main><header><a href="./">말랑한 오후 <small>MALLANG CATS</small></a><div class="chapter"><span id="level-number"></span><span id="level-tier" class="tier"></span><strong id="level-title"></strong></div><div class="tools"><button id="open-stages" aria-haspopup="dialog">목차</button><button id="sound">소리 켜짐</button></div></header>
 <div id="viewport"><canvas id="scene" aria-label="3D 고양이 퍼즐"></canvas><div class="glow"></div><div class="scene-label">햇살이 머무는 자리 <span id="count">0 / 20</span></div><div id="celebration" hidden><p>포근하게, 빈틈없이.</p><h2>모두의 낮잠 자리 완성!</h2><button id="next">다음 낮잠 자리 →</button></div></div>
 <footer><div id="cat-buttons" aria-label="고양이 선택"></div><div><button id="rotate">회전 ⟳</button><button id="reset">다시 놓기</button></div></footer><p id="status" role="status">고양이들을 깨우고 있어요…</p>
-<p class="help">꾹 누르면 쏙 · 끌면 쭈욱 · 놓으면 철퍼덕 · 회전: R 또는 회전 버튼(터치는 든 채로 다른 손가락 톡) · Esc 취소 · 키보드: 친구 선택 → Space → 방향키 → Space</p></main><script type="module" src="game.js"></script></html>
+<p class="help">꾹 누르면 쏙 · 끌면 쭈욱 · 놓으면 철퍼덕 · 누운 고양이도 다시 집어 옮기고, 깔개 밖에 놓으면 담요로 돌아가요 · 회전: R 또는 회전 버튼(터치는 든 채로 다른 손가락 톡) · Esc 취소 · 키보드: 친구 선택 → Space → 방향키 → Space</p></main>
+<dialog id="stages" closedby="any" aria-labelledby="stages-title"><div class="sheet"><header><h1 id="stages-title">낮잠 자리 목차</h1><form method="dialog"><button aria-label="목차 닫기">닫기</button></form></header>
+<p class="lead">오늘 오후의 깔개 아홉 장. 쉬운 것부터 차례로 펼쳐 두었어요. 어느 것이든 골라 눕혀 보세요.</p><div id="stage-list"></div></div></dialog>
+<script type="module" src="game.js"></script></html>

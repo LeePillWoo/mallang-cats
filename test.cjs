@@ -10,7 +10,7 @@ let ws;
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type))errors.push(m.params.args.map(a=>a.value||a.description).join(' '));};
  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
- await send('Page.enable');await send('Runtime.enable');await send('Page.navigate',{url:(process.env.TEST_URL||'http://127.0.0.1:8791')+'/?order=01234&pose=01010'}); // pin who naps where, and how, so the checks are repeatable
+ await send('Page.enable');await send('Runtime.enable');await send('Page.navigate',{url:(process.env.TEST_URL||'http://127.0.0.1:8791')+'/?order=01234&pose=01010&stages=345012678'}); // pin who naps where, and how, and the rug order (the arch first: all five cats, every turn fits in its corner), so the checks are repeatable
  for(let i=0;i<150;i++){if(await ev('window.game?.ready'))break;await delay(100);}assert(await ev('game.ready'),'models ready');
  const mouse=(type,p)=>send('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
  const key=async(key,code=key)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code});};
@@ -36,24 +36,60 @@ let ws;
  const dest=await ev('game.world(game.origin.x+game.drag.offset.x,.55,game.origin.z+game.drag.offset.z)');await mouse('mouseMoved',dest);await delay(150);
  assert.equal(await ev('game.preview'),'#58b946','a free spot is outlined in green');await mouse('mouseReleased',dest);assert.equal(await ev('game.cats[0].placed'),true,'dropped on the rug');
  const landing=await ev('new Promise(r=>{let m=0;const iv=setInterval(()=>m=Math.max(m,Math.abs(game.cats[0].sq)),16);setTimeout(()=>{clearInterval(iv);r(m)},500)})');assert(landing>.03,'landing wobbles: '+landing);await delay(1800);assert(Math.abs(await ev('game.cats[0].L')-lying)<.15,'and settles back into its lying pose');sound(await ev('bodies()'));
+ // Picked up again from the rug with the real mouse: lifted, it frees its cells at once; let go on other free cells, it lies there instead;
+ // let go off the rug, it goes back to its own blanket the right way round. Then the same by finger.
+ const count=()=>ev('document.querySelector("#count").textContent');
+ {const q=await ev('game.project(0,.5,.3,1.5)');await mouse('mouseMoved',q);await mouse('mousePressed',q);assert.equal(await ev('game.drag?.c.id'),0,'a cat on the rug can be grabbed again');
+  await mouse('mouseMoved',{x:q.x+20,y:q.y-20});await delay(200);assert(await ev('!game.cats[0].placed&&game.cats[0].held')&&await count()==='0 / 20','lifted off the rug, its cells are free again');
+  const to=await ev('game.world(game.origin.x+4+game.drag.offset.x,.55,game.origin.z+game.drag.offset.z)');await mouse('mouseMoved',to);await delay(150);assert.equal(await ev('game.preview'),'#58b946','other free cells are outlined in green');await mouse('mouseReleased',to);
+  assert(await ev('game.cats[0].placed&&game.cats[0].gx===4&&game.cats[0].gz===0')&&await count()==='4 / 20','moved to other cells: '+await ev('JSON.stringify([game.cats[0].gx,game.cats[0].gz])'));
+  assert(await ev('game.fits(game.cats[1],0,0)'),'and the cells it left are free for someone else');await delay(900);
+  const r=await ev('game.project(0,.5,.3,1.5)');await mouse('mouseMoved',r);await mouse('mousePressed',r);for(let k=1;k<=10;k++){await mouse('mouseMoved',{x:r.x+(30-r.x)*k/10,y:r.y});await delay(30);}
+  assert.equal(await ev('game.preview'),null,'off the rug nothing is outlined');assert.match(await ev('document.querySelector("#status").textContent'),/담요로 돌아가요/,'and it says where the cat will go');await mouse('mouseReleased',{x:30,y:r.y});
+  assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly')&&await count()==='0 / 20','let go off the rug, it is no longer on it');await delay(900);
+  const home='(()=>{const c=game.cats[0],s=game.slot(0);return !c.fly&&!c.placed&&c.turns===0&&Math.hypot(c.root.position.x-s[0],c.root.position.z-s[1])<1e-6})()';assert(await ev(home),'and it is back on its own blanket');
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true});const touch=(type,pts)=>send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
+  await ev('game.put(0,2,0,1)');await delay(700);const f=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[f.x,f.y]]);for(let k=1;k<=10;k++){await touch('touchMove',[[f.x+(30-f.x)*k/10,f.y]]);await delay(30);}await touch('touchEnd',[]);
+  assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly'),'by finger too');await delay(900);assert(await ev(home),'turned back and home');await send('Emulation.setTouchEmulationEnabled',{enabled:false});}
  await ev('document.querySelector("#reset").click()');
  assert(await ev('audioStarts>0'),'synth sound');const before=await ev('audioStarts');await ev('document.querySelector("#sound").click()');await ev('game.select(game.cats[0]);game.turn()');assert.equal(await ev('audioStarts'),before,'mute');await ev('document.querySelector("#sound").click();document.querySelector("#reset").click()');
- // Keyboard only: reject a spot off the rug, solve all four rugs, and check what happens when one cat is lowered onto another.
+ // Keyboard only: a spot half off the rug is rejected, and the cat goes back where it came from.
  const choose=async i=>{const b=await ev(`(()=>{const r=document.querySelectorAll('#cat-buttons button')[${i}].getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);await mouse('mousePressed',b);await mouse('mouseReleased',b);};
  await choose(0);await key(' ','Space');await key('ArrowLeft');await key(' ','Space');assert.equal(await ev('game.cats[0].placed'),false,'outside rejected');await delay(700);
- for(let n=0;n<4;n++){
-  const targets=await ev('game.solution(game.level)');
-  for(let i=0;i<5;i++){
-   await choose(i);const minX=Math.min(...targets[i].map(v=>v[0])),minZ=Math.min(...targets[i].map(v=>v[1]));const target=targets[i].map(([x,z])=>[x-minX,z-minZ].join(',')).sort().join(';');
-   await key(' ','Space');for(let j=0;j<4;j++){if(await ev(`game.cats[${i}].cells.map(v=>v.join(',')).sort().join(';')`)===target)break;await key('r','KeyR');}
-   for(let j=0;j<minX;j++)await key('ArrowRight');for(let j=0;j<minZ;j++)await key('ArrowDown');await key(' ','Space');assert.equal(await ev(`game.cats[${i}].placed`),true,`rug ${n} cat ${i}`);
-   if(i===0){await choose(1);await key(' ','Space');await delay(350);
-    if(n===0){assert.equal(await ev('game.preview'),'#e77b6c','a taken spot is outlined in red');assert(await ev('game.cats[0].hover===game.cats[1]&&game.cats[0].emote.visible&&game.cats[0].puff>.2'),'the cat underneath notices, puffs up and says so');
-     assert(await ev('game.cats[1].over===game.cats[0]&&Math.hypot(game.drag.rx,game.drag.rz)>.5'),'the carried cat notices too and steps aside so both faces show');}
-    await key(' ','Space');assert.equal(await ev('game.cats[1].placed'),false,'overlap rejected');if(n===0)assert(await ev('game.cats[0].t-game.cats[0].shove<.2&&!!game.cats[1].fly'),'it is pushed off and bounces back');await delay(700);}
+ // Keyboard only: all nine rugs in this run's order, placing every cat from its blanket. On the first, a cat lowered onto another, and one taken back off the finished rug.
+ const place=async(i,t)=>{await choose(i);const minX=Math.min(...t.map(v=>v[0])),minZ=Math.min(...t.map(v=>v[1])),target=t.map(([x,z])=>[x-minX,z-minZ].join(',')).sort().join(';');
+  await key(' ','Space');for(let j=0;j<4;j++){if(await ev(`game.cats[${i}].cells.map(v=>v.join(',')).sort().join(';')`)===target)break;await key('r','KeyR');}
+  for(let j=0;j<minX;j++)await key('ArrowRight');for(let j=0;j<minZ;j++)await key('ArrowDown');await key(' ','Space');};
+ const names=[];
+ for(let n=0;n<9;n++){
+  const targets=await ev('game.targets()'),total=await ev('game.total');names.push(await ev('document.querySelector("#level-title").textContent'));
+  assert.equal(targets.flat().length,total,'one way of filling the rug covers every cell');
+  for(let i=0;i<targets.length;i++){
+   await place(i,targets[i]);assert.equal(await ev(`game.cats[${i}].placed`),true,`rug ${n} cat ${i}`);
+   if(i===0&&n===0){const face=await ev('(()=>{const c=game.cats[0],v=c.model.localToWorld(c.root.position.clone().set(c.A[10],0,c.A[11]));return[Math.floor(v.x-game.origin.x),Math.floor(v.z-game.origin.z)]})()'); // lowered right onto the face of the one lying there
+    await choose(1);await key(' ','Space');for(let j=0;j<face[0];j++)await key('ArrowRight');for(let j=0;j<face[1];j++)await key('ArrowDown');await delay(500);
+    assert.equal(await ev('game.preview'),'#e77b6c','a taken spot is outlined in red');assert(await ev('game.cats[0].hover===game.cats[1]&&game.cats[0].emote.visible&&game.cats[0].puff>.2'),'the cat underneath notices, puffs up and says so');
+    assert(await ev('game.cats[1].over===game.cats[0]&&Math.hypot(game.drag.rx,game.drag.rz)>.5'),'the carried cat notices too and steps aside so both faces show');
+    await key(' ','Space');assert.equal(await ev('game.cats[1].placed'),false,'overlap rejected');assert(await ev('game.cats[0].t-game.cats[0].shove<.2&&!!game.cats[1].fly'),'it is pushed off and bounces back');await delay(700);}
   }
-  assert.equal(await ev('document.querySelector("#count").textContent'),'20 / 20');await delay(600);sound(await ev('bodies()'));if(n<3)await ev('document.querySelector("#next").click()');
+  assert.equal(await count(),`${total} / ${total}`);assert(await ev('!document.querySelector("#celebration").hidden'),'finished');
+  if(n===0){ // Space picks a cat up from where it lies; carried off the rug and let go, it goes home, and the rug is no longer finished
+   await choose(2);await key(' ','Space');assert.equal(await count(),`${total-3} / ${total}`,'picked up by keyboard from its cells');assert(await ev('document.querySelector("#celebration").hidden'),'not finished while it is lifted');
+   for(let j=0;j<12;j++)await key('ArrowLeft');await key(' ','Space');assert(await ev('!game.cats[2].placed&&!!game.cats[2].fly'),'off the rug by keyboard: home');await delay(900);
+   await place(2,targets[2]);assert.equal(await count(),`${total} / ${total}`,'and put back');}
+  await delay(600);sound(await ev('bodies()'));
+  if(n<8)await ev('document.querySelector("#next").click()');else assert.equal(await ev('document.querySelector("#next").textContent'),'목차 보기','the last rug leads to the stage list');
  }
+ // ---- The stage list: every rug of the run by difficulty, all nine stamped finished, the one we are on marked. Picked with the mouse, a rug loads; Esc closes the list.
+ const card=k=>ev(`(()=>{const r=document.querySelector('#stages .stage[data-stage="${k}"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`),click=async p=>{await mouse('mouseMoved',p);await mouse('mousePressed',p);await mouse('mouseReleased',p);};
+ const listed=()=>ev(`(()=>{const d=document.querySelector('#stages');return{open:d.open,tiers:[...d.querySelectorAll('section')].map(s=>s.querySelector('h2').textContent+':'+[...s.querySelectorAll('.stage strong')].map(e=>e.textContent).join('/')),done:d.querySelectorAll('.stage .done').length,current:d.querySelector('[aria-current]')?.dataset.stage}})()`);
+ await ev('document.querySelector("#next").click()');await delay(300);const shown=await listed();
+ assert.deepEqual(shown,{open:true,tiers:['이지:'+names.slice(3,6).join('/'),'미듐:'+names.slice(0,3).join('/'),'하드:'+names.slice(6).join('/')],done:9,current:'8'},'stage list: '+JSON.stringify(shown));
+ await click(await card(0));await delay(300);assert(await ev('!document.querySelector("#stages").open&&game.stage===0')&&await ev('document.querySelector("#level-title").textContent')===names[0],'picked from the list, the first rug loads');
+ await click(await ev('(()=>{const r=document.querySelector("#open-stages").getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()'));await delay(300);assert(await ev('document.querySelector("#stages").open'),'the header button opens the list');
+ for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await delay(200);assert(await ev('!document.querySelector("#stages").open&&game.stage===0'),'Esc closes it and nothing changes');
+ await ev('game.openStages()');await delay(200);await click(await card(6));await delay(300);const hard=await ev('game.total');assert(await ev('game.stage===6')&&await count()===`0 / ${hard}`,'a hard rug, fresh');
+ await ev('game.openStages()');await delay(200);await click(await card(0));await delay(300);
 
  // ---- Is the body where its cells are? Torso and head are drawn from above the way the camera shows them (a point higher up shows further up the screen), 40 px to a cell, and counted against the cells:
  // Off = share of that area outside its cells, Far = how far out it reaches (in cells), emptiest = the least any one cell is covered by torso and head, stray = the spine's distance from the line through the middles of its cells.
@@ -77,14 +113,14 @@ window.fit=(i,cells)=>{const c=game.cats[i],S=40,yb=game.support(c),s0=game.worl
  const LIMIT={torsoOff:.08,torsoFar:.2,headOff:.2,headFar:.35,stray:.3,spineOff:.02},worst={torsoOff:0,torsoFar:0,headOff:0,headFar:0,stray:0,spineOff:0,emptiest:1};let fitted=0;
  const judge=(r,what)=>{fitted++;for(const k in LIMIT){assert(r[k]<=LIMIT[k],what+': '+k+' '+JSON.stringify(r));worst[k]=Math.max(worst[k],r[k]);}assert(r.emptiest>=.25,what+': a cell it lies on is left nearly empty '+JSON.stringify(r));worst.emptiest=Math.min(worst.emptiest,r.emptiest);};
  // The outline shown while carrying and the body after the drop are the same cells — every cat, every turn, real keys, on the first rug (a plain 5×4, so every turn fits in its corner).
- await ev('document.querySelector("#next").click()');await ev(FIT);
+ await ev(FIT);
  for(let i=0;i<5;i++)for(let k=0;k<4;k++){await ev('document.querySelector("#reset").click()');await choose(i);await key(' ','Space');for(let j=0;j<k;j++)await key('r','KeyR');
   assert.equal(await ev('game.preview'),'#58b946',`cat ${i} turned ${k} fits in the corner`);const cells=await ev('ghostCells()');await key(' ','Space');await delay(900);
   const r=await ev(`fit(${i},${JSON.stringify(cells)})`);assert(await ev(`game.cats[${i}].placed&&game.cats[${i}].cells.length`)===cells.length&&r.turns===k,'dropped where the outline was: '+JSON.stringify(r));judge(r,`dropped in its outline, cat ${i} turn ${k}`);}
  const ghostFits=fitted;
  // Every cat in every shape, both poses, all four turns — and the square and the straight one lying the other way round too.
- for(const flip of [0,1])for(const pose of [0,1])for(let sh=0;sh<5;sh++){const q=`?order=${[0,1,2,3,4].map(i=>(i+sh)%5).join('')}&pose=${String(pose).repeat(5)}`+(flip?'&flip=1':'');
+ for(const flip of [0,1])for(const pose of [0,1])for(let sh=0;sh<5;sh++){const q=`?order=${[0,1,2,3,4].map(i=>(i+sh)%5).join('')}&pose=${String(pose).repeat(5)}`+(flip?'&flip=1':'')+'&stages=345012678';
   await send('Page.navigate',{url:(process.env.TEST_URL||'http://127.0.0.1:8791')+'/'+q});for(let i=0;i<150;i++){if(await ev(`location.search==='${q}'&&window.game?.ready`))break;await delay(100);}await ev(FIT);await delay(900);
   for(let k=0;k<4;k++){for(const r of await ev('[0,1,2,3,4].map(i=>fit(i))'))if(!flip||r.shape===1||r.shape===2)judge(r,`lying ${q} turn ${k}`);await ev('for(const c of game.cats){game.select(c);game.turn();}');await delay(600);}}
- assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:4,fit:{ghostFits,lying:fitted-ghostFits,worst},pressed,lying,hung,slosh,still,landing,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
+ assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:9,fit:{ghostFits,lying:fitted-ghostFits,worst},pressed,lying,hung,slosh,still,landing,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});
