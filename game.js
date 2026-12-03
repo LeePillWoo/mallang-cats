@@ -76,26 +76,33 @@ function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#cel
  spawn();layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent='고양이를 꾹 눌러 보세요. 끌어서 포근한 깔개에 눕혀 주세요.';}
 // Turn the body with its cells. A cell is a square, not a point: turned, its corner ends up on the far side of the pivot, so it is the
 // cell centres that are turned and the body is pushed back until the first of them sits at (.5,.5) again — the same thing rotate() does to c.cells.
-function orient(c){const a=c.turns*Math.PI/2,co=Math.cos(a),si=Math.sin(a),pts=shapes[c.shape].map(([x,z])=>[(x+.5)*co-(z+.5)*si,(x+.5)*si+(z+.5)*co]);
- c.model.rotation.y=-a;c.model.position.set(Math.round(.5-Math.min(...pts.map(v=>v[0]))),0,Math.round(.5-Math.min(...pts.map(v=>v[1]))));}
+// smooth: the cells (and so the outline) turn at once, the body follows in a fifth of a second, swinging round the middle of its cells.
+const spin=(a,[x,z])=>[x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)];
+function orient(c,smooth){const a=c.turns*Math.PI/2,pts=shapes[c.shape].map(([x,z])=>spin(a,[x+.5,z+.5])),to=[Math.round(.5-Math.min(...pts.map(v=>v[0]))),Math.round(.5-Math.min(...pts.map(v=>v[1])))];
+ if(!smooth){c.turning=null;c.ang=c.aim=a;c.model.rotation.y=-a;c.model.position.set(to[0],0,to[1]);return;}
+ const mid=shapes[c.shape].reduce((s,[x,z])=>[s[0]+(x+.5)/shapes[c.shape].length,s[1]+(z+.5)/shapes[c.shape].length],[0,0]),at=(p,b)=>{const r=spin(b,mid);return[p[0]+r[0],p[1]+r[1]];};
+ c.aim+=Math.PI/2; // always a quarter turn on from wherever it was heading, so quick taps queue up instead of fighting
+ c.turning={t0:now(),a0:c.ang,a1:c.aim,from:at([c.model.position.x,c.model.position.z],c.ang),to:at(to,c.aim),end:to,mid};}
+function turning(c){const g=c.turning;if(!g)return;const k=Math.min(1,(now()-g.t0)/.2),e=1-(1-k)**3,a=g.a0+(g.a1-g.a0)*e,r=spin(a,g.mid);c.ang=a;c.model.rotation.y=-a;
+ c.model.position.set(g.from[0]+(g.to[0]-g.from[0])*e-r[0],0,g.from[1]+(g.to[1]-g.from[1])*e-r[1]);if(k>=1){c.turning=null;c.model.position.set(g.end[0],0,g.end[1]);}}
 function select(c){selected=c;$('#cat-buttons').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(cats[i]===c)));}
 function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.length,0),total=allowed.size,done=n===total,last=stage===run.length-1;$('#count').textContent=`${n} / ${total}`;
  if(done&&$('#celebration').hidden){cleared.add(levels[level].name);try{localStorage.setItem(STORE,JSON.stringify([...cleared]));}catch{}
   $('#celebration h2').textContent=last?'오늘의 낮잠 자리를 모두 채웠어요!':'모두의 낮잠 자리 완성!';$('#next').textContent=last?'목차 보기':'다음 낮잠 자리 →';$('#celebration').hidden=false;sound('clear');}
  else if(!done)$('#celebration').hidden=true;}
 function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.clone());drag={c,start,local,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position),px:c.root.position.x,pz:c.root.position.z,rx:0,rz:0};press(c,local);sound('press',c.id);}
-function raise(){if(!drag.moved){drag.moved=true;drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);sound('pick',drag.c.id);update();}}
+function raise(){if(!drag.moved){drag.moved=true;document.body.classList.add("holding");drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);sound('pick',drag.c.id);update();}}
 const offRug=(c,gx,gz)=>c.cells.every(([a,b])=>!rug.has(key(gx+a,gz+b)));
 // Outline of the cells the held cat would take: green when it fits there. Off the rug altogether there is nothing to outline: letting go sends it home.
 function ghost(){clearGroup(preview);if(!drag?.moved)return;const c=drag.c;drag.gx=Math.round(drag.px-origin.x);drag.gz=Math.round(drag.pz-origin.z);const valid=fits(c,drag.gx,drag.gz),has=new Set(c.cells.map(v=>key(...v))),off=offRug(c,drag.gx,drag.gz);
- if(off!==!!drag.off){drag.off=off;if(off)$('#status').textContent=`여기서 놓으면 ${ga(roster[c.id].name)} 자기 담요로 돌아가요.`;}
+ if(off!==!!drag.off){drag.off=off;$('#status').textContent=off?`여기서 놓으면 ${ga(roster[c.id].name)} 자기 담요로 돌아가요.`:'든 채로 돌리기: 회전 버튼, R, 또는 다른 손가락으로 아무 데나 톡.';}
  const mat=new T.MeshBasicMaterial({color:valid?'#58b946':'#e77b6c',toneMapped:false});
  if(!off)for(const [x,z] of c.cells)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(!has.has(key(x+dx,z+dz))){const e=new T.Mesh(new T.BoxGeometry(dx?.09:1.06,.03,dz?.09:1.06),mat);e.position.set(origin.x+drag.gx+x+.5+dx*.5,.2,origin.z+drag.gz+z+.5+dz*.5);preview.add(e);}
  // A napping cat notices who is hovering over it, and the one being carried notices back.
  const o=valid?null:cats.find(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>c.cells.some(([x,z])=>o.gx+u===drag.gx+x&&o.gz+v===drag.gz+z)));
  if(o!==drag.over){if(drag.over)hover(drag.over,null);c.over=null;drag.over=o;if(o){hover(o,c);$('#status').textContent=roster[o.id].nag;}}}
 function fly(c,to,h){c.fly={from:c.root.position.clone(),to,t0:now(),h};}
-function finish(cancel=false){if(!drag)return;const {c,old,moved,over,gx,gz}=drag;drag=null;clearGroup(preview);unpress(c);if(over)hover(over,null);c.over=null;
+function finish(cancel=false){if(!drag)return;document.body.classList.remove("holding");const {c,old,moved,over,gx,gz}=drag;drag=null;clearGroup(preview);unpress(c);if(over)hover(over,null);c.over=null;
  if(moved&&!cancel&&fits(c,gx,gz)){c.placed=true;c.gx=gx;c.gz=gz;c.root.position.x=origin.x+c.gx;c.root.position.z=origin.z+c.gz;land(c);
   $('#status').textContent=roster[c.id].name+'의 낮잠 자리를 찾았어요.';sound('drop',c.id);for(const o of cats)if(o!==c&&o.placed){o.wob=.7;o.sqv=1.5;if(o.id===2)o.startle=.8;}}
  else if(moved&&!cancel&&!over&&offRug(c,gx,gz)){ // let go off the rug: back to its own blanket, the right way round, whether it came from there or from the rug
@@ -106,11 +113,17 @@ function finish(cancel=false){if(!drag)return;const {c,old,moved,over,gx,gz}=dra
   fly(c,old.pos,over?1.6:.5);} // bounced (or carried) back to where it came from
  else if(!cancel){sound('meow',c.id);c.wob=1;c.sqv=-2.5;}
  update();}
-function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c);c.wob=.8;ghost();sound('press',c.id);}
+function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c,true);c.wob=.8;ghost();sound('press',c.id);}
 // ---- input: one pointer drags (mouse or finger); a second finger tapping while you hold a cat turns it. A cat already on the rug is picked up the same way.
 const gaze=new T.Vector3(),ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.55);let pid=null,hasGaze=false;
 function pointer(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);}
-canvas.onpointerdown=e=>{if(drag&&e.pointerId!==pid){turn();return;}if(!ready||drag||(e.pointerType==='mouse'&&e.button!==0))return;pointer(e);
+// Two hands on a phone: while one finger holds a cat, another finger touching anywhere (the room, the header, the turn button) turns it a quarter,
+// once per touch. It is caught on the window before anything else sees it, so it never picks up, presses or zooms; its touchstart is cancelled so
+// the browser makes no pinch and no click out of it either.
+let tapTurn=-1e9;
+window.addEventListener('pointerdown',e=>{if(!drag||e.pointerId===pid)return;e.preventDefault();e.stopPropagation();if(!drag.moved)raise();turn();tapTurn=performance.now();},true);
+document.addEventListener('touchstart',e=>{if(drag&&e.touches.length>1)e.preventDefault();},{passive:false});
+canvas.onpointerdown=e=>{if(!ready||drag||(e.pointerType==='mouse'&&e.button!==0))return;pointer(e);
  const hit=ray.intersectObjects(cats.filter(c=>!c.fly).map(c=>c.model),true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.cat)o=o.parent;const c=o.userData.cat;
  pid=e.pointerId;begin(c,hit.point,{x:e.clientX,y:e.clientY});const p=ray.ray.intersectPlane(plane,new T.Vector3());drag.offset=p.clone().sub(c.root.position);canvas.setPointerCapture(e.pointerId);};
 window.addEventListener('pointermove',e=>{if(drag&&e.pointerId!==pid)return;pointer(e);ray.ray.intersectPlane(plane,gaze);hasGaze=true;if(!drag?.start)return;
@@ -122,7 +135,8 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if($('#stages').open)return;if(e.key==='Escape'){finish(true);return;}if(!selected)return;if(e.key.toLowerCase()==='r'){e.preventDefault();turn();}
  if(e.code==='Space'){e.preventDefault();if(drag)finish();else if(!selected.fly){const c=selected,p=c.root.position.clone(),at=c.placed?[p.x,p.z]:[origin.x,origin.z];p.y=.5;begin(c,p,null);raise();drag.px=at[0];drag.pz=at[1];ghost();}}
  if(drag&&e.key.startsWith('Arrow')){e.preventDefault();raise();drag.px+=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;drag.pz+=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;ghost();}});
-$('#rotate').onclick=turn;$('#reset').onclick=()=>load(stage);$('#next').onclick=()=>stage<run.length-1?load(stage+1):openStages();$('#sound').onclick=()=>{$('#sound').textContent=toggleSound()?'소리 꺼짐':'소리 켜짐';};
+// (a second-finger tap on the turn button has already turned the cat; its click is not counted again)
+$('#rotate').onclick=()=>{if(performance.now()-tapTurn>700)turn();};$('#reset').onclick=()=>load(stage);$('#next').onclick=()=>stage<run.length-1?load(stage+1):openStages();$('#sound').onclick=()=>{$('#sound').textContent=toggleSound()?'소리 꺼짐':'소리 켜짐';};
 
 // ---- the stage list: every rug of this run, grouped by how hard it is, with the finished ones stamped
 const stages=$('#stages');
@@ -154,7 +168,7 @@ let last=performance.now(),frames=0,slow=0;const env={gaze:null,look:null},_p=ne
 function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; // never negative: a frame stamped earlier than the last one would run every spring backwards
  last=ms;shared.uT.value=t;
  if(ready){if(!pinned&&++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
-  for(const c of cats){
+  for(const c of cats){turning(c);
    if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;if(k>=1){c.fly=null;orient(c);land(c);sound('drop',c.id);}}
    else{const held=drag?.c===c&&drag.moved,ty=held?1.35:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
     if(held){let tx=0,tz=0;const o=drag.over;

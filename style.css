@@ -33,3 +33,5 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 @media(max-width:520px){.stage{padding:10px 4px 8px}.stage .mini{height:44px;padding:3px}.stage strong{font-size:13px}.stage .meta{display:none}.stage .done{top:3px;right:3px;font-size:10px}.tools button{padding:6px 11px}}
 /* phones held upright: title and tools on one line, the chapter under them; the cats in one row that scrolls sideways, so the room keeps its height */
 @media(max-width:520px){header .chapter{order:3;width:100%;justify-content:center}#cat-buttons{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding:2px}#cat-buttons button{flex:none}footer>div:last-child{width:100%}footer>div:last-child button{flex:1}}
+/* while a cat is held the turn button lights up: tap it, or anywhere with another finger, to turn the cat in the air */
+.holding #rotate{background:#e6ecc8;border-color:#75937a;box-shadow:0 0 0 2px #75937a55}

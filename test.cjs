@@ -66,7 +66,7 @@ let ws;
   assert.equal(targets.flat().length,total,'one way of filling the rug covers every cell');
   for(let i=0;i<targets.length;i++){
    await place(i,targets[i]);assert.equal(await ev(`game.cats[${i}].placed`),true,`rug ${n} cat ${i}`);
-   if(i===0&&n===0){const face=await ev('(()=>{const c=game.cats[0],v=c.model.localToWorld(c.root.position.clone().set(c.A[10],0,c.A[11]));return[Math.floor(v.x-game.origin.x),Math.floor(v.z-game.origin.z)]})()'); // lowered right onto the face of the one lying there
+   if(i===0&&n===0){await delay(300);const face=await ev('(()=>{const c=game.cats[0],v=c.model.localToWorld(c.root.position.clone().set(c.A[10],0,c.A[11]));return[Math.floor(v.x-game.origin.x),Math.floor(v.z-game.origin.z)]})()'); // lowered right onto the face of the one lying there
     await choose(1);await key(' ','Space');for(let j=0;j<face[0];j++)await key('ArrowRight');for(let j=0;j<face[1];j++)await key('ArrowDown');await delay(500);
     assert.equal(await ev('game.preview'),'#e77b6c','a taken spot is outlined in red');assert(await ev('game.cats[0].hover===game.cats[1]&&game.cats[0].emote.visible&&game.cats[0].puff>.2'),'the cat underneath notices, puffs up and says so');
     assert(await ev('game.cats[1].over===game.cats[0]&&Math.hypot(game.drag.rx,game.drag.rz)>.5'),'the carried cat notices too and steps aside so both faces show');
@@ -122,5 +122,33 @@ window.fit=(i,cells)=>{const c=game.cats[i],S=40,yb=game.support(c),s0=game.worl
  for(const flip of [0,1])for(const pose of [0,1])for(let sh=0;sh<5;sh++){const q=`?order=${[0,1,2,3,4].map(i=>(i+sh)%5).join('')}&pose=${String(pose).repeat(5)}`+(flip?'&flip=1':'')+'&stages=345012678';
   await send('Page.navigate',{url:(process.env.TEST_URL||'http://127.0.0.1:8791')+'/'+q});for(let i=0;i<150;i++){if(await ev(`location.search==='${q}'&&window.game?.ready`))break;await delay(100);}await ev(FIT);await delay(900);
   for(let k=0;k<4;k++){for(const r of await ev('[0,1,2,3,4].map(i=>fit(i))'))if(!flip||r.shape===1||r.shape===2)judge(r,`lying ${q} turn ${k}`);await ev('for(const c of game.cats){game.select(c);game.turn();}');await delay(600);}}
+ // ---- Two hands on a phone (Chrome's touch emulation, several fingers at once). One finger holds a cat over the rug; another finger taps anywhere
+ // (the room, the header, another cat, the turn button) and the held cat turns a quarter in the air: smoothly, in the shape of its cells, still sagging,
+ // with the outline already showing the turned shape. Quick taps queue up. The tap never picks anything up, presses a cat or zooms the page.
+ await send('Emulation.setDeviceMetricsOverride',{width:412,height:880,deviceScaleFactor:2,mobile:true});await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+ await send('Page.navigate',{url:(process.env.TEST_URL||'http://127.0.0.1:8791')+'/?order=01234&pose=00000&stages=345012678'});for(let i=0;i<150;i++){if(await ev("location.search.includes('pose=00000')&&window.game?.ready"))break;await delay(100);}await ev(FIT);await delay(600);
+ const tp=(type,pts)=>send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y,id])=>({x,y,id}))});
+ const p0=await ev('game.project(0,.5,.3,1.5)');let f=[p0.x,p0.y,0];await tp('touchStart',[f]);for(let k=1;k<=5;k++){f=[p0.x,p0.y-6*k,0];await tp('touchMove',[f]);await delay(30);}
+ const over=await ev('game.world(game.origin.x+1+game.drag.offset.x,.55,game.origin.z+game.drag.offset.z)');for(let k=1;k<=12;k++){f=[f[0]+(over.x-f[0])*k/12,f[1]+(over.y-f[1])*k/12,0];await tp('touchMove',[f]);await delay(30);}await delay(500);
+ const held=`(()=>{const c=game.drag?.c;if(!c)return null;const g=new Set(ghostCells().map(([x,z])=>[Math.round(x-game.origin.x-game.drag.gx),Math.round(z-game.origin.z-game.drag.gz)].join())),own=new Set(c.cells.map(v=>v.join())),loc=SHAPES[c.shape],d=(x,z)=>Math.min(...loc.map(([a,b])=>Math.hypot(Math.max(a-x,0,x-a-1),Math.max(b-z,0,z-b-1))));
+  return{id:c.id,turns:c.turns,held:c.held,sag:c.sag,ry:c.model.rotation.y,outline:g.size===own.size&&[...own].every(k=>g.has(k)),off:Math.max(...Array.from(c.px,(x,i)=>d(x,c.pz[i]))),pressed:game.cats.filter(o=>o!==c&&o.prT>0).length,zoom:visualViewport.scale}})()`;
+ const h0=await ev(held);assert(h0&&h0.held&&h0.turns===0&&h0.outline&&h0.off<.25,'held over the rug by one finger: '+JSON.stringify(h0));
+ const tap=async(q,wait=0)=>{await tp('touchStart',[f,[q[0],q[1],1]]);await tp('touchEnd',[[q[0],q[1],1]]);if(wait)await delay(wait);};
+ // the header: watched frame by frame from the tap until it settles
+ await ev(`window.turnLog=[];(function rec(){const c=game.drag?.c;if(c)turnLog.push(c.model.rotation.y);if(turnLog.length<30)requestAnimationFrame(rec)})();1`);await tap([206,30]);const h1=await ev(held);
+ assert(h1.turns===1&&h1.outline&&h1.id===0,'a tap on the header turns the held cat, and the outline shows the turned shape at once: '+JSON.stringify(h1));
+ const log=await ev('new Promise(r=>setTimeout(()=>r(turnLog),600))'),mid=log.filter(v=>v<-.05&&v>-Math.PI/2+.05);
+ assert(mid.length>=3&&Math.abs(log.at(-1)+Math.PI/2)<1e-6,'it swings round over several frames, not in one jump: '+JSON.stringify(log.map(v=>+v.toFixed(2))));
+ const h2=await ev(held);assert(h2.held&&h2.sag>.1&&h2.off<.25,'turned in the air it keeps the shape of its cells and still sags like a rice cake: '+JSON.stringify(h2));
+ const other=await ev('(()=>{const p=game.project(1,.5,.3,1);return[p.x,p.y]})()');await tap(other,400);const h3=await ev(held);
+ assert(h3.turns===2&&h3.id===0&&h3.pressed===0,'a tap on another cat turns the held one and does not pick up or press the other: '+JSON.stringify(h3));
+ const rb=await ev('(()=>{const r=document.querySelector("#rotate").getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]})()');
+ assert(await ev('document.body.classList.contains("holding")&&(()=>{const r=document.querySelector("#rotate").getBoundingClientRect();return r.top>=document.querySelector("#viewport").getBoundingClientRect().bottom})()'),'the turn button lights up while holding and sits below the room, out from under the holding finger');
+ await tap(rb,700);const h4=await ev(held);assert(h4.turns===3,'the turn button turns it exactly once: '+JSON.stringify(h4));
+ await tap([60,400]);await delay(40);await tap([90,430],600);const h5=await ev(held);
+ assert(h5.turns===1&&Math.abs(h5.ry+5*Math.PI/2)<1e-6&&h5.outline&&h5.zoom===1&&h5.pressed===0,'two quick taps queue two quarter turns; no zoom, nobody pressed: '+JSON.stringify(h5));
+ const cells=await ev('game.drag.c.cells.map(v=>v.join()).sort().join(";")');await tp('touchEnd',[f]);await delay(900);
+ assert(await ev(`game.cats[0].placed&&game.cats[0].turns===1&&game.cats[0].cells.map(v=>v.join()).sort().join(";")==="${cells}"`)&&(await ev('fit(0)')).spineOff<=.02,'let go, it lies turned in the cells the outline showed');
+ await send('Emulation.setTouchEmulationEnabled',{enabled:false});await send('Emulation.clearDeviceMetricsOverride');
  assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:9,fit:{ghostFits,lying:fitted-ghostFits,worst},pressed,lying,hung,slosh,still,landing,errors,chrome:await ev('navigator.userAgent')},null,2));await send('Browser.close');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});
