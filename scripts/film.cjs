@@ -1,9 +1,9 @@
 // Close-up motion clips from real Chrome, plus a contact sheet of frames to check each one frame by frame.
-//   node scripts/film.cjs <scene> [baseUrl] [outDir]     scenes: pick | held | overlap | idle | home | carry | rooms | phone | tablet
+//   node scripts/film.cjs <scene> [rug] [baseUrl] [outDir]     scenes: play | held | overlap | idle (each on rug number [rug], 1..25) | twelve (all twelve cats, outside the game)
 // Start the server first (PORT=8791 node serve.cjs). Needs ffmpeg on PATH for the .mp4 and the sheet.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const [scene='pick',base='http://127.0.0.1:8791',out=path.join(__dirname,'..','screenshots')]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
-const DEV={phone:[412,880,1],tablet:[1180,820,1]}[scene],[W,H]=DEV||[1280,860];
+const [scene='play',arg='9',base='http://127.0.0.1:8791',out=path.join(__dirname,'..','screenshots','cats12')]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
+const DEV=null,[W,H]=scene==='twelve'?[1600,1000]:[1280,860];fs.mkdirSync(out,{recursive:true});
 const proc=spawn(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--autoplay-policy=no-user-gesture-required','--remote-debugging-port=9245','--user-data-dir='+fs.mkdtempSync(path.join(os.tmpdir(),'mallang-film-')),`--window-size=${W},${H}`,'about:blank'],{windowsHide:true,stdio:'ignore'});
 let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('http://127.0.0.1:9245/json')).json();break;}catch{await delay(100);}}
  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let seq=0;const pending=new Map(),errors=[];
@@ -24,55 +24,37 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  const cell=(gx,gz)=>ev(`(()=>{const o=game.origin,p=game.world(o.x+${gx},.3,o.z+${gz});return[p.x,p.y]})()`);
  const glide=async(a,b,n=18,ms=30,down=true)=>{for(let k=1;k<=n;k++){await mouse('mouseMoved',a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n);await delay(ms);}};
 
- if(scene==='pick'){ // press, pick up, carry, turn, put down — twice, with different cats
-  await open('order=23401&pose=01100');await ev("game.zoom(1.7,0,-.2);1");await delay(1500);await rec();await delay(600);
-  for(const i of [1,3]){const a=await at(i),tg=await ev(`(()=>{const t=game.solution(0)[game.cats[${i}].shape];return[Math.min(...t.map(v=>v[0])),Math.min(...t.map(v=>v[1]))]})()`),want=await ev(`game.solution(0)[game.cats[${i}].shape].map(([x,z])=>[x-${tg[0]},z-${tg[1]}].join()).sort().join(';')`);
-   await mouse('mouseMoved',...a);await delay(300);await mouse('mousePressed',...a);await delay(700);
-   const off=await ev(`(()=>{const c=game.cats[${i}],p=game.world(c.root.position.x,.3,c.root.position.z);return[${a[0]}-p.x,${a[1]}-p.y]})()`),b=await cell(...tg),to=[b[0]+off[0],b[1]+off[1]];
-   await glide(a,[a[0],a[1]-40],6);await delay(900);for(let k=0;k<4&&await ev(`game.cats[${i}].cells.map(v=>v.join()).sort().join(';')`)!==want;k++){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'r',code:'KeyR'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'r',code:'KeyR'});await delay(450);}
-   await glide([a[0],a[1]-40],to,26);await delay(700);await mouse('mouseReleased',...to);await delay(2300);}
-  await save('motion-pick-drop',6,5,2.5);
- }else if(scene==='held'){ // in the hand: an L, a square and a straight one — lifted, shaken side to side, swung round, stopped
-  await open('order=01423&pose=00000');
-  for(const [i,name] of [[0,'L'],[1,'square'],[3,'line']]){await ev(`(()=>{const c=game.cats[${i}],p=c.root.position;game.zoom(2,p.x+(p.x<0?1.8:-.8),p.z+.9);})()`);await delay(900);await rec();await delay(300);
-   const a=await ev(`(()=>{const c=game.cats[${i}],p=game.project(${i},c.A[4],.3,c.A[5]);return[p.x,p.y]})()`),b=[a[0],a[1]-40],go=async(x,y,n=5)=>{await glide([b[0],b[1]],[x,y],n,22);b[0]=x;b[1]=y;};
-   await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await delay(450);await glide(a,b,3,25);await delay(1100);await shot(`held-${name}.png`);
-   const s=a[0]<640?1:-1;await go(b[0]+s*190,b[1]);await delay(800);await go(b[0]-s*150,b[1]+60);await delay(800);
+ const key=async(k,code)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key:k,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key:k,code});};
+ const tag=n=>`cats12-${scene}-${n}`;
+ if(scene==='play'){ // real mouse: press, pick up, flip (F) and turn (R) in the hand as the rug needs, carry, put down — every cat of the rug in turn
+  await open('stage='+arg);await ev("game.zoom(1.25,0,0);1");await delay(1500);await rec();await delay(600);const n=await ev('game.cats.length');
+  for(let i=0;i<n;i++){const a=await at(i),t=await ev(`(()=>{const t=game.targets()[${i}];return{x:Math.min(...t.cells.map(v=>v[0])),z:Math.min(...t.cells.map(v=>v[1])),k:t.k,m:t.m}})()`);
+   await mouse('mouseMoved',...a);await delay(250);await mouse('mousePressed',...a);await delay(600);
+   const off=await ev(`(()=>{const c=game.cats[${i}],p=game.world(c.root.position.x,.3,c.root.position.z);return[${a[0]}-p.x,${a[1]}-p.y]})()`),b=await cell(t.x,t.z),to=[b[0]+off[0],b[1]+off[1]],up=[a[0],a[1]-40];
+   await glide(a,up,6);await delay(700);if(t.m){await key('f','KeyF');await delay(650);}for(let k=0;k<t.k;k++){await key('r','KeyR');await delay(450);}
+   await glide(up,to,26);await delay(600);await mouse('mouseReleased',...to);await delay(1900);}
+  await delay(1200);await save(tag('s'+arg),6,5,2.2);
+ }else if(scene==='held'){ // in the hand: lifted, shaken side to side, swung round, stopped — each cat of the rug
+  await open('stage='+arg);await delay(1200);const n=await ev('game.cats.length');
+  for(let i=0;i<n;i++){const nm=await ev(`game.cats[${i}].piece.id`);await ev(`(()=>{const c=game.cats[${i}],p=c.root.position;game.zoom(1.9,p.x+(p.x<0?1.6:-.4),p.z+1);})()`);await delay(900);await rec();await delay(300);
+   const a=await at(i),b=[a[0],a[1]-40],go=async(x,y,k=5)=>{await glide([b[0],b[1]],[x,y],k,22);b[0]=x;b[1]=y;};
+   await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await delay(450);await glide(a,b,3,25);await delay(1100);await shot(tag(nm)+'.png');
+   const s=a[0]<640?1:-1;await go(b[0]+s*190,b[1]);await delay(800);await go(b[0]-s*150,b[1]+60);await delay(800);await key('f','KeyF');await delay(900);
    const c0=[...b];for(let k=1;k<=22;k++)await go(c0[0]+s*80*(1-Math.cos(k/22*6.283)),c0[1]+80*Math.sin(k/22*6.283),1);await delay(900);
-   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});await mouse('mouseReleased',...b);await delay(1500);
-   await save('motion-held-'+name,6,4,3.6);}
- }else if(scene==='overlap'){ // every cat gets someone lowered onto it, then dropped on it
-  await open('order=01234&pose=01010&stages=345012678');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2.2,0,-.5);1");await delay(2500);
-  for(const [under,carried] of [[2,4],[1,0],[3,1],[0,3],[4,2]]){await rec();await delay(400);
-   const dx=under===3?1:0; // Bam's long shape leaves a free column in its box: aim at the one he is lying in
-   await ev(`(()=>{const u=game.cats[${under}].root.position;game.hold(${carried},u.x+${dx}-2.2,u.z+.3);})()`);await delay(700);
-   for(let k=1;k<=10;k++){await ev(`(()=>{const u=game.cats[${under}].root.position;game.carry(u.x+${dx}-2.2+2.2*${k}/10,u.z+.3-.3*${k}/10);})()`);await delay(45);}
-   await delay(2600);await ev('game.drop();1');await delay(2600);await ev('game.solve();1');await delay(900);
-   await save('motion-overlap-'+['salgu','moka','huchu','bam','tori'][under],4,3,1.6);}
- }else if(scene==='rooms'){ // each theme room on its own rug, left alone for a while: the surf, the light on the water, the mobile and the lamp, the train and the balloons
-  for(const [room,st] of [['beach','201345678'],['moon','801234567'],['toyshop','401235678']]){await open('order=01234&stages='+st);await delay(1500);await rec();await delay(9000);await save('room-'+room+'-motion',6,4,2.4);}
- }else if(scene==='idle'){ // nobody touches anything: breathing, blinking, yawns, tails, Zz, dust in the light
-  await open('order=40312&pose=10010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2,0,-.2);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
-  for(let k=0;k<=40;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}
-  await save('motion-idle',6,4,1.3);
- }else if(scene==='home'){ // turned in the air and let go off the rug: it goes home turned, its blanket follows the shape, and it is picked up again that way
-  await open('order=01234&pose=01010&stages=345012678');await delay(1500);await rec();await delay(500);
-  for(const [i,turns,tag] of [[3,1,'bam'],[0,2,'salgu']]){const a=await at(i),mid=await cell(2.5,1.5);await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await delay(300);await glide(a,mid,20);await delay(400);
-   for(let k=0;k<turns;k++){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'r',code:'KeyR'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'r',code:'KeyR'});await delay(500);}
-   await glide(mid,[a[0],a[1]+30],20);await delay(200);await mouse('mouseReleased',a[0],a[1]+30);await delay(1600);await shot(`home-${tag}-turned.png`);
-   const b=await at(i);await mouse('mouseMoved',...b);await mouse('mousePressed',...b);await glide(b,[b[0]+10,b[1]-50],10);await delay(1100);await mouse('mouseReleased',b[0]+10,b[1]-50);await delay(1400);}
-  await save('return-turned',6,4,2);
- }else if(scene==='carry'){ // 살구's yarn and 밤's book: lifted, carried over the rug, turned, let go off the rug, flown home, picked up again
-  await open('order=01234&pose=01010&stages=345012678');await ev("game.put(0,4,0,0);game.put(3,0,0,1);document.querySelector('#celebration').hidden=true;game.zoom(1.35,0,.3);1");await delay(1800);
-  for(const [i,tag] of [[0,'salgu'],[3,'bam']]){await rec();await delay(400);const a=await at(i),p=[a[0]+(i?140:-160),a[1]+90];
-   await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await delay(300);await glide(a,[a[0],a[1]-40],6);await delay(700);await glide([a[0],a[1]-40],p,22);await delay(300);
-   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'r',code:'KeyR'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'r',code:'KeyR'});await delay(900);await shot(`carry-${tag}-held.png`);
-   const off=i?[60,p[1]]:[1220,p[1]];await glide(p,off,22);await mouse('mouseReleased',...off);await delay(1500);
-   const b=await at(i);await mouse('mouseMoved',...b);await mouse('mousePressed',...b);await glide(b,[b[0],b[1]-50],10);await delay(1000);await mouse('mouseReleased',b[0],b[1]-50);await delay(1300);
-   await save('carry-'+tag,6,4,2.4);}
- }else{ // phone (portrait) and tablet (landscape): the layout, then a real touch drag with a second-finger turn
-  await open('order=12340&pose=10100&quality=2');await delay(1800);await shot(scene+'-01-start.png');
-  const a=await at(2);await touch('touchStart',[a]);await delay(500);for(let k=1;k<=10;k++){await touch('touchMove',[[a[0]+k*6,a[1]-k*7]]);await delay(40);}
-  const m=[a[0]+60,a[1]-70];await touch('touchStart',[m,[m[0]+90,m[1]+60]]);await delay(80);await touch('touchMove',[m]);await delay(700);await shot(scene+'-02-held-turned.png');
-  await touch('touchEnd',[]);await delay(600);await ev("game.solve();document.querySelector('#celebration').hidden=true;1");await delay(2500);await shot(scene+'-03-solved.png');}
- console.log(JSON.stringify({scene,errors:errors.slice(0,6)}));await send('Browser.close');})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});
+   await key('Escape','Escape');await mouse('mouseReleased',...b);await delay(1500);await save(tag(nm),6,4,3.6);}
+ }else if(scene==='overlap'){ // the rug filled; then each cat in turn is lowered onto its neighbour and dropped on it
+  await open('stage='+arg);await ev("game.solve();game.zoom(1.5,0,0);1");await delay(2500);const n=await ev('game.cats.length');
+  for(let i=0;i<n;i++){const u=(i+1)%n,nm=await ev(`game.cats[${u}].piece.id`);await rec();await delay(400);
+   const p=await ev(`(()=>{const u=game.cats[${u}],c=game.cats[${i}];return[u.root.position.x,u.root.position.z,c.root.position.x,c.root.position.z]})()`);
+   await ev(`game.hold(${i},${p[2]},${p[3]});1`);await delay(600);for(let k=1;k<=12;k++){await ev(`game.carry(${p[2]}+(${p[0]}-${p[2]})*${k}/12,${p[3]}+(${p[1]}-${p[3]})*${k}/12);1`);await delay(45);}
+   await delay(2600);await ev('game.drop();1');await delay(2600);await ev('game.solve();1');await delay(900);await save(tag(nm),4,3,1.6);}
+ }else if(scene==='idle'){ // nobody touches anything: breathing, blinking, yawns, tails, Zz
+  await open('stage='+arg);await ev("game.solve();game.zoom(1.5,0,0);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
+  for(let k=0;k<=34;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}
+  await save(tag('s'+arg),6,4,1.3);
+ }else{ // twelve: outside the game (scripts/catview.html) — all twelve napping, each flipped onto its mirrored shape and back, all lifted, all set down
+  await send('Page.navigate',{url:base+'/scripts/catview.html?cols=6'});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}await delay(1500);await rec();await delay(2500);
+  for(let i=0;i<12;i++){await ev(`view.mirror(${i},true);1`);await delay(260);}await delay(1500);for(let i=0;i<12;i++){await ev(`view.mirror(${i},false);1`);await delay(260);}await delay(1200);
+  for(let i=0;i<12;i++){await ev(`view.hold(${i});1`);await delay(160);}await delay(2200);for(let i=0;i<12;i++){await ev(`view.mirror(${i},true);1`);await delay(160);}await delay(1800);
+  for(let i=0;i<12;i++){await ev(`view.drop(${i});1`);await delay(160);}await delay(2500);await save('cats12-twelve',6,5,2);}
+ console.log(JSON.stringify({scene,arg,errors:errors.slice(0,6)}));await send('Browser.close');})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});

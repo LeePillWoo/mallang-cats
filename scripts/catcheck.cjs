@@ -1,0 +1,33 @@
+// The twelve cats checked one by one outside the game (scripts/catview.html), as drawn and on the mirrored shape, lying and in the hand:
+// no broken vertices, nothing through the floor, the spine over its own cells, the head on the shoulders, the body mostly inside its cells,
+// the mirrored pose a true mirror image, flipping there and back the same pose again, and everybody breathing.
+//   node scripts/catcheck.cjs [baseUrl]      (start the server first: PORT=8793 node serve.cjs)
+const {spawn}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
+const [base='http://127.0.0.1:8793']=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
+const proc=spawn(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--remote-debugging-port=9253','--user-data-dir='+fs.mkdtempSync(path.join(os.tmpdir(),'mallang-check-')),'--window-size=1600,1200','about:blank'],{windowsHide:true,stdio:'ignore'});
+let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('http://127.0.0.1:9253/json')).json();break;}catch{await delay(100);}}
+ ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let seq=0;const pending=new Map(),errors=[];
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type))errors.push(m.params.args.map(a=>a.value||a.description).join(' '));};
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||'eval failed');return r.result.value;};
+ await send('Page.enable');await send('Runtime.enable');await send('Page.navigate',{url:base+'/scripts/catview.html?mir=1&cols=6'});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}assert(await ev('view.ready'),'viewer ready');
+ // one row per cat: [name, broken vertices, lowest point above the floor, how far the spine strays off its cells, neck length in heads, share of the body outside its cells, share of its cells covered]
+ const ROWS=`view.cats.map((c,i)=>{const d=(x,z)=>Math.min(...c.cells.map(([a,b])=>Math.hypot(Math.max(a-x,0,x-a-1),Math.max(b-z,0,z-b-1))));let bad=0,low=9;
+  for(const m of [...c.skins,c.tail]){const a=m.mesh.geometry.attributes.position.array;for(let k=0;k<a.length;k++){if(!isFinite(a[k]))bad++;else if(k%3===1&&a[k]<low)low=a[k];}}const f=view.fit(i);
+  return{n:c.name,bad,low:low-c.fl,off:Math.max(...Array.from(c.px,(x,k)=>d(x,c.pz[k]))),neck:Math.hypot(c.A[10]-c.px[0],c.A[11]-c.pz[0])/c.HS,out:f.out,cover:f.cover,sx:Array.from(c.S.slice(0,10)),W:c.W,parts:c.head.children.length}})`;
+ await delay(2500);const lying=await ev(ROWS);assert.equal(lying.length,24,'twelve cats, each as drawn and mirrored');
+ for(const r of lying){assert.equal(r.bad,0,r.n+': no broken vertices');assert(r.low>=0&&r.low<.06,r.n+' lies on the floor, not through it: '+r.low);assert(r.off<.02,r.n+': the spine stays over its own cells: '+r.off);
+  assert(r.neck<.61,r.n+': the head is on the shoulders: '+r.neck);assert(r.out<.17,r.n+': the body is inside its cells: '+r.out);assert(r.cover>.45,r.n+' covers its cells: '+r.cover);}
+ // mirrored = the same pose with every x the other way round
+ for(let i=0;i<24;i+=2){const a=lying[i],b=lying[i+1];for(let k=0;k<10;k++){const want=k%2?a.sx[k]:a.W-a.sx[k];assert(Math.abs(b.sx[k]-want)<.02,b.n+': a mirror image of '+a.n+' ('+k+': '+b.sx[k]+' vs '+want+')');}assert.equal(a.parts,b.parts,a.n+': the same cat');}
+ // flipped there and back, a cat lies exactly as before; flipped in the hand it stays in the hand and keeps its shape
+ assert(await ev(`view.cats.every((c,i)=>{if(i%2)return true;const was=Array.from(c.lie);view.mirror(i,true);view.mirror(i,false);return was.every((v,k)=>v===c.lie[k])&&!c.mir})`),'flipping twice gives the same pose back');
+ const look=()=>ev('view.cats.map(c=>Array.from(c.skins[0].mesh.geometry.attributes.position.array.slice(0,1500)))'),a0=await look(),later=[];for(let k=0;k<3;k++){await delay(700);later.push(await look());} // three later looks, so a breath caught at its turning point still counts
+ a0.forEach((s,i)=>assert(later.some(l=>s.some((v,k)=>Math.abs(v-l[i][k])>.0005)),lying[i].n+' breathes while idle'));
+ await ev('view.cats.forEach((c,i)=>view.hold(i));1');await delay(2500);await ev('view.cats.forEach((c,i)=>{if(i<12)view.mirror(i,!c.mir)});1');await delay(2500);const held=await ev(ROWS);
+ for(const r of held){assert.equal(r.bad,0,r.n+' held: no broken vertices');assert(r.off<.25&&r.neck<.61,r.n+' held: keeps the shape of its cells, head on: '+JSON.stringify([r.off,r.neck]));}
+ assert(await ev('view.cats.every(c=>c.held)'),'flipped in the hand, still in the hand');
+ await ev('view.cats.forEach((c,i)=>view.drop(i));1');await delay(2500);for(const r of await ev(ROWS)){assert.equal(r.bad,0,r.n+' set down: no broken vertices');assert(r.low>=0&&r.low<.06&&r.off<.05,r.n+' set down: lies on its cells again');}
+ assert.deepEqual(errors,[],'no page errors');
+ console.log(JSON.stringify({cats:24,worstOut:lying.reduce((a,r)=>r.out>a[1]?[r.n,r.out]:a,['',0]),leastCover:lying.reduce((a,r)=>r.cover<a[1]?[r.n,r.cover]:a,['',1]),ok:true}));await send('Browser.close');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});
