@@ -56,6 +56,12 @@ let ws;
   await ev('game.put(0,2,0,1)');await delay(700);const f=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[f.x,f.y]]);for(let k=1;k<=10;k++){await touch('touchMove',[[f.x+(30-f.x)*k/10,f.y]]);await delay(30);}await touch('touchEnd',[]);
   assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly'),'by finger too');await delay(900);assert(await ev(home(1)),'home, still turned a quarter');
   {const q=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[q.x,q.y]]);await touch('touchMove',[[q.x+20,q.y+20]]);await delay(150);assert(await ev('game.drag?.c===game.cats[0]&&game.cats[0].turns===1'),'picked up again, it is still turned');await touch('touchEnd',[]);await delay(900);}await send('Emulation.setTouchEmulationEnabled',{enabled:false});}
+ // Two cats let go off the rug one right after the other, the second turned: the blankets are laid again for its new shape, and the first,
+ // still in the air, lands on its new place too. Every waiting cat ends up on its own blanket, and no two blankets overlap.
+ {await ev('document.querySelector("#reset").click()');await delay(700);await ev('game.hold(1,game.origin.x-6,game.origin.z);game.drop();game.hold(3,game.origin.x-6,game.origin.z+3);game.turn();game.drop()');await delay(1000);
+  const r=await ev(`(()=>{const box=q=>{const t=game.slot(q.k),cs=q.cells;return[t[0],t[1],t[0]+Math.max(...cs.map(v=>v[0]))+1,t[1]+Math.max(...cs.map(v=>v[1]))+1]},w=game.cats.filter(c=>!c.placed);
+   return{home:w.every(c=>!c.fly&&Math.hypot(c.root.position.x-game.slot(c.k)[0],c.root.position.z-game.slot(c.k)[1])<1e-6),turned:game.cats[3].turns===1,apart:w.every(a=>w.every(b=>{if(a===b)return true;const p=box(a),q=box(b);return p[0]>=q[2]||p[2]<=q[0]||p[1]>=q[3]||p[3]<=q[1]}))}})()`);
+  assert(r.home&&r.turned&&r.apart,'one after the other, both home, the turned one turned, no blankets overlapping: '+JSON.stringify(r));}
  await ev('document.querySelector("#reset").click()');
  assert(await ev('audioStarts>0'),'sound');assert(await ev('voices>0'),'the cats speak in their recorded voices');const before=await ev('audioStarts');await ev('document.querySelector("#sound").click()');await ev('game.select(game.cats[0]);game.turn()');assert.equal(await ev('audioStarts'),before,'mute');await ev('document.querySelector("#sound").click();document.querySelector("#reset").click()');
  // Keyboard only: a spot half off the rug is rejected, and the cat goes back where it came from.

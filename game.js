@@ -57,7 +57,7 @@ function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=ho
 function home(c){const s=slots[c.k];c.turns=c.homeTurns;c.cells=turned(c.shape,c.turns);orient(c);c.root.position.set(s[0],support(c),s[1]);}
 // Back to its blanket keeping the way it is turned now. If that changes the shape it waits in, the blankets are laid again
 // and the other waiting cats hop over to their new places instead of jumping there.
-function goHome(c,h){c.homeTurns=c.turns;const move=cats.filter(o=>o===c||!o.placed&&drag?.c!==o&&!o.fly);move.forEach(o=>o.fly=true);resize(); // marked flying so resize() leaves them where they are
+function goHome(c,h){c.homeTurns=c.turns;const move=cats.filter(o=>o===c||!o.placed&&drag?.c!==o);move.forEach(o=>o.fly=true);resize(); // marked flying so resize() leaves them where they are (one already on its way home is sent on to its new place)
  move.forEach(o=>{const s=slots[o.k],to=new T.Vector3(s[0],SURFACE.floor,s[1]);if(o===c||o.root.position.distanceTo(to)>.01)fly(o,to,o===c?h:.4,o!==c);else o.fly=null;});}
 function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!cats.some(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>o.gx+u===x+a&&o.gz+v===y+b)));}
 function clearGroup(g){while(g.children.length){const m=g.children.pop();m.traverse(o=>{if(o.isMesh){if(o.geometry!==PUFF&&o.geometry!==RUG)o.geometry.dispose();o.material.dispose();}});m.parent=null;}}
