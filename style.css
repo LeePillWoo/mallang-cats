@@ -28,7 +28,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .sheet{padding:clamp(14px,3vmin,26px)}.sheet>header{flex-wrap:nowrap}.sheet h1{margin:0;font-size:clamp(18px,3.2vmin,24px)}.lead{margin:6px 0 14px;font-size:13px;color:#7d715f}
 #stage-list section{margin-top:14px}#stage-list h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;letter-spacing:2px}
 #stage-list h2::before{content:'';width:10px;height:10px;border-radius:50%;background:#b9c796}#stage-list [data-tier="1"] h2::before{background:#e9bf5c}#stage-list [data-tier="2"] h2::before{background:#e79a86}
-#stages-done{margin-left:8px;font-size:13px;font-weight:700;letter-spacing:1px;color:#75937a}
+#stages{scroll-padding-top:190px}#stages-done{margin-left:8px;font-size:13px;font-weight:700;letter-spacing:1px;color:#75937a}
 /* each room has its colour: on the chips that pick a room and along the top of its rugs */
 [data-room=sunny]{--room:#efc15e}[data-room=beach]{--room:#7fcbb3}[data-room=moon]{--room:#a596d8}[data-room=toyshop]{--room:#e79a86}[data-room=all]{--room:#b9c796}
 #room-filter{display:flex;gap:6px;flex-wrap:wrap}#room-filter button{min-height:36px;padding:4px 12px;font-size:13px}#room-filter button::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--room);margin-right:6px}
@@ -41,7 +41,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .stage .no{font-size:11px;letter-spacing:2px;color:#a09a84}.stage strong{font-size:13px;line-height:1.2}.stage .cats{display:flex;gap:3px}.stage .cats i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px #0002}
 .stage .done{position:absolute;top:4px;right:4px;transform:rotate(-10deg);border:2px solid #c9715f;border-radius:10px;padding:0 5px;font-size:10px;font-weight:800;color:#c9715f;background:#fff9e9}
 /* phones held upright: three tiles a row, a little smaller */
-@media(max-width:520px){#stage-list ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stage{padding:8px 3px 6px}.stage .mini{height:34px;padding:2px}.stage strong{font-size:12px}.stage .done{top:2px;right:2px}#room-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#room-filter button{flex:none;padding:3px 9px;font-size:12px}.sheet .lead{display:none}.sheet h1{font-size:18px}.tools button{padding:6px 11px}}
+@media(max-width:520px){#stage-list ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stage{padding:8px 3px 6px}.stage .mini{height:34px;padding:2px}.stage strong{font-size:12px}.stage .done{top:2px;right:2px}#room-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#room-filter button{flex:none;padding:3px 9px;font-size:12px}.sheet .lead{display:none}#stages{scroll-padding-top:120px}.sheet h1{font-size:18px}.tools button{padding:6px 11px}}
 /* phones held upright: title and tools on one line, the chapter under them; the cats in one row that scrolls sideways, so the room keeps its height */
 @media(max-width:520px){header .chapter{order:3;width:100%;justify-content:center}#cat-buttons{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding:2px}#cat-buttons button{flex:none}footer>div:last-child{width:100%}footer>div:last-child button{flex:1}}
 /* while a cat is held the turn and flip buttons light up: tap one, or tap (turn) or slide (flip) anywhere with another finger */

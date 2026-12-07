@@ -31,8 +31,8 @@ const TWELVE=typeof Cats.mirror==='function';
 function makeBody(p){const g=models[p.cat];if(!g)return Cushion.makeCushion(p);const scene=g.scene.clone(true);
  const c=TWELVE?Cats.makeCat({scene},p.cat,false):Cats.makeCat({scene},p.cat,p.cat,false,false);c.selfMirror=TWELVE;return c;}
 // Flipped, a cat lies on its cells mirrored left to right (x -> W-1-x). cats.js mirrors the twelve-cat pose itself; anything else is mirrored with
-// scale.x = -1 and shifted back over its cells by ox (orient() turns that shift with the body).
-function setMirror(c,on){c.m=on?1:0;if(c.selfMirror)Cats.mirror(c,!!on);else{c.model.scale.x=on?-1:1;c.ox=on?size(c.base)[0]:0;}}
+// scale.x = -1 and shifted back over its cells by shiftX (orient() turns that shift with the body).
+function setMirror(c,on){c.m=on?1:0;if(c.selfMirror)Cats.mirror(c,!!on);else{c.model.scale.x=on?-1:1;c.shiftX=on?size(c.base)[0]:0;}}
 const key=(x,y)=>`${x},${y}`,ga=n=>n+((n.charCodeAt(n.length-1)-0xAC00)%28?'이':'가'); // 밤이 / 살구가
 const size=cs=>[Math.max(...cs.map(v=>v[0]))+1,Math.max(...cs.map(v=>v[1]))+1];
 // Each blanket is a square its cat fits on whichever way it is turned or flipped, laid once per rug: a cat sent home turned some other way
@@ -79,7 +79,7 @@ function clearGroup(g){while(g.children.length){const m=g.children.pop();m.trave
 function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{if(o.isMesh&&!c.cushion)o.geometry.dispose();if(o.material)o.material.dispose();});c.ftex?.dispose();c.emote?.material.map.dispose();}
  cats=[];const list=$('#cat-buttons');list.replaceChildren();
  levels[level].pieces.forEach((id,k)=>{const p=pieceById[id],c=makeBody(p);
-  Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,ox:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
+  Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,shiftX:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
   const b=document.createElement('button');b.textContent=p.name;b.style.setProperty('--cat',p.color);b.onclick=()=>select(c);list.append(b);});}
 // A gap with rug cells on all four sides is a spot already taken (a cushion, a cup); a gap open to the edge is simply outside the rug.
 const holesOf=l=>l.map.flatMap((row,z)=>[...row].flatMap((ch,x)=>{const col=l.map.map(r=>r[x]);return ch!=='#'&&row.slice(0,x).includes('#')&&row.slice(x+1).includes('#')&&col.slice(0,z).includes('#')&&col.slice(z+1).includes('#')?[[x,z]]:[];}));
@@ -102,7 +102,7 @@ function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#cel
 // smooth: the cells (and so the outline) turn at once, the body follows in a fifth of a second, swinging round the middle of its cells.
 // The cells it lies on in its own frame are its piece's, mirrored when flipped; pose() puts that frame at P turned by a (plus the mirror shift).
 const spin=(a,[x,z])=>[x*Math.cos(a)-z*Math.sin(a),x*Math.sin(a)+z*Math.cos(a)],own=c=>c.m?mirror(c.base):c.base;
-function pose(c,a,x,z){const r=spin(a,[c.ox,0]);c.P=[x,z];c.model.rotation.y=-a;c.model.position.set(x+r[0],0,z+r[1]);}
+function pose(c,a,x,z){const r=spin(a,[c.shiftX,0]);c.P=[x,z];c.model.rotation.y=-a;c.model.position.set(x+r[0],0,z+r[1]);}
 function orient(c,smooth){const a=c.turns*Math.PI/2,L=own(c),pts=L.map(([x,z])=>spin(a,[x+.5,z+.5])),to=[Math.round(.5-Math.min(...pts.map(v=>v[0]))),Math.round(.5-Math.min(...pts.map(v=>v[1])))];
  if(!smooth){c.turning=null;c.ang=c.aim=a;pose(c,a,to[0],to[1]);return;}
  const mid=L.reduce((s,[x,z])=>[s[0]+(x+.5)/L.length,s[1]+(z+.5)/L.length],[0,0]),at=(p,b)=>{const r=spin(b,mid);return[p[0]+r[0],p[1]+r[1]];};
@@ -151,8 +151,8 @@ function pointer(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-
 // touchstart is cancelled so the browser makes no pinch and no click out of it either (and the buttons ignore the click that follows).
 let tapTurn=-1e9,second=null;
 window.addEventListener('pointerdown',e=>{if(!drag||e.pointerId===pid)return;e.preventDefault();e.stopPropagation();if(!drag.moved)raise();second={id:e.pointerId,x:e.clientX,y:e.clientY,done:false,flip:!!e.target.closest?.('#flip')};tapTurn=performance.now();},true);
-window.addEventListener('pointermove',e=>{if(drag&&e.pointerId===pid&&e.button===2){flip();return;} // a mouse: the right button pressed while the left one carries
- if(!second||e.pointerId!==second.id)return;e.stopPropagation();const dx=e.clientX-second.x,dy=e.clientY-second.y;if(!second.done&&Math.hypot(dx,dy)>28){second.done=true;if(drag)flip(Math.abs(dy)>Math.abs(dx));}},true);
+window.addEventListener('mousedown',e=>{if(drag&&e.button===2)flip();}); // a mouse: the right button pressed while the left one carries
+window.addEventListener('pointermove',e=>{if(!second||e.pointerId!==second.id)return;e.stopPropagation();const dx=e.clientX-second.x,dy=e.clientY-second.y;if(!second.done&&Math.hypot(dx,dy)>28){second.done=true;if(drag)flip(Math.abs(dy)>Math.abs(dx));}},true);
 const lift2=e=>{if(!second||e.pointerId!==second.id)return;e.stopPropagation();if(!second.done&&drag&&e.type==='pointerup')second.flip?flip():turn();second=null;tapTurn=performance.now();};
 window.addEventListener('pointerup',lift2,true);window.addEventListener('pointercancel',lift2,true);
 document.addEventListener('touchstart',e=>{if(drag&&e.touches.length>1)e.preventDefault();},{passive:false});
@@ -221,6 +221,6 @@ init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. 
 // targets(): how each cat lies in one way of filling the rug — {cells, m: flipped, k: quarter turns} (the same solver as scripts/check-levels.mjs).
 const targets=()=>{const sol=solveRug(levels[level],1).first;return cats.map(c=>sol.find(p=>p.piece===c.piece.id));};
 window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0,m=0){const c=cats[i];c.turns=turns;setMirror(c,m);c.cells=lay(c.base,m,turns);orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);land(c);update();},
- solve(){targets().forEach((t,i)=>this.put(i,Math.min(...t.cells.map(v=>v[0])),Math.min(...t.cells.map(v=>v[1])),t.k,t.m));},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get stage(){return stage},get run(){return run},get total(){return allowed.size},get portrait(){return portrait},get quality(){return quality},get room(){return room.theme.name},get calls(){return renderer.info.render.calls},get bounds(){return bounds},targets,load,select,turn,flip,fits,get cleared(){return [...cleared]},rugKey,slot:k=>slots[k],blanket:c=>{const s=slots[c.k],m=homeSize(c)[0];return[s[0],s[1],s[0]+m,s[1]+m];},openStages,
+ solve(){targets().forEach((t,i)=>this.put(i,Math.min(...t.cells.map(v=>v[0])),Math.min(...t.cells.map(v=>v[1])),t.k,t.m));},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get stage(){return stage},get run(){return run},get total(){return allowed.size},get portrait(){return portrait},get quality(){return quality},get models(){return Object.keys(models).map(Number)},get room(){return room.theme.name},get calls(){return renderer.info.render.calls},get bounds(){return bounds},targets,load,select,turn,flip,fits,get cleared(){return [...cleared]},rugKey,slot:k=>slots[k],blanket:c=>{const s=slots[c.k],m=homeSize(c)[0];return[s[0],s[1],s[0]+m,s[1]+m];},openStages,
  project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
  world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};
