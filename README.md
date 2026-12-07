@@ -13,6 +13,7 @@ Three.js 0.170.0과 GLTFLoader를 `vendor/`에 고정해 두어 실행 중 외�
 
 | | |
 |---|---|
+| 고양이 12마리(6종 × 두 버전), 마리마다 자기 조각 모양 | ![12마리](screenshots/cats12/heads-roster.png) |
 | 우봉고 규칙 25판, 판마다 풀이 하나(색 = 고양이, ↔ = 뒤집음) | ![25판](screenshots/ubongo/levels-25.png) |
 | 목차: 가로 화면 / 휴대폰 세로 | ![목차](screenshots/ubongo/stage-list-desktop.png) ![목차 휴대폰](screenshots/ubongo/stage-list-phone.png) |
 | 살구 털실 전(위) ↔ 후(아래) | ![털실](screenshots/yarn-before-after.png) |
