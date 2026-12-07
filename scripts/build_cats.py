@@ -575,7 +575,7 @@ CATS.update(
         nose=dict(v=-.24, w=.044, col='#F08CA0'), ears=ears('salgu', back='#8E4E9C', inner='#F4A0AC', tuft='#C98AD6')),
     rosie=var('moka', id=8, shade=(.88, .68, .72), fur='#EE98AA', paw='#FBEAD2', whisk='#C46A80', tail_r=.11, tail_col=tip_tail('#EE98AA', '#C4506E', .45), mouth=-.17, girth=(1.04, 1.1),
         nose=dict(v=-.02, w=.036, col='#F08A96'), ears=ears('moka', back='#EE98AA', tipc='#C4506E', inner='#F7A0A0', tuft='#FBD0D0', h=.24, w=.20)),
-    gyeoja=var('bam', id=9, shade=(.86, .68, .50), fur='#EDB840', paw='#FFF8EA', whisk='#8A5A2A', tail_r=.19, tail=dict(plume=.4), tail_col=tip_tail('#EDB840', '#FFF8EA', .78), mouth=-.33, girth=(1., 1.),
+    gyeoja=var('bam', id=9, shade=(.86, .68, .50), fur='#EDB840', paw='#FFF8EA', whisk='#8A5A2A', tail_r=.22, tail=dict(plume=.7), tail_col=tip_tail('#EDB840', '#FFF8EA', .72), mouth=-.33, girth=(1., 1.),
         nose=dict(v=-.15, w=.044, col='#F08C8C'), ears=ears('bam', back='#EDB840', tipc='#B87A1E', inner='#F4A4A0', tuft='#FFE9B0')),
     dari=var('tori', id=10, shade=(.72, .72, .90), fur='#3F5FC4', paw='#E9F0FC', whisk='#DCE8FB', tail_r=.27, tail=dict(plume=.7), tail_col=band_tail('#3F5FC4', '#2C2F80'), mouth=-.47, girth=(.97, .95),
         nose=dict(v=-.31, w=.030, col='#F08CA0'),

@@ -79,16 +79,16 @@ def build_leg(sp, hind):
 
 
 def build_tail(sp):
-    """A tube the game sweeps along the tail's curve. A plume is thick from the root, widest a third of the way along and drawn out to a point,
-    flatter than it is wide, with fur locks standing off both edges and leaning toward the tip."""
-    plume = sp.get('tail', {}).get('plume', 0); NL = 9; K, M = (NL * 8 + 1, 14) if plume else (20, 10)
+    """A tube the game sweeps along the tail's curve. A plume is one big soft shape: thick from the root, widest a fifth of the way along, drawn out
+    smoothly to a point and flatter than it is wide. Only near the tip do a few locks of fur stand off its edge, leaning toward the tip."""
+    plume = sp.get('tail', {}).get('plume', 0); K, M = (73, 14) if plume else (20, 10)
     T, PH = np.meshgrid(np.linspace(0, 1, K), np.linspace(0, 2 * np.pi, M, endpoint=False), indexing='ij'); t, ph = T.ravel(), PH.ravel()
     if plume:
-        r = sp['tail_r'] * (.72 + .28 * sm(0, .2, t)) * np.clip(1 - t ** 1.25, 0, 1) ** .8
-        k = t * NL + .5 * (np.cos(ph) < 0); x = k % 1                                   # each lock swells round and ends in a point leaning toward the tip; the two edges are out of step, no two locks the same size
-        amp = (.6 + .6 * np.random.default_rng(sp['id']).random(NL + 2))[k.astype(int)]
-        lock = np.where(x < .8, np.sin(np.pi / 2 * x / .8) ** 1.3, ((1 - x) / .2) ** .7) * amp * np.abs(np.cos(ph)) ** 1.5 * sm(0, .06, t) * sm(1., .92, t)
-        r = np.maximum(r + plume * .13 * lock * (.35 + .65 * r / sp['tail_r']), .012); c, s_ = np.cos(ph), np.sin(ph) * .72; r = r * np.hypot(c, s_); ph = np.arctan2(s_, c)
+        r = sp['tail_r'] * (.72 + .28 * sm(0, .2, t)) * np.clip(1 - t ** 2.1, 0, 1) ** .72
+        lock = 0
+        for t0, side, amp in ((.56, 1, .8), (.70, -1, 1.), (.83, 1, .9)):          # three locks, on alternate edges: each swells slowly and ends in a point
+            x = (t - t0 + .13) / .16; lock = lock + np.where(x < .8, sm(0, .8, x), np.clip((1 - x) / .2, 0, 1)) * (x > 0) * (x < 1) * amp * (np.cos(ph) * side > 0) * np.abs(np.cos(ph)) ** 1.5
+        r = np.maximum(r + plume * .26 * sp['tail_r'] * lock, .012); c, s_ = np.cos(ph), np.sin(ph) * .72; r = r * np.hypot(c, s_); ph = np.arctan2(s_, c)
     else:
         r = sp['tail_r'] * (1 - .3 * t) * np.sqrt(np.clip(1 - sm(.85, 1., t) ** 2, .03, 1))
     Pm = np.stack([t, ph, r], -1); n = len(Pm)
