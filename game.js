@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {cats as roster,shapes,levels,TIERS,rotate,cellsOf,solve as solveRug} from './puzzle.js';
-import {sound,toggleSound} from './sound.js';
+import {cats as roster,shapes,levels,TIERS,ROOMS,rotate,cellsOf,solve as solveRug} from './puzzle.js';
+import {sound,toggleSound,setRoom} from './sound.js';
 import {shared,SUN,mesh} from './look.js';
 import {makeCat,tick,lift,land,press,unpress,hover,shove,say} from './cats.js';
-import {buildRoom,puffGeo,nook,rugGeo} from './room.js';
+import {buildRoom,puffGeo,rugGeo,rugTex} from './room.js';
 
 const SURFACE={floor:-.05,board:.1225};
 const support=c=>c.placed?SURFACE.board:SURFACE.floor;
@@ -13,7 +13,7 @@ const phone=matchMedia('(pointer:coarse)').matches;
 const scene=new T.Scene();scene.background=new T.Color('#e0b06a');
 const renderer=new T.WebGLRenderer({canvas,antialias:!phone,preserveDrawingBuffer:true,powerPreference:'high-performance'});
 // Quality steps: start by device class, then step down once if the first seconds run slow (?quality=0..2 pins it).
-const pinned=new URLSearchParams(location.search).get('quality');let quality=pinned?+pinned:phone?1:2;const applyQuality=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][quality]));sun.shadow.mapSize.setScalar([1024,1024,2048][quality]);sun.shadow.map?.dispose();sun.shadow.map=null;room.dust.visible=quality>0;resize();};
+const pinned=new URLSearchParams(location.search).get('quality');let quality=pinned?+pinned:phone?1:2;const applyQuality=()=>{renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.5,2][quality]));sun.shadow.mapSize.setScalar([1024,1024,2048][quality]);sun.shadow.map?.dispose();sun.shadow.map=null;room.setQuality(quality);resize();};
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;
 const camera=new T.OrthographicCamera(-9,9,5,-5,.1,100);
 const sun=new T.DirectionalLight('#fff',1);sun.position.copy(SUN).multiplyScalar(22);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=5;scene.add(sun);
@@ -54,13 +54,13 @@ function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;cons
  room.place({x0:cx-span,x1:cx+span,z0:cz-span/aspect+.4,z1:cz+span/aspect+.6});
  if(ready&&plan()!==old){layMats();cats.forEach(c=>{if(c.fly?.home)c.fly.to.copy(homeAt(c));else if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
 // a little blanket on the floor for each waiting cat, so nobody naps on bare boards
-function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:['#f1c6b4','#cfe0c2','#dccff0','#f3dc9c','#c2dcea'][c.k%5]},false);
+function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:room.theme.mats[c.k%5]},false);
   m.scale.set(w/2+.16,.03,h/2+.16);m.position.set(s[0]+w/2,-.065,s[1]+h/2);m.rotation.y=[.06,-.05,.04,-.07,.05][c.k%5];mats.add(m);});}
 function home(c){c.turns=c.homeTurns;c.cells=turned(c.shape,c.turns);orient(c);c.root.position.copy(homeAt(c));}
 // Back to its own blanket, turned the way it is now. The blankets and the waiting line stay as they are.
 function goHome(c,h){c.homeTurns=c.turns;fly(c,homeAt(c),h);c.fly.home=true;}
 function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!cats.some(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>o.gx+u===x+a&&o.gz+v===y+b)));}
-function clearGroup(g){while(g.children.length){const m=g.children.pop();m.traverse(o=>{if(o.isMesh){if(o.geometry!==PUFF&&o.geometry!==RUG)o.geometry.dispose();o.material.dispose();}});m.parent=null;}}
+function clearGroup(g){while(g.children.length){const m=g.children.pop();m.traverse(o=>{if(o.isMesh){if(o.geometry!==PUFF&&o.geometry!==RUG)o.geometry.dispose();o.material.uniforms?.map?.value?.dispose();o.material.dispose();}});m.parent=null;}}
 // The cats on this rug: one per piece. A shape that comes twice brings its cat twice, lying the other way it knows.
 function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{if(o.isMesh)o.geometry.dispose();if(o.material)o.material.dispose();});c.ftex.dispose();c.emote.material.map.dispose();}
  cats=[];const again=[0,0,0,0,0],list=$('#cat-buttons');list.replaceChildren();
@@ -71,15 +71,17 @@ function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{i
 const holesOf=l=>l.map.flatMap((row,z)=>[...row].flatMap((ch,x)=>{const col=l.map.map(r=>r[x]);return ch!=='#'&&row.slice(0,x).includes('#')&&row.slice(x+1).includes('#')&&col.slice(0,z).includes('#')&&col.slice(z+1).includes('#')?[[x,z]]:[];}));
 function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#celebration').hidden=true;const l=levels[level];
  $('#level-number').textContent=`${String(n+1).padStart(2,'0')} / ${String(run.length).padStart(2,'0')}`;$('#level-tier').textContent=TIERS[l.tier];$('#level-tier').dataset.tier=l.tier;$('#level-title').textContent=l.name;
+ // the room this rug is laid in (?room=beach shows any rug in any room)
+ const th=room.use(new URLSearchParams(location.search).get('room')||l.room||'sunny');setRoom(th.name);$('#room-label').textContent=th.label;$('#viewport').dataset.room=th.name;$('#viewport').style.background=th.bg;
  clearGroup(board);clearGroup(preview);const W=l.map[0].length,H=l.map.length,at=(x,z)=>l.map[z]?.[x]==='#';origin={x:-W/2,z:-H/2};allowed=new Set(cellsOf(l).map(v=>key(...v)));
  const holes=holesOf(l);
  rug=new Set([...allowed,...holes.map(v=>key(...v))]);
- // the nap rug, cut to the board's shape and fringed down both outer sides, with quilted cream squares to lie on
- const M=.75,cl=[...rug].map(k=>k.split(',').map(Number)),r=mesh(rugGeo(cl,M),{color:'#b9c796'},false);r.position.set(origin.x,0,origin.z);board.add(r);
+ // the nap rug, cut to the board's shape (fringed down both outer sides in the workshop, painted in the other rooms), with soft squares to lie on
+ const M=.75,cl=[...rug].map(k=>k.split(',').map(Number)),R=th.rug,rg=rugGeo(cl,M,.08,R.scallop||0),r=mesh(rg,R.paint?{color:'#ffffff',map:rugTex(rg,cl,R.paint)}:{color:R.color},false);r.position.set(origin.x,0,origin.z);board.add(r);
  const edge=(z,s)=>{let e=null;for(const [a,b] of cl){const dz=Math.max(b-z,0,z-b-1);if(dz>=M)continue;const v=s<0?a-(M**4-dz**4)**.25:a+1+(M**4-dz**4)**.25;if(e===null||(s<0?v<e:v>e))e=v;}return e;}; // where the rug ends, seen from that side
- for(let z=-M+.125;z<H+M;z+=.25)for(const s of [-1,1]){const e=edge(z,s);if(e===null)continue;const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:'#efe6c4'},false);f.position.set(origin.x+e+s*.1,0,origin.z+z);board.add(f);}
- for(const k of allowed){const [x,z]=k.split(',').map(Number),t=mesh(PUFF,{color:(x+z)%2?'#f3e6c6':'#ecdcb6'},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
- holes.forEach(([x,z],i)=>{const n=nook((x*7+z*3+i)%3);n.scale.setScalar(1.25);n.position.set(origin.x+x+.5,SURFACE.board-.03,origin.z+z+.5);board.add(n);});
+ if(R.fringe)for(let z=-M+.125;z<H+M;z+=.25)for(const s of [-1,1]){const e=edge(z,s);if(e===null)continue;const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:R.fringe},false);f.position.set(origin.x+e+s*.1,0,origin.z+z);board.add(f);}
+ for(const k of allowed){const [x,z]=k.split(',').map(Number),t=mesh(PUFF,{color:R.tiles[(x+z)%2]},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
+ holes.forEach(([x,z],i)=>{const n=th.nook((x*7+z*3+i)%3);n.scale.setScalar(1.25);n.position.set(origin.x+x+.5,SURFACE.board-.03,origin.z+z+.5);board.add(n);});
  spawn();layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent='고양이를 꾹 눌러 보세요. 끌어서 포근한 깔개에 눕혀 주세요.';}
 // Turn the body with its cells. A cell is a square, not a point: turned, its corner ends up on the far side of the pivot, so it is the
 // cell centres that are turned and the body is pushed back until the first of them sits at (.5,.5) again — the same thing rotate() does to c.cells.

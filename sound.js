@@ -1,8 +1,8 @@
 // The cats' voices are real recordings (CC0, Freesound: see sounds/CREDITS.md; built by scripts/make-sounds.py), each cat with its own.
 // The room around them (a clock, a far-off bird) and the chime for a finished rug are still synthesised.
 // Nothing loads until the first sound, which is a user gesture: that also starts the room ambience.
-let muted=false,ctx,bus,low;const buf={};
-const FILES=['salgu-meow','salgu-chatter','moka-meow','moka-grumble','huchu-meow','huchu-whine','bam-meow','bam-grumble','tori-meow','tori-trill','trill','yawn','purr','land','bump'];
+let muted=false,ctx,bus,low,room='sunny';const buf={};
+const FILES=['waves','crickets','musicbox','salgu-meow','salgu-chatter','moka-meow','moka-grumble','huchu-meow','huchu-whine','bam-meow','bam-grumble','tori-meow','tori-trill','trill','yawn','purr','land','bump'];
 const NAME=['salgu','moka','huchu','bam','tori'],DISLIKE=['chatter','grumble','whine','grumble','trill'],PICK=[1.12,.84,1.28,.78,1.36]; // pitch of the little "mrrp" on being picked up
 export function toggleSound(){muted=!muted;if(bus)bus.gain.value=muted?0:1;return muted;}
 function tone(f0,f1,dur,vol=.1,type='sine',at=0){const t=ctx.currentTime+at,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
@@ -18,12 +18,17 @@ export const voiceLog=[];let voiceEnd=0,voiceG=null,queued=0;
 function voice(name,vol,rate=1,minor=false){if(!buf[name])return;const now=ctx.currentTime;let at=0;
  if(now<voiceEnd){if(minor||queued>now)return;if(voiceEnd-now<.8)at=voiceEnd-now+.06;else{voiceG.gain.setTargetAtTime(0,now,.04);voiceEnd=now+.15;at=.15;}}
  const v=play(name,vol,rate,at);if(!v)return;voiceG=v.g;queued=at?now+at:0;voiceLog.push([now+at,v.end,name]);if(voiceLog.length>20)voiceLog.shift();voiceEnd=v.end;}
-function ambience(){let k=0; // a clock, a far-off bird now and then, and somebody purring very softly (all silent while muted)
- setInterval(()=>{if(!muted)hush(.03,k++%2?1900:2500,.012,0,6);},1000);
- (function bird(){setTimeout(()=>{if(!muted){const n=2+Math.floor(Math.random()*3),f=2600+Math.random()*1200;for(let i=0;i<n;i++)tone(f,f*1.25,.09,.008,'sine',i*.13);}bird();},5000+Math.random()*9000);})();
+// Each room's own background, very quiet: the workshop's clock and a far-off bird, the beach's waves, crickets and a slower clock at night,
+// the toy shop's music box. Recordings loop (CC0, sounds/CREDITS.md); somebody purrs very softly in every room. All silent while muted.
+let bed=null;const BED={beach:['waves',1.6],moon:['crickets',1.1],toyshop:['musicbox',.9]};
+export function setRoom(name){room=name;if(!ctx)return;if(bed){bed.g.gain.setTargetAtTime(0,ctx.currentTime,.4);bed.s.stop(ctx.currentTime+2);bed=null;}
+ const b=BED[name];if(b){if(!buf[b[0]]){setTimeout(()=>room===name&&!bed&&setRoom(name),500);return;}bed=play(b[0],0,1,0,true,low);bed.g.gain.setTargetAtTime(b[1],ctx.currentTime,.6);}}
+function ambience(){let k=0;
+ setInterval(()=>{if(muted)return;if(room==='sunny')hush(.03,k++%2?1900:2500,.012,0,6);else if(room==='moon'&&k++%2)hush(.03,1500,.008,0,6);},1000);
+ (function bird(){setTimeout(()=>{if(!muted&&room==='sunny'){const n=2+Math.floor(Math.random()*3),f=2600+Math.random()*1200;for(let i=0;i<n;i++)tone(f,f*1.25,.09,.008,'sine',i*.13);}bird();},5000+Math.random()*9000);})();
  (function purr(){if(!play('purr',.5,.92,0,true,low))setTimeout(purr,500);})();}
 export function sound(type,i=0){if(muted)return;if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();bus.connect(ctx.destination);low=ctx.createGain();low.gain.value=.14;low.connect(bus);
-  for(const f of FILES)fetch(`./sounds/${f}.mp3`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(b=>{buf[f]=b;}).catch(()=>{});ambience();}
+  for(const f of FILES)fetch(`./sounds/${f}.mp3`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(b=>{buf[f]=b;}).catch(()=>{});ambience();setRoom(room);}
  ctx.resume();const who=NAME[i];
  if(type==='clear')[523,659,784,1047].forEach((hz,j)=>tone(hz,hz*.995,.6,.045,'triangle',j*.16)); // a soft music-box run
  else if(type==='press')play('land',.22,1.5);                      // a soft squish under the finger

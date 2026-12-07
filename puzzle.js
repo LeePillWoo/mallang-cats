@@ -15,19 +15,21 @@ export const shapes=[
  [[2,0],[2,1],[1,1],[0,1]]
 ];
 export const TIERS=['이지','미듐','하드'];
+// The rooms a rug can be laid in (room.js, rooms.js). A rug names its room with `room`; without one it is in the sunny workshop.
+export const ROOMS={sunny:'햇살 공방',beach:'해변가',moon:'포근한 달빛',toyshop:'장난감 가게'};
 // The rugs. '#' is a cell to nap on, '.' is not (outside the rug, or — when cells surround it — a spot already taken by a cushion or a cup).
 // pieces are shape numbers; a shape listed twice is the same cat twice, lying the other way it knows. Harder means a bigger rug in an odder shape,
 // more pieces, fewer ways to fill it: `node scripts/check-levels.mjs` counts the ways and writes LEVELS.md.
 export const levels=[
  {name:'햇살 한 줌',tier:0,map:['####','####','####'],pieces:[0,1,4]},
  {name:'창가 방석',tier:0,map:['####','####','####','####'],pieces:[0,1,2,3]},
- {name:'오후의 담요',tier:0,map:['#####','#####','#####'],pieces:[0,1,2,4]},
+ {name:'오후의 담요',tier:0,map:['#####','#####','#####'],pieces:[0,1,2,4],room:'beach'},
  {name:'고양이 문',tier:1,map:['######','######','##..##','##..##'],pieces:[0,1,2,3,4]},
- {name:'나비 리본',tier:1,map:['##..##','######','######','##..##'],pieces:[0,1,2,3,4]},
+ {name:'나비 리본',tier:1,map:['##..##','######','######','##..##'],pieces:[0,1,2,3,4],room:'toyshop'},
  {name:'도넛 방석',tier:1,map:['#####','#####','##.##','#####','#####'],pieces:[0,1,2,2,3,3]},
  {name:'고양이 얼굴',tier:2,map:['##..##','##..##','######','##.###','######','.####.'],pieces:[0,1,1,2,3,3,4]},
  {name:'버섯 쿠션',tier:2,map:['.######.','########','###.####','..####..','..####..'],pieces:[0,0,1,1,2,3,3]},
- {name:'웃는 달님',tier:2,map:['#######','#.###.#','#######','###.###','#######'],pieces:[0,1,1,2,2,3,3,4]}
+ {name:'웃는 달님',tier:2,map:['#######','#.###.#','#######','###.###','#######'],pieces:[0,1,1,2,2,3,3,4],room:'moon'}
 ];
 export const cellsOf=l=>l.map.flatMap((row,y)=>[...row].flatMap((ch,x)=>ch==='#'?[[x,y]]:[]));
 export function normalize(cells){const x=Math.min(...cells.map(c=>c[0])),y=Math.min(...cells.map(c=>c[1]));return cells.map(c=>[c[0]-x,c[1]-y]);}
