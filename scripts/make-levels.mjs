@@ -1,12 +1,13 @@
-// The rug maker: makes a few thousand rug shapes, finds which sets of different cats fill each one, counts every way they do,
-// and picks the prettiest, most different rugs, as many easy, medium and hard ones. Writes levels.js and LEVELS.md (run from the repo root):
-//   node scripts/make-levels.mjs [count=25]
-// The picks go round the tiers (hard, easy, medium, hard, ...) from the same seeded pool, so the first 25 of a 100-rug run are the same 25 rugs.
+// The rug maker: takes the hand-drawn rugs (scripts/silhouettes.mjs) and a few hundred random ones, finds which sets of different cats fill
+// each one, counts the ways they do, measures how hard each is (scripts/hardness.mjs), and picks 100 rugs in four tiers. Writes levels.js
+// and LEVELS.md (run from the repo root):   node scripts/make-levels.mjs
 import {writeFileSync} from 'node:fs';
 import {PIECES,pieceById} from '../pieces.js';
-import {solve,normalize,rotate,mirror,TIERS,ROOMS} from '../puzzle.js';
+import {solve,normalize,rotate,mirror,holesOf,TIERS,TIER_CATS,ROOMS} from '../puzzle.js';
+import {SILHOUETTES} from './silhouettes.mjs';
+import {hardness,misfit,BANDS,SMALL,FIVE} from './hardness.mjs';
 
-const N=+(process.argv[2]||25),SEED=20261207,LIMIT=3000; // LIMIT: stop counting fillings past this many (a rug that easy is not short of answers)
+const WANT=[25,30,25,20],N=WANT.reduce((a,b)=>a+b),SEED=20261207,LIMIT=3000; // LIMIT: stop counting fillings past this many
 let s=SEED;const rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; // mulberry32
 const key=(x,y)=>x+','+y,toMap=cells=>{const w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1,g=[...Array(h)].map(()=>Array(w).fill('.'));for(const [x,y] of cells)g[y][x]='#';return g.map(r=>r.join(''));};
 const fromMap=map=>map.flatMap((r,y)=>[...r].flatMap((ch,x)=>ch==='#'?[[x,y]]:[]));
@@ -21,22 +22,10 @@ const mirrored=cells=>sig(normalize(cells))===sig(mirror(cells))||sig(normalize(
 function looks(cells){const has=new Set(cells.map(c=>key(...c))),w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1,A=cells.length;
  const nb=([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([a,b])=>has.has(key(x+a,y+b))).length;
  let per=0;for(const c of cells)per+=4-nb(c);
- const out=new Set(),todo=[];for(let x=-1;x<=w;x++)for(let y=-1;y<=h;y++)if(x<0||y<0||x===w||y===h){out.add(key(x,y));todo.push([x,y]);}
- while(todo.length){const [x,y]=todo.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=key(X,Y);if(X<-1||Y<-1||X>w||Y>h||out.has(k)||has.has(k))continue;out.add(k);todo.push([X,Y]);}}
- const holes=w*h-A-[...out].filter(k=>{const [x,y]=k.split(',').map(Number);return x>=0&&y>=0&&x<w&&y<h;}).length;
+ const holes=holesOf({map:toMap(cells)}).length;
  let bays=0;for(let x=0;x<w;x++)for(let y=0;y<h;y++)if(!has.has(key(x,y))){const row=[...Array(w).keys()],col=[...Array(h).keys()];if(row.some(i=>i<x&&has.has(key(i,y)))&&row.some(i=>i>x&&has.has(key(i,y)))||col.some(i=>i<y&&has.has(key(x,i)))&&col.some(i=>i>y&&has.has(key(x,i))))bays++;}
  return{w,h,A,bays,fill:A/(w*h),aspect:Math.max(w,h)/Math.min(w,h),holes,leaves:cells.filter(c=>nb(c)===1).length,ragged:per/(4*Math.sqrt(A)),sym:symmetry(cells),mirror:mirrored(cells)};}
-const pretty=(L,template)=>(L.mirror?2:L.sym>1?.8:0)+L.fill*1.5-Math.abs(L.aspect-1.35)*.5-L.leaves*.3-Math.max(0,L.ragged-1.25)*2-L.holes*.3-L.bays*.12+(template?1.5:0);
 const ok=L=>L.aspect<=2&&L.fill>=.6&&L.holes<=(L.A>=14?1:0)&&L.leaves<=1&&L.bays<=L.holes+3&&L.ragged<=1.6&&L.w<=7&&L.h<=5;
-
-// ---- hand-drawn silhouettes, each with its own name (they get a bonus for being cute)
-const TEMPLATES=[['고양이 얼굴',['#...#','#####','#####','.###.']],['하트 방석',['##.##','#####','.###.','..#..']],['작은 집',['..#..','.###.','#####','##.##']],
- ['왕관',['#.#.#','#####','#####']],['구름 베개',['.##.##.','#######','.#####.']],['리본',['#...#','##.##','#####','##.##','#...#']],['쿠키',['.###.','#####','#####','.###.']],
- ['돛단배',['..#...','..##..','######','.####.']],['티셔츠',['##.##','#####','.###.','.###.']],['아기 오리',['.##...','###...','.#####','..###.']],
- ['큰 하트',['##..##','######','######','.####.','..##..']],['고양이 머리',['#....#','##..##','######','######','.####.']],['물고기',['.###..#','#######','.###..#']],
- ['버섯 쿠션',['.####.','######','######','..##..']],['나비 리본',['##..##','######','######','##..##']],['고양이 문',['######','######','##..##','##..##']],
- ['도넛 방석',['#####','#####','##.##','#####','#####']],['계단',['#...','##..','###.','####']],['더하기',['.##.','####','####','.##.']],['찻잔',['#####.','######','#####.','.###..']],
- ['곰 얼굴',['##..##','######','######','.####.']],['뼈다귀',['#....#','######','######','#....#']],['소나무',['..#..','.###.','#####','.###.','#####']],['달팽이 집',['####.','#..#.','#.##.','#####']]];
 
 // ---- random rugs carved out of a full box: cells are nibbled off its outline (corners most likely, so the edge steps instead of
 // fraying), half of the rugs nibbled the same on both sides, never cutting the rug in two or leaving a hole
@@ -50,63 +39,101 @@ function carve(W,H,A,sym){const has=new Set();for(let x=0;x<W;x++)for(let y=0;y<
   if(!whole()){has.add(key(o[0],o[1]));if(o[2])has.add(key(mx(o[0]),o[1]));}}
  return has.size===A?normalize([...has].map(k=>k.split(',').map(Number))):null;}
 
+// ---- the shapes: every hand-drawn one ('o' spots are taken by the room's things), then random ones
+const shapes=new Map(); // canonical form -> {cells,map,name,room,nook}
+for(const [room,list] of Object.entries(SILHOUETTES))for(const [name,nook,rows] of list){const map=rows.map(r=>r.replaceAll('o','.')),cells=fromMap(map),c=canon(cells);
+ const os=rows.flatMap((r,y)=>[...r].flatMap((ch,x)=>ch==='o'?[key(x,y)]:[])),hs=holesOf({map}).map(v=>key(...v));
+ if(os.length!==hs.length||os.some(k=>!hs.includes(k)))throw Error(`${name}: the 'o' spots must be exactly the gaps the rug closes round`);
+ if(shapes.has(c))throw Error(`${name} is ${shapes.get(c).name} again`);shapes.set(c,{id:name,cells,map,name,room,nook:hs.length?nook:undefined});}
+const DRAWN=shapes.size;
+// A big drawn rug may also come with one or two of the room's things set down on it: on a spot with rug on all four sides (so it is taken, not
+// outside), two things never side by side, the rug still in one piece and 20 to 24 cells (room for three of the big cats and two more).
+// Same name, same rug, just harder; at most one of them is picked.
+for(const sh of [...shapes.values()])if(sh.cells.length>=21){const has=new Set(sh.cells.map(c=>key(...c))),inner=sh.cells.filter(([x,y])=>[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>has.has(key(x+a,y+b))));
+ const sets=inner.map(c=>[c]);for(let i=0;i<inner.length;i++)for(let j=i+1;j<inner.length;j++)if(Math.abs(inner[i][0]-inner[j][0])+Math.abs(inner[i][1]-inner[j][1])>1)sets.push([inner[i],inner[j]]);
+ for(const off of sets.filter(o=>sh.cells.length-o.length>=20&&sh.cells.length-o.length<=24)){const gone=new Set(off.map(c=>key(...c))),cells=sh.cells.filter(c=>!gone.has(key(...c))),map=sh.map.map((r,y)=>[...r].map((ch,x)=>gone.has(key(x,y))?'.':ch).join(''));
+  const c=canon(cells);if(shapes.has(c)||holesOf({map}).length!==off.length+(sh.nook!==undefined?holesOf({map:sh.map}).length:0))continue;
+  const seen=new Set([key(...cells[0])]),todo=[cells[0]];while(todo.length){const [x,y]=todo.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=key(x+a,y+b);if(!seen.has(k)&&cells.some(v=>key(...v)===k)){seen.add(k);todo.push([x+a,y+b]);}}}
+  if(seen.size===cells.length)shapes.set(c,{...sh,cells,map,nook:sh.nook??SILHOUETTES[sh.room].find(t=>t[0]===sh.name)[1],props:off.length});}}
+const VARIANTS=shapes.size-DRAWN,BOX={3:[[3,6],[3,4],[9,15]],4:[[4,6],[3,4],[12,19]],5:[[5,7],[3,5],[17,24]]},PER={3:300,4:100,5:250};
+for(const k of [3,4,5])for(let i=0,made=0;i<PER[k]*20&&made<PER[k];i++){const [[w0,w1],[h0,h1],[a0,a1]]=BOX[k],W=w0+Math.floor(rnd()*(w1-w0+1)),H=h0+Math.floor(rnd()*(h1-h0+1)),A=a0+Math.floor(rnd()*(a1-a0+1));
+ if(A>W*H*.8||A<W*H*.58)continue;let cells=carve(W,H,A,rnd()<.6);if(!cells)continue;const L0=looks(cells);if(L0.h>L0.w)cells=normalize(cells.map(([x,y])=>[y,x])); // lying wide, like the screen
+ const c=canon(cells);if(shapes.has(c)||!ok(looks(cells)))continue;shapes.set(c,{id:c,cells,map:toMap(cells)});made++;}
+console.log(`${shapes.size} shapes (${DRAWN} drawn by hand, ${VARIANTS} of them with the room's things set down), solving…`);
+
 // ---- which sets of different cats (3, 4 or 5 of them) fill a shape, and in how many ways
 const SIZES=PIECES.map(p=>p.cells.length),subsets=[];
 (function pick(from,chosen){if(chosen.length>=3)subsets.push([...chosen]);if(chosen.length===5)return;for(let i=from;i<PIECES.length;i++){chosen.push(i);pick(i+1,chosen);chosen.pop();}})(0,[]);
 const byArea={};for(const s of subsets){const a=s.reduce((t,i)=>t+SIZES[i],0);(byArea[a]??=[]).push(s);}
-const shapes=new Map(); // canonical form -> {cells,template name}
-for(const [name,map] of TEMPLATES){const cells=fromMap(map);shapes.set(canon(cells),{cells,name,map});}
-const BOX={3:[[3,6],[3,4],[9,14]],4:[[4,6],[3,4],[12,17]],5:[[5,7],[3,5],[16,22]]},PER={3:1000,4:400,5:500};
-for(const k of [3,4,5])for(let i=0,made=0;i<PER[k]*20&&made<PER[k];i++){const [[w0,w1],[h0,h1],[a0,a1]]=BOX[k],W=w0+Math.floor(rnd()*(w1-w0+1)),H=h0+Math.floor(rnd()*(h1-h0+1)),A=a0+Math.floor(rnd()*(a1-a0+1));
- if(A>W*H*.8||A<W*H*.58)continue;let cells=carve(W,H,A,rnd()<.6);if(!cells)continue;const L0=looks(cells);if(L0.h>L0.w)cells=normalize(cells.map(([x,y])=>[y,x])); // lying wide, like the screen
- const c=canon(cells);if(shapes.has(c)||!ok(looks(cells)))continue;shapes.set(c,{cells,map:toMap(cells)});made++;}
-console.log(`${shapes.size} shapes (${TEMPLATES.length} drawn by hand), solving…`);
 const t0=performance.now(),cands=[];let tried=0;
-for(const sh of shapes.values()){const L=looks(sh.cells);sh.looks=L;sh.score=pretty(L,!!sh.name);
- for(const set of byArea[L.A]||[]){tried++;const l={map:sh.map,pieces:set.map(i=>PIECES[i].id)},{count}=solve(l,LIMIT);if(!count)continue;
-  const k=set.length,tier=k-3,unique=Math.ceil(count/L.sym);cands.push({sh,set,k,tier,count,unique});}}
-console.log(`${tried} piece sets tried on them, ${cands.length} fill their rug (${((performance.now()-t0)/1000).toFixed(1)} s)`);
+for(const sh of shapes.values()){const L=looks(sh.cells);sh.looks=L;
+ for(const set of byArea[L.A]||[]){if(sh.props&&set.length<5)continue;tried++;const ids=set.map(i=>PIECES[i].id),{count}=solve({map:sh.map,pieces:ids},LIMIT);if(!count)continue;
+  cands.push({sh,set,ids,k:set.length,count,unique:Math.ceil(count/L.sym),small:ids.filter(x=>SMALL.includes(x)).length,five:ids.filter(x=>FIVE.includes(x)).length});}}
+console.log(`${tried} cat sets tried on them, ${cands.length} fill their rug (${((performance.now()-t0)/1000).toFixed(1)} s)`);
 
-// ---- picking: round and round the tiers. A rug is good if it is pretty and fits its tier (hard: five cats and very few ways),
-// and it is passed over if its shape is nearly one already picked (IoU .85: two cells or so apart); cats that have been picked a lot
-// count against a set, and so does a box size already used a lot.
+// ---- the tiers, by how hard the rug measures (scripts/hardness.mjs: BANDS has each tier's rules), so that a tier is one step, not a jumble.
+// The cheap rules (cats, ways, small and big cats) are looked at first; a rug is only measured when it passes them.
+const H=c=>c.h??=hardness({map:c.sh.map,pieces:c.ids});
+const fits=(c,t)=>{const b=BANDS[t];if(c.k!==b.k||b.unique&&c.unique>b.unique||b.small!==undefined&&c.small>b.small||b.five&&c.five<b.five)return false;
+ return !misfit({map:c.sh.map,pieces:c.ids},t,c.unique,H(c)).length;};
+// which tiers each drawn rug could serve (any of its cat sets, any of its variants): a rug that fits only one tier goes there first
+const t1=performance.now(),serves=new Map(),pools=BANDS.map(()=>[]);
+for(const c of cands)for(let t=0;t<4;t++)if(c.k===BANDS[t].k&&(!c.sh.name||fits(c,t))){pools[t].push(c);if(c.sh.name)(serves.get(c.sh.id)??serves.set(c.sh.id,new Set()).get(c.sh.id)).add(t);}
+console.log(`drawn rugs measured (${((performance.now()-t1)/1000).toFixed(1)} s); drawn rugs that could serve each tier: ${[0,1,2,3].map(t=>[...serves.values()].filter(v=>v.has(t)).length).join(' / ')}`);
+
+// ---- picking, tier by tier (the ones with the fewest drawn rugs to choose from first: 매우 어려움, 쉬움, 보통, 어려움). A hand-drawn rug comes first, always;
+// a random one only when no drawn rug is left that fits. Each shape once; a shape nearly like one already picked is passed over (IoU .85);
+// cats already picked a lot count against a set, so do a box size used a lot and a room that already has its share of the tier.
 function alike(a,b){if(Math.abs(a.length-b.length)>3)return 0;const B=new Set(b.map(c=>key(...c)));let best=0;
  for(const t of sym8(a)){const w=Math.max(...t.map(c=>c[0])),h=Math.max(...t.map(c=>c[1]));for(let dx=-w-1;dx<=7;dx++)for(let dy=-h-1;dy<=5;dy++){let n=0;for(const [x,y] of t)if(B.has(key(x+dx,y+dy)))n++;best=Math.max(best,n/(a.length+b.length-n));}}
  return best;}
-const fit=c=>c.tier===2?(c.unique<=2?2:c.unique<=6?1:c.unique<=20?0:-2):c.tier===1?(c.unique>=2&&c.unique<=60?.8:0):(c.unique>=4?1.2:c.unique>=3?.8:c.unique>=2?.3:0);
-const want=[0,1,2].map(t=>Math.floor(N/3)+(N%3>(t===2?0:t===0?1:2)?1:0)),got=[[],[],[]],used=PIECES.map(()=>0),picked=[],ROOM=Object.keys(ROOMS);
-const NAMES={sunny:['햇살 한 줌','창가 방석','오후의 담요','뜨개 바구니','털실 뭉치','나무 선반','봄볕 쿠션','화분 옆자리','다락 창문','꿀빛 마루','작업대 아래','따끈한 찻잔','실타래 언덕','빵 굽는 냄새','바느질 상자','노을 커튼','해바라기 자리','낮잠 시계','단추 서랍','레이스 식탁보','빨래 바구니','볕 드는 계단','고소한 오후','붓꽂이 옆','모과 향기','유리병 햇빛','책갈피 자리','앞치마 주머니','양털 방석','오렌지 마멀레이드'],
- beach:['모래성 그늘','조개 껍데기','파도 소리','비치 타월','소금 바람','불가사리','소라 고동','갈매기 쉼터','파라솔 아래','물결 무늬','해초 담요','등대 불빛','모래 언덕','수박 한 통','튜브 동동','썰물 자리','하얀 돛','게 발자국','진주 방석','바닷가 산책','밀물 쿠션','산호초 정원','여름 휴가','햇볕 모래','바다 유리','밀짚모자','물놀이 공','조약돌 길','바닷바람 이불','선크림 향기'],
- moon:['별 하나','꿈 조각','달빛 이불','반딧불','자장가','은하수 담요','초승달 베개','밤하늘 창가','별똥별','부엉이 시계','포근한 이불','꿈나라 열차','수면 양말','새벽 이슬','촛불 하나','북두칠성','보름달 쿠션','졸린 램프','별사탕','밤 산책','꿀잠 자리','잠옷 단추','달무리','고요한 밤','따뜻한 우유','양 세기','꿈꾸는 베개','별빛 커튼','이불 동굴','달님 인사'],
- toyshop:['나무 기차','태엽 인형','블록 성','곰 인형','팽이 돌리기','오르골','구슬 상자','종이 비행기','장난감 병정','퍼즐 상자','공기 놀이','풍선 다발','회전목마','실뜨기','딸랑이','비눗방울','장난감 피아노','나무 블록','꼭두각시','요요','주사위 탑','색종이 학','스노우볼','인형의 집','마법 상자','태엽 자동차','털실 공','나무 말','깡통 로봇','동화책 선반']},nameAt={sunny:0,beach:0,moon:0,toyshop:0};
 const near=new Map(),close=(a,b)=>{const k=a.map+'|'+b.map;if(!near.has(k))near.set(k,alike(a.cells,b.cells)>=.85);return near.get(k);};
-for(let r=0;picked.length<N;r++)for(const tier of [2,0,1]){if(got[tier].length>=want[tier])continue;
- const best=cands.filter(c=>c.tier===tier&&!c.taken).map(c=>[c.sh.score+fit(c)-c.set.reduce((t,i)=>t+used[i],0)*.12*(5/c.k)-picked.filter(p=>p.sh.looks.w===c.sh.looks.w&&p.sh.looks.h===c.sh.looks.h).length*.15,c]).sort((a,b)=>b[0]-a[0]).find(([,c])=>!picked.some(p=>close(p.sh,c.sh)))?.[1];
- if(!best)throw Error(`not enough different ${TIERS[tier]} rugs for ${N}`);
- for(const c of cands)if(c.sh===best.sh)c.taken=true;best.set.forEach(i=>used[i]++);
- const room=ROOM[(r+tier)%4];best.room=room;best.name=best.sh.name||NAMES[room][nameAt[room]++];best.round=r;picked.push(best);got[tier].push(best);}
+const ROOM=Object.keys(ROOMS),got=WANT.map(()=>[]),used=PIECES.map(()=>0),picked=[],roomIn=WANT.map(()=>Object.fromEntries(ROOM.map(r=>[r,0])));
+const NAMES={sunny:['햇살 한 줌','창가 방석','오후의 담요','뜨개 바구니','털실 뭉치','나무 선반','봄볕 쿠션','화분 옆자리','다락 창문','꿀빛 마루','작업대 아래','실타래 언덕','빵 굽는 냄새','바느질 상자','노을 커튼'],
+ beach:['모래성 그늘','조개 껍데기','파도 소리','비치 타월','소금 바람','갈매기 쉼터','파라솔 아래','물결 무늬','해초 담요','등대 불빛','모래 언덕','썰물 자리','게 발자국','진주 방석','바닷가 산책'],
+ moon:['별 하나','꿈 조각','달빛 이불','반딧불','자장가','은하수 담요','밤하늘 창가','별똥별','부엉이 시계','포근한 이불','꿈나라 열차','수면 양말','새벽 이슬','북두칠성','보름달 쿠션'],
+ toyshop:['태엽 인형','블록 성','오르골','구슬 상자','종이 비행기','퍼즐 상자','공기 놀이','회전목마','실뜨기','딸랑이','비눗방울','꼭두각시','요요','주사위 탑','색종이 학']},nameAt=Object.fromEntries(ROOM.map(r=>[r,0]));
+const taken=new Set(),boxN={},setN={},box=c=>c.sh.looks.w+'x'+c.sh.looks.h,others=(c,t)=>[...serves.get(c.sh.id)??[]].filter(u=>u!==t&&got[u].length<WANT[u]).length;
+const score=(c,t,room)=>(c.sh.name?10:0)-others(c,t)*4-(c.sh.props??0)*.3+(c.sh.looks.mirror?.6:c.sh.looks.sym>1?.3:0)+c.sh.looks.fill*.8-c.ids.reduce((a,id,j)=>a+used[c.set[j]],0)*.15*(5/c.k)
+ -(boxN[box(c)]??0)*.12-(roomIn[t][room]-WANT[t]/4)*1.5-(setN[c.set]??0)*.6;
+const roomFor=(c,t)=>c.sh.room??ROOM.reduce((a,r)=>roomIn[t][r]<roomIn[t][a]?r:a);
+for(const tier of [3,0,1,2])while(got[tier].length<WANT[tier]){
+ const pool=pools[tier].filter(c=>!taken.has(c.sh.id)).map(c=>[score(c,tier,roomFor(c,tier)),c]).sort((a,b)=>b[0]-a[0]);
+ const best=pool.find(([,c])=>fits(c,tier)&&!picked.some(p=>close(p.sh,c.sh)))?.[1];
+ if(!best)throw Error(`not enough ${TIERS[tier]} rugs`);
+ taken.add(best.sh.id);boxN[box(best)]=(boxN[box(best)]??0)+1;setN[best.set]=(setN[best.set]??0)+1;best.set.forEach(i=>used[i]++);best.tier=tier;best.room=roomFor(best,tier);roomIn[tier][best.room]++;
+ best.name=best.sh.name??NAMES[best.room].filter(n=>![...shapes.values()].some(s=>s.name===n))[nameAt[best.room]++];picked.push(best);got[tier].push(best);}
 
-// ---- in play order: easy to hard, and inside a tier, more ways to fill it first
-const order=[0,1,2].flatMap(t=>got[t].sort((a,b)=>b.unique-a.unique||a.sh.looks.A-b.sh.looks.A));
-const levels=order.map(c=>({name:c.name,tier:c.tier,room:c.room,map:c.sh.map,pieces:c.set.map(i=>PIECES[i].id)}));
-writeFileSync(new URL('../levels.js',import.meta.url),`// Made by scripts/make-levels.mjs (${N} rugs). Do not edit by hand: change the generator and run it again.\n// map: '#' a cell to nap on; pieces: the cats that fill it (pieces.js), each once, turned and flipped as you like.\nexport const levels=[\n${levels.map(l=>' '+JSON.stringify(l).replace(/"(\w+)":/g,'$1:').replace(/"/g,"'")).join(',\n')}];\n`);
+// ---- in list order: easy to hard, and inside a tier the ones that measure easier first
+const order=got.flatMap(g=>g.sort((a,b)=>H(a).nodes-H(b).nodes));
+const levels=order.map(c=>({name:c.name,tier:c.tier,room:c.room,map:c.sh.map,pieces:c.ids,...(c.sh.nook!==undefined?{nook:c.sh.nook}:{})}));
+writeFileSync(new URL('../levels.js',import.meta.url),`// Made by scripts/make-levels.mjs (${N} rugs). Do not edit by hand: change the generator and run it again.\n// map: '#' a cell to nap on; pieces: the cats that fill it (pieces.js), each once, turned and flipped as you like;\n// tier: ${TIERS.map((t,i)=>i+' '+t).join(', ')}; nook: which of the room's things sits on its taken spots (rooms.js nook(kind)).\nexport const levels=[\n${levels.map(l=>' '+JSON.stringify(l).replace(/"(\w+)":/g,'$1:').replace(/"/g,"'")).join(',\n')}];\n`);
 
 // ---- LEVELS.md
-const MARK='ABCDE',md=['# 낮잠 자리 (우봉고 규칙)','',`\`node scripts/make-levels.mjs ${N}\`이 만든 표입니다(${new Date().toISOString().slice(0,10)}). 판마다 정해진 고양이(조각) 3~5마리로 깔개를 빈틈없이 채우면 완성입니다.`,
- '조각은 돌리고 **뒤집을 수 있으며**, 한 판에 같은 조각은 한 번만 나옵니다. 고양이 12마리 = 조각 12종(`pieces.js`).','',
- '## 생성기','',`- 후보 모양 **${shapes.size}개**: 손으로 그린 실루엣 ${TEMPLATES.length}개 + 칸을 하나씩 붙여 키운 무작위 모양(절반은 좌우 대칭으로 키움). 너무 길쭉하거나(가로세로 2배 초과), 빈 데가 많거나(상자 대비 60% 미만), 막힌 칸이 둘 이상이거나, 혼자 튀어나온 칸이 셋 이상인 모양은 버립니다.`,
+const q=(a,p)=>{a=[...a].sort((x,y)=>x-y);const i=(a.length-1)*p,lo=Math.floor(i);return+(a[lo]+(a[Math.ceil(i)]-a[lo])*(i-lo)).toFixed(1);};
+const stat=t=>{const a=got[t].map(c=>H(c).nodes);return{n:a.length,min:q(a,0),p25:q(a,.25),med:q(a,.5),p75:q(a,.75),max:q(a,1)};};
+const BINS=[3,4,5,6.5,9,13,18,25,35,48,65,90,130],bin=v=>BINS.findLastIndex(b=>v>=b);
+const hist=['```','탐색 수   '+TIERS.map(t=>t.padEnd(10)).join(''),...BINS.map((b,i)=>`${(b+(BINS[i+1]?'–'+BINS[i+1]:'+')).padEnd(9)} `+TIERS.map((_,t)=>{const n=got[t].filter(c=>bin(H(c).nodes)===i).length;return('█'.repeat(n)+(n?' '+n:'')).padEnd(10+(n>7?n-7:0));}).join('').trimEnd()),'```'];
+const MARK='ABCDE',drawnN=picked.filter(c=>c.sh.name).length,md=['# 낮잠 자리 100판 (우봉고 규칙)','',
+ `\`node scripts/make-levels.mjs\`이 만든 표입니다(${new Date().toISOString().slice(0,10)}). 판마다 정해진 고양이(조각) 3~5마리로 깔개를 빈틈없이 채우면 완성입니다.`,
+ '조각은 돌리고 **뒤집을 수 있으며**, 한 판에 같은 조각은 한 번만 나옵니다. 고양이 12마리 = 조각 12종(`pieces.js`). 검사: `node scripts/check-levels.mjs`.','',
+ '## 단계','',`| 단계 | 판 수 | 고양이 | 조건 | 탐색 수 범위 |`,'|---|---|---|---|---|',
+ ...BANDS.map((b,t)=>`| ${TIERS[t]} | ${WANT[t]} | ${b.k}마리 | ${t===3?'풀이 하나뿐, 작은 조각(소라·자두·후추) 최대 1, 큰 5칸 조각(다리·콩이·로지·겨자) 3개 이상, "여긴 이 조각뿐"인 칸도, 한 가지로만 놓이는 칸도 없음':t===2?'고유 풀이 3개 이하':'—'} | ${b.nodes[0]} 이상${b.nodes[1]<1e9?' '+b.nodes[1]+' 미만':''} |`),'',
+ '**탐색 수**(`scripts/hardness.mjs`): 풀이기가 깔개를 다 채울 때까지 고양이를 놓아 본 횟수입니다. 사람이 하듯 가장 갈 데가 적은 칸부터 채우고, 어느 칸이 막히면 되돌아갑니다. 같은 수일 때 읽는 순서를 따르므로 깔개를 8방향(돌리기 4 × 뒤집기 2)으로 놓고 평균했습니다. 한 번에 맞아떨어지면 고양이 수와 같고, 헛걸음이 많을수록 커집니다.','',
+ '### 단계별 탐색 수','','| 단계 | 판 | 최소 | 하위 25% | **중앙값** | 상위 25% | 최대 |','|---|---|---|---|---|---|---|',...[0,1,2,3].map(t=>{const x=stat(t);return`| ${TIERS[t]} | ${x.n} | ${x.min} | ${x.p25} | **${x.med}** | ${x.p75} | ${x.max} |`;}),'',...hist,'',
+ '## 생성기','',`- 후보 모양 **${shapes.size}개**: 방마다 그 방 물건을 그린 손그림 실루엣 **${DRAWN}개**(\`scripts/silhouettes.mjs\`) + 칸을 깎아 만든 무작위 모양(절반은 좌우 대칭). 실루엣 안의 막힌 칸(그림의 \`o\`)에는 그 방 소품(실타래·찻잔·화분 / 조개·불가사리·양동이 / 별·촛불·꽃 / 블록·링·공)이 놓입니다.`,
  `- 모양마다 넓이가 맞는 서로 다른 조각 3~5개 묶음을 전부 대 보고(**${tried}번**), 채워지는 조합 **${cands.length}개**를 후보로 남겼습니다. 풀이는 ${LIMIT}개까지 셉니다.`,
- '- 고르기: 하드 → 이지 → 미듐 순서로 돌아가며 한 판씩. 점수 = 모양 점수(대칭 +2, 손그림 실루엣 +1.5, 꽉 찬 정도, 가로세로 비, 튀어나온 칸·들쭉날쭉함 감점) + 난이도 적합도 − 이미 많이 나온 고양이 감점. 이미 고른 판과 겹치는 정도(돌리고 뒤집어 가장 많이 겹칠 때 IoU)가 0.85 이상(두어 칸 차이)이면 건너뛰고, 이미 많이 나온 판 크기(가로×세로)도 감점합니다.',
- '- 난이도: **이지 = 3조각, 미듐 = 4조각, 하드 = 5조각**. 하드는 고유 풀이(대칭으로 겹치는 풀이를 하나로 친 수)가 적을수록 점수가 높습니다. 판 안에서는 풀이가 많은(쉬운) 판부터 놓습니다.',
- `- 늘리기: \`node scripts/make-levels.mjs 100\`. 같은 씨앗·같은 후보에서 같은 순서로 고르므로, 25판은 100판의 앞 순번과 같은 판입니다(번호와 순서만 바뀜).`,'',
- '## 한눈에','','| # | 난이도 | 이름 | 방 | 크기 | 칸 | 조각 | 풀이 수 (고유) | 대칭 |','|---|---|---|---|---|---|---|---|---|',
- ...order.map((c,i)=>`| ${i+1} | ${TIERS[c.tier]} | ${c.name}${c.sh.name?' ✎':''} | ${ROOMS[c.room]} | ${c.sh.looks.w}×${c.sh.looks.h} | ${c.sh.looks.A} | ${c.set.map(j=>PIECES[j].name+' '+PIECES[j].id).join(', ')} | **${c.count>=LIMIT?LIMIT+'+':c.count}** (${c.unique}) | ${c.sh.looks.mirror?'좌우':c.sh.looks.sym>1?'회전':''} |`),
- '','✎ = 손으로 그린 실루엣. 고유 풀이 = 풀이 수 ÷ 깔개 자체의 대칭 수(돌리거나 뒤집어도 같은 모양이면 그만큼 같은 풀이가 겹쳐 셉니다).','',
+ '- 고르기: 맞는 실루엣이 적은 단계부터(매우 어려움 → 쉬움 → 보통 → 어려움) 한 단계씩 한 판씩 고릅니다. 그 단계 조건에 맞는 후보 중 **손그림 실루엣이 항상 먼저**이고, 무작위 모양은 맞는 실루엣이 하나도 남지 않았을 때만 씁니다. 같은 모양은 한 번만, 이미 고른 판과 거의 같은 모양(돌리고 뒤집어 IoU 0.85 이상)은 건너뜁니다. 이미 많이 나온 고양이·판 크기·같은 고양이 묶음, 그 단계에서 몫을 다 채운 방은 감점합니다.',
+ `- 결과: 100판 중 손그림 실루엣 **${drawnN}판**, 무작위 모양 ${N-drawnN}판(${[0,1,2,3].map(t=>TIERS[t]+' '+got[t].filter(c=>!c.sh.name).length).join(' · ')}). 단계 안에서는 탐색 수가 적은 판부터 놓습니다(게임은 단계 안에서 무작위 순서로 냅니다).`,'',
+ '## 한눈에','','| # | 단계 | 이름 | 방 | 크기 | 칸 | 소품 | 조각 | 풀이 수 (고유) | 탐색 수 |','|---|---|---|---|---|---|---|---|---|---|',
+ ...order.map((c,i)=>`| ${i+1} | ${TIERS[c.tier]} | ${c.name}${c.sh.name?' ✎':''} | ${ROOMS[c.room]} | ${c.sh.looks.w}×${c.sh.looks.h} | ${c.sh.looks.A} | ${holesOf({map:c.sh.map}).length||''} | ${c.ids.map(id=>pieceById[id].name+' '+id).join(', ')} | ${c.count>=LIMIT?LIMIT+'+':c.count} (${c.unique}) | ${H(c).nodes} |`),
+ '','✎ = 손으로 그린 실루엣. 소품 = 깔개가 둘러싼 막힌 칸(그 방 소품이 놓임) 수. 고유 풀이 = 풀이 수 ÷ 깔개 자체의 대칭 수(돌리거나 뒤집어도 같은 모양이면 그만큼 같은 풀이가 겹쳐 셉니다).','',
  '| 고양이 | '+PIECES.map(p=>p.name).join(' | ')+' |','|---|'+PIECES.map(()=>'---|').join(''),'| 나온 판 수 | '+PIECES.map((p,i)=>used[i]).join(' | ')+' |','',
- '| 방 | '+ROOM.map(r=>ROOMS[r]).join(' | ')+' |','|---|---|---|---|---|','| 이지/미듐/하드 | '+ROOM.map(r=>[0,1,2].map(t=>order.filter(c=>c.room===r&&c.tier===t).length).join('/')).join(' | ')+' |','',
- '## 깔개와 풀이 하나','','조각마다 글자를 썼습니다(아래 줄에 어느 고양이인지). 빈칸은 깔개가 아니거나 막힌 칸입니다. 풀이 하나를 보여 줄 뿐, 다른 풀이도 있습니다.',''];
-order.forEach((c,i)=>{const l=levels[i],{first}=solve(l,1),g=l.map.map(r=>[...r].map(ch=>ch==='#'?'?':' '));first.forEach((p,k)=>p.cells.forEach(([x,y])=>g[y][x]=MARK[k]));
- md.push(`### ${i+1}. ${c.name} (${TIERS[c.tier]}, ${ROOMS[c.room]}, 풀이 ${c.count>=LIMIT?LIMIT+'+':c.count})`,'','```',...g.map(r=>r.join('')),'```','',first.map((p,k)=>`${MARK[k]} ${pieceById[p.piece].name}(${p.piece}${p.m?', 뒤집음':''})`).join(' · '),'');});
+ '| 방 | '+ROOM.map(r=>ROOMS[r]).join(' | ')+' |','|---|---|---|---|---|','| '+TIERS.join('/')+' | '+ROOM.map(r=>[0,1,2,3].map(t=>roomIn[t][r]).join('/')).join(' | ')+' |','',
+ '## 깔개와 풀이 하나','','조각마다 글자를 썼습니다(아래 줄에 어느 고양이인지). `·`는 그 방 소품이 놓인 막힌 칸, 빈칸은 깔개 밖입니다. 풀이 하나를 보여 줄 뿐, 다른 풀이가 있을 수도 있습니다.',''];
+order.forEach((c,i)=>{const l=levels[i],{first}=solve(l,1),g=l.map.map(r=>[...r].map(ch=>ch==='#'?'?':' '));holesOf(l).forEach(([x,y])=>g[y][x]='·');first.forEach((p,k)=>p.cells.forEach(([x,y])=>g[y][x]=MARK[k]));
+ md.push(`### ${i+1}. ${c.name} (${TIERS[c.tier]}, ${ROOMS[c.room]}, 풀이 ${c.count>=LIMIT?LIMIT+'+':c.count}, 탐색 ${H(c).nodes})`,'','```',...g.map(r=>r.join('')),'```','',first.map((p,k)=>`${MARK[k]} ${pieceById[p.piece].name}(${p.piece}${p.m?', 뒤집음':''})`).join(' · '),'');});
 writeFileSync(new URL('../LEVELS.md',import.meta.url),md.join('\n'));
-console.table(order.map(c=>({name:c.name,tier:TIERS[c.tier],room:c.room,size:`${c.sh.looks.w}x${c.sh.looks.h}`,cells:c.sh.looks.A,pieces:c.set.map(i=>PIECES[i].id).join(' '),solutions:c.count,unique:c.unique,score:+c.sh.score.toFixed(2)})));
+console.table([0,1,2,3].map(t=>({tier:TIERS[t],...stat(t),random:got[t].filter(c=>!c.sh.name).length})));
 console.log('cats used:',PIECES.map((p,i)=>p.name+' '+used[i]).join(', '));
+console.log('rooms:',ROOM.map(r=>r+' '+[0,1,2,3].map(t=>roomIn[t][r]).join('/')).join(', '));

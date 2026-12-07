@@ -3,7 +3,9 @@
 import {PIECES,pieceById} from './pieces.js';
 import {levels} from './levels.js';
 export {PIECES,pieceById,levels};
-export const TIERS=['이지','미듐','하드'];
+export const TIERS=['쉬움','보통','어려움','매우 어려움'];
+// How many cats each tier's rugs have (매우 어려움: five too, mostly the big jagged ones, and only one way to fill it).
+export const TIER_CATS=[3,4,5,5];
 // The rooms a rug can be laid in (room.js, rooms.js).
 export const ROOMS={sunny:'햇살 공방',beach:'해변가',moon:'포근한 달빛',toyshop:'장난감 가게'};
 // What each cat (by id, pieces.js) says when another is lowered onto it.
@@ -14,6 +16,10 @@ export const NAGS=[
  '겨자: "내 작품 위에 앉을 셈이야? 안 되지."','다리: "여긴 이미 탐험 끝난 땅이야! 다른 길 찾아봐."','콩이: "새싹 밟으면 안 돼요. 하나, 둘… 휴."'];
 // A rug's map: '#' a cell to nap on, '.' not (outside the rug, or — when cells surround it — a spot already taken by a cushion or a cup).
 export const cellsOf=l=>l.map.flatMap((row,y)=>[...row].flatMap((ch,x)=>ch==='#'?[[x,y]]:[]));
+// The taken spots: gaps the rug closes all the way round (no way out to the edge without crossing it). A gap open to the edge is outside.
+export function holesOf(l){const H=l.map.length,W=l.map[0].length,out=new Set(),todo=[];for(let x=-1;x<=W;x++)for(let y=-1;y<=H;y++)if(x<0||y<0||x===W||y===H){out.add(x+','+y);todo.push([x,y]);}
+ while(todo.length){const [x,y]=todo.pop();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b,k=X+','+Y;if(X<-1||Y<-1||X>W||Y>H||out.has(k)||l.map[Y]?.[X]==='#')continue;out.add(k);todo.push([X,Y]);}}
+ return l.map.flatMap((row,y)=>[...row].flatMap((ch,x)=>ch!=='#'&&!out.has(x+','+y)?[[x,y]]:[]));}
 export function normalize(cells){const x=Math.min(...cells.map(c=>c[0])),y=Math.min(...cells.map(c=>c[1]));return cells.map(c=>[c[0]-x,c[1]-y]);}
 export function rotate(cells){return normalize(cells.map(([x,y])=>[-y,x]));}
 export const mirror=cells=>normalize(cells.map(([x,y])=>[-x,y]));
