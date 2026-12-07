@@ -174,6 +174,58 @@ def head_tex(name, X, V, F, st, wob, E):
         ink = stroke(X, V, [(0, -.22), (0, -.30)], .014)
         ink = np.maximum(ink, stroke(X, V, [(0, -.30), (-.06, -.345), (-.15, -.34)], .015, (1, .4)))
         ink = np.maximum(ink, stroke(X, V, [(0, -.30), (.08, -.36), (.19, -.31), (.25, -.24)], .015, (1, .4)))
+    elif name in ('mint', 'kongi'):      # 민트: a dark half-moon on the brow under her cap, cream from the eyes down. 콩이: three pale spots on the brow, a pale green face.
+        g, mk, cream, fr = (hexc('#8CC5A6'), hexc('#2F6F68'), hexc('#FBEBD3'), hexc('#D9A58C')) if name == 'mint' else (hexc('#6E9A3C'), hexc('#A8D24A'), hexc('#E2EE9A'), hexc('#9CB05A'))
+        rgb = np.broadcast_to(g, X.shape + (3,)).copy()
+        if name == 'mint': rgb = mix(rgb, mk, sm(-.03, .03, 1 - np.hypot((Xw - .06) / .30, (Vw - .86) / .36)) * (F > -.2))
+        else:
+            for cx, cy, r in ((.02, .60, .13), (-.25, .54, .08), (.26, .56, .07)): rgb = mix(rgb, mk, sm(-.03, .03, 1 - np.hypot((Xw - cx) / .72, Vw - cy) / r) * (F > 0))
+        f = 1 - np.sqrt((Xw / .78) ** 2 + ((Vw + .66) / .60) ** 2)
+        f = np.maximum(f, np.where((Vw < .12) & (Vw > -.4), 1 - np.abs(Xw) / (.05 + .12 * sm(.12, -.2, Vw)), -1) * .3)
+        rgb = mix(rgb, cream, furry(f, ang, .06, 5, .03) * (F > 0))
+        for s in (-1, 1):
+            for dx, dy in ((.52, -.36), (.60, -.45), (.47, -.47)): rgb = mix(rgb, fr, ell(X, V, s * dx, dy, .017, .024, soft=.4) * .9 * (F > 0))
+    elif name == 'sora':      # 소라: clear sky blue, two little clouds on the brow, the same broad pale muzzle as 후추 and none of her stripes
+        g = hexc('#93CDEF'); cream = hexc('#FFFDF6')
+        rgb = np.broadcast_to(g, X.shape + (3,)).copy()
+        for s in (-1, 1):
+            m = ell(X, V, s * .31, .455, .135, .05, soft=.25)
+            for dx, dy, r in ((-.085, .0, .065), (0, .05, .09), (.085, .0, .065)): m = np.maximum(m, sm(-.15, .15, 1 - np.hypot((X - s * .31 - dx) / .75, V - .49 - dy) / r))
+            rgb = mix(rgb, np.ones(3), m * (F > 0))
+        rgb = mix(rgb, cream, sm(-.025, .025, 1 - (np.abs(X / .84) ** 2.8 + np.abs((V + .64) / .55) ** 2.8) ** (1 / 2.8)) * (F > 0))
+    elif name == 'jadu':      # 자두: mulberry on top, a lilac ruff from the eyes out to the cheeks, a pale muzzle and a white diamond on the brow
+        pu = hexc('#8E4E9C'); li = hexc('#D5A6E0'); cream = hexc('#FBF1F0')
+        rgb = np.broadcast_to(pu, X.shape + (3,)).copy()
+        rgb = mix(rgb, hexc('#A462B2'), ell(Xw, Vw, 0, .25, .7, .6, soft=.9) * .5)
+        rgb = mix(rgb, li, furry(-.04 - Vw + .30 * np.abs(Xw) ** 2, Xw * 2, .07, 6, .03))
+        f = 1 - np.sqrt((Xw / .56) ** 2 + ((Vw + .60) / .50) ** 2)
+        f = np.maximum(f, np.where((Vw < .34) & (Vw > -.4), 1 - np.abs(Xw) / (.03 + .10 * sm(.34, -.2, Vw)), -1) * .3)
+        rgb = mix(rgb, cream, furry(f, ang, .09, 5.5) * (F > 0))
+        rgb = mix(rgb, np.ones(3), sm(-.06, .06, 1 - (np.abs(X) / .065 + np.abs(V - .56) / .15)) * (F > 0))
+    elif name == 'rosie':     # 로지: smooth rose pink, cream from the cheeks down with a point up between the eyes; no patches, no speckles
+        pk = hexc('#EE98AA'); cream = hexc('#FBEAD2')
+        rgb = np.broadcast_to(pk, X.shape + (3,)).copy()
+        f = 1 - np.sqrt((Xw / .93) ** 2 + ((Vw + .64) / .62) ** 2)
+        f = np.maximum(f, np.where((Vw < .32) & (Vw > -.3), 1 - np.abs(Xw) / (.02 + .20 * sm(.32, -.12, Vw)), -1) * .3)
+        rgb = mix(rgb, cream, sm(-.025, .025, f) * (F > 0))
+        rgb = mix(rgb, hexc('#E87890'), (ell(X, V, .66, -.02, .15, .08, soft=.9) + ell(X, V, -.66, -.02, .15, .08, soft=.9)) * .35)
+    elif name == 'gyeoja':    # 겨자: sunflower gold, a broad white muzzle and a narrow blaze up the nose, ochre freckles on the cheeks
+        gd = hexc('#EDB840'); cream = hexc('#FFF8EA')
+        rgb = np.broadcast_to(gd, X.shape + (3,)).copy()
+        rgb = mix(rgb, hexc('#F6CC5C'), ell(Xw, Vw, 0, .35, .8, .6, soft=.9) * .6)
+        m = furry(1 - np.sqrt((Xw / .74) ** 2 + ((Vw + .66) / .56) ** 2), ang, .08, 6) * (F > 0)
+        m = np.maximum(m, stroke(Xw, Vw, [(.0, -.10), (.01, .15), (-.01, .40), (.0, .72)], .05, (1, .25)) * (F > 0))
+        rgb = mix(rgb, cream, m)
+        for s in (-1, 1):
+            for dx, dy in ((.66, -.14), (.74, -.22), (.62, -.25)): rgb = mix(rgb, hexc('#B87A1E'), ell(X, V, s * dx, dy, .016, .022, soft=.4) * .9 * (F > 0))
+    elif name == 'dari':      # 다리: cobalt, navy round the folded ear, an ice-pale blaze zigzagging down the brow into a pale muzzle
+        ice = hexc('#E6EEFB'); co = hexc('#3F5FC4'); nv = hexc('#2C2F80')
+        rgb = np.broadcast_to(ice, X.shape + (3,)).copy()
+        cx = .02 + .11 * (tri(Vw * 2.3 + .15) - .5); hw = .08
+        vb = -.14 - .22 * np.abs(Xw) ** 1.5
+        mo = furry(np.minimum((cx - hw) - Xw, Vw - vb), Vw * 1.3 - Xw, .05, 7)
+        md = furry(np.minimum(Xw - (cx + hw), Vw - vb), Vw * 1.3 + Xw, .05, 7)
+        rgb = mix(rgb, co, np.maximum(mo, md)); rgb = mix(rgb, nv, md * sm(-.04, .04, Vw - .30 + .55 * (Xw - .55) + (wob - .5) * .1))
     else:  # tori
         cream = hexc('#FCECD2'); o = hexc('#F0923A'); dk = hexc('#5C4047')
         rgb = np.broadcast_to(cream, X.shape + (3,)).copy()
@@ -295,6 +347,17 @@ def body_tile(name, n=512):
     elif name == 'moka':
         rgb = np.broadcast_to(hexc('#F9E8CB'), S.shape + (3,)).copy()
         rgb = mix(rgb, hexc('#9C6B43'), np.maximum(spot(.45, 1.7, .36, 1.0), spot(1.45, -1.5, .30, .9)))
+    elif name in ('mint', 'kongi', 'sora', 'jadu', 'gyeoja'):      # one coat colour with a paler belly: narrow on some, right round the flanks on others
+        base, belly, w = dict(mint=('#8CC5A6', '#FBEBD3', .75), kongi=('#6E9A3C', '#E8F0A4', 1.15), sora=('#93CDEF', '#FFFDF6', 1.0), jadu=('#8E4E9C', '#DDB6E6', .34), gyeoja=('#EDB840', '#F6D068', .5))[name]
+        rgb = np.broadcast_to(hexc(base), S.shape + (3,)).copy()
+        rgb = mix(rgb, hexc(belly), sm(.04, -.04, a - (w + wob * .15)))
+    elif name == 'rosie':      # smooth pink, one big cream patch on the haunch
+        rgb = np.broadcast_to(hexc('#EE98AA'), S.shape + (3,)).copy()
+        rgb = mix(rgb, hexc('#FBEAD2'), spot(1.5, .7, .40, .9))
+    elif name == 'dari':       # cobalt with navy patches over the back, a pale belly
+        rgb = np.broadcast_to(hexc('#3F5FC4'), S.shape + (3,)).copy()
+        rgb = mix(rgb, hexc('#2C2F80'), np.maximum(np.maximum(spot(.40, 2.3, .40, 1.0), spot(1.55, 1.5, .26, .7)), np.maximum(spot(1.30, -2.2, .40, 1.0), spot(.45, -1.3, .22, .6))))
+        rgb = mix(rgb, hexc('#E6EEFB'), sm(.04, -.04, a - (.45 + wob * .15)))
     else:
         rgb = np.broadcast_to(hexc('#FCECD2'), S.shape + (3,)).copy()
         rgb = mix(rgb, hexc('#F0923A'), np.maximum(spot(.40, 1.9, .40, 1.1), spot(1.55, 1.2, .26, .7)))

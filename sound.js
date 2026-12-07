@@ -3,7 +3,10 @@
 // Nothing loads until the first sound, which is a user gesture: that also starts the room ambience.
 let muted=false,ctx,bus,low,room='sunny';const buf={};
 const FILES=['waves','crickets','musicbox','salgu-meow','salgu-chatter','moka-meow','moka-grumble','huchu-meow','huchu-whine','bam-meow','bam-grumble','tori-meow','tori-trill','trill','yawn','purr','land','bump'];
-const NAME=['salgu','moka','huchu','bam','tori'],DISLIKE=['chatter','grumble','whine','grumble','trill'],PICK=[1.12,.84,1.28,.78,1.36]; // pitch of the little "mrrp" on being picked up
+const NAME=['salgu','moka','huchu','bam','tori'],DISLIKE=['chatter','grumble','whine','grumble','trill'];
+// Twelve cats, five recorded voices. Each of the seven newer cats speaks with the recording of the cat it is drawn from (민트 and 콩이, a new design, borrow 밤's),
+// played a little faster or slower — so higher and quicker, or lower and slower, like a tape: 소라 a baby's squeak, 겨자 an old man's rumble.
+const VOICE=[0,1,2,3,4,3,2,0,1,3,4,3],RATE=[1,1,1,1,1,1.3,1.22,.88,1.15,.9,.9,1.12],PICK=[1.12,.84,1.28,.78,1.36,1,1.48,.98,.94,.7,1.2,.9]; // PICK: pitch of the little "mrrp" on being picked up
 export function toggleSound(){muted=!muted;if(bus)bus.gain.value=muted?0:1;return muted;}
 function tone(f0,f1,dur,vol=.1,type='sine',at=0){const t=ctx.currentTime+at,o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.03,dur*.3));g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g).connect(bus);o.start(t);o.stop(t+dur+.02);}
@@ -29,13 +32,13 @@ function ambience(){let k=0;
  (function purr(){if(!play('purr',.5,.92,0,true,low))setTimeout(purr,500);})();}
 export function sound(type,i=0){if(muted)return;if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();bus.connect(ctx.destination);low=ctx.createGain();low.gain.value=.14;low.connect(bus);
   for(const f of FILES)fetch(`./sounds/${f}.mp3`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(b=>{buf[f]=b;}).catch(()=>{});ambience();setRoom(room);}
- ctx.resume();const who=NAME[i];
+ ctx.resume();const v=VOICE[i],who=NAME[v],r=RATE[i];
  if(type==='clear')[523,659,784,1047].forEach((hz,j)=>tone(hz,hz*.995,.6,.045,'triangle',j*.16)); // a soft music-box run
  else if(type==='press')play('land',.22,1.5);                      // a soft squish under the finger
  else if(type==='pick')voice('trill',.4,PICK[i]);                    // "mrrp?"
  else if(type==='drop')play('land',.5,1);                           // set down on something soft
  else if(type==='place'){play('land',.5,1);play('purr',1.3,1,.15,false,low);} // and on the rug: content
- else if(type==='meow')voice(who+'-meow',.6);
- else if(type==='dislike')voice(who+'-'+DISLIKE[i],.5,i===3?.94:1);
+ else if(type==='meow')voice(who+'-meow',.6,r);
+ else if(type==='dislike')voice(who+'-'+DISLIKE[v],.5,(v===3?.94:1)*r);
  else if(type==='pop')play('bump',.5);
  else if(type==='yawn')voice('yawn',.22,PICK[i]*.95,true);}
