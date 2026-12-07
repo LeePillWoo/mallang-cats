@@ -38,7 +38,9 @@ function resize(){const r=canvas.getBoundingClientRect(),aspect=r.width/r.height
 new ResizeObserver(resize).observe(canvas);
 let last=performance.now();const env={gaze:null,look:null,floor:0};
 function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000;last=ms;shared.uT.value=t;
- if(ready)for(const c of cats){if(q.get('awake')){c.alert=t+9;c.asleep=false;c.sleep=0;c.yawnAt=t+99;c.blinkAt=t+9;}if(q.get('asleep')){c.alert=0;c.asleep=true;c.sleep=1;c.yawnAt=t+99;}
+ if(ready)for(const c of cats){const pin=c.pin||(q.get('awake')?'plain':q.get('asleep')?'sleep':''); // a pinned mood, for pictures: plain, startle, sleep, cross
+  if(pin){c.yawnAt=t+99;c.next=t+99;if(pin==='sleep'){c.alert=0;c.asleep=true;c.sleep=1;}else{c.alert=t+9;c.asleep=false;c.sleep=0;c.blinkAt=t+9;}
+   if(pin==='startle')c.startle=1;if(pin==='cross'){c.hover=c.hover||{};c.react=Math.min(c.react,t-1);}else if(c.hover&&!c.hover.root)c.hover=null;}
   env.floor=c.held?-1.35:0;tick(c,t,dt,env);}
  renderer.render(scene,camera);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);init().catch(e=>{document.title='ERR '+e.message;console.error(e);});
@@ -48,7 +50,7 @@ window.game=window.view={get ready(){return ready},get cats(){return cats},names
  box(i,pad=.35){const c=cats[i],W=Math.max(...c.cells.map(v=>v[0]))+1,H=Math.max(...c.cells.map(v=>v[1]))+1,a=px(c.home.x-pad,0,c.home.z-pad),b=px(c.home.x+W+pad,0,c.home.z+H+pad);return{x:a[0],y:a[1],width:b[0]-a[0],height:b[1]-a[1]};},
  focus(i,pad=.5,head){if(i==null){view=null;}else{const c=cats[i],W=Math.max(...c.cells.map(v=>v[0]))+1,H=Math.max(...c.cells.map(v=>v[1]))+1;
    view=head?{x0:c.home.x+c.A[10]-pad,x1:c.home.x+c.A[10]+pad,z0:c.home.z+c.A[11]-pad,z1:c.home.z+c.A[11]+pad}:{x0:c.home.x-pad,x1:c.home.x+W+pad,z0:c.home.z-pad,z1:c.home.z+H+pad};}resize();},
- hold(i){const c=cats[i];lift(c,null);c.root.position.y=1.35;},drop(i){const c=cats[i];c.root.position.y=0;land(c);},move(i,dx,dz){const c=cats[i];c.root.position.x=c.home.x+dx;c.root.position.z=c.home.z+dz;},
+ mood(i,kind){cats[i].pin=kind;},hold(i){const c=cats[i];lift(c,null);c.root.position.y=1.35;},drop(i){const c=cats[i];c.root.position.y=0;land(c);},move(i,dx,dz){const c=cats[i];c.root.position.x=c.home.x+dx;c.root.position.z=c.home.z+dz;},
  mirror(i,on){const c=cats[i],W=c.W;mirror(c,on);},press(i,x,z){press(cats[i],{x,z});},unpress(i){unpress(cats[i]);},hover(i,j){hover(cats[i],j==null?null:cats[j]);},shove(i,j){shove(cats[i],cats[j]);},
  // how much of each of its cells the cat covers and how much of it lies outside them, counted on a grid of points under the body, head, legs and tail
  fit(i){const c=cats[i],n=24,on=new Set(),inside=(x,z)=>c.cells.some(([a,b])=>x>=a&&x<a+1&&z>=b&&z<b+1);let out=0,tot=0;const mark=(x,z)=>{tot++;if(inside(x,z))on.add((x*n|0)+','+(z*n|0));else out++;};

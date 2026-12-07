@@ -72,7 +72,7 @@ def build_leg(sp, hind):
     """Short chubby leg along +X from its shoulder/hip, toe creases on top, pink pads underneath."""
     L = .40 if hind else .36; mitt = sp.get('mitts')          # 후추's paws: cream nearly all the way up, bolder toe lines, no pads (they are only ever seen from above)
     rad = [(.215, .15), (.155, .125), (.175, .125)] if hind else [(.135, .115), (.13, .11), (.165, .12)]
-    mb = limb([np.array([-.10, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp['fur'], sp['paw'], (.34 if hind else .24) if mitt else .52, sp['stripe'], segs=16, start=.3, toe_r=3. if mitt else 1.)
+    mb = limb([np.array([-.10, 0, 0.]), np.array([.14, 0, 0.]), np.array([L, 0, -.005])], rad, sp.get('legfur', sp['fur']), sp['paw'], (.34 if hind else .24) if mitt else .52, sp['stripe'], segs=16, start=.3, toe_r=3. if mitt else 1.)
     for x, y, r in () if mitt else ((L - .085, 0, .062), (L + .0, -.068, .03), (L + .03, 0, .032), (L + .0, .068, .03)):
         v, f, _ = blob((x, y, -.108), (r, r * .9, .02), nr=5, ns=8); mb.add(v, f, None, hexc('#F2A0A4'))
     return mb
@@ -81,12 +81,14 @@ def build_leg(sp, hind):
 def build_tail(sp):
     """A tube the game sweeps along the tail's curve. A plume is thick from the root, widest a third of the way along and drawn out to a point,
     flatter than it is wide, with fur locks standing off both edges and leaning toward the tip."""
-    plume = sp.get('tail', {}).get('plume', 0); K, M = (56, 14) if plume else (20, 10)
+    plume = sp.get('tail', {}).get('plume', 0); NL = 9; K, M = (NL * 8 + 1, 14) if plume else (20, 10)
     T, PH = np.meshgrid(np.linspace(0, 1, K), np.linspace(0, 2 * np.pi, M, endpoint=False), indexing='ij'); t, ph = T.ravel(), PH.ravel()
     if plume:
-        r = sp['tail_r'] * (.70 + .30 * sm(0, .3, t)) * np.clip(1 - t ** 2.4, 0, 1) ** .75
-        lock = ((t * 9 + .10 * np.cos(2 * ph)) % 1) ** 1.6 * np.abs(np.cos(ph)) ** 1.2 * sm(0, .08, t)
-        r = np.maximum(r * (1 + plume * lock), .012); c, s_ = np.cos(ph), np.sin(ph) * .72; r = r * np.hypot(c, s_); ph = np.arctan2(s_, c)
+        r = sp['tail_r'] * (.72 + .28 * sm(0, .2, t)) * np.clip(1 - t ** 1.25, 0, 1) ** .8
+        k = t * NL + .5 * (np.cos(ph) < 0); x = k % 1                                   # each lock swells round and ends in a point leaning toward the tip; the two edges are out of step, no two locks the same size
+        amp = (.6 + .6 * np.random.default_rng(sp['id']).random(NL + 2))[k.astype(int)]
+        lock = np.where(x < .8, np.sin(np.pi / 2 * x / .8) ** 1.3, ((1 - x) / .2) ** .7) * amp * np.abs(np.cos(ph)) ** 1.5 * sm(0, .06, t) * sm(1., .92, t)
+        r = np.maximum(r + plume * .13 * lock * (.35 + .65 * r / sp['tail_r']), .012); c, s_ = np.cos(ph), np.sin(ph) * .72; r = r * np.hypot(c, s_); ph = np.arctan2(s_, c)
     else:
         r = sp['tail_r'] * (1 - .3 * t) * np.sqrt(np.clip(1 - sm(.85, 1., t) ** 2, .03, 1))
     Pm = np.stack([t, ph, r], -1); n = len(Pm)
@@ -120,10 +122,10 @@ class Wear:
         _, F, d = blob((0, 0, 0), (1, 1, 1), nr=7, ns=10)
         s._add(np.stack([s0 + d[:, 1] * r * sq[1], psi0 + d[:, 0] * r * sq[0] / .4, off0 + r * sq[2] * (1 + d[:, 2])], -1), F, col)
 
-    def fan(s, s0, psi0, off0, r, cols, th=.03, ribs=5, a0=-2.2, a1=2.2):      # a flat scalloped fan opening away from the neck, ribbed in two colours (a shell, a leaf)
+    def fan(s, s0, psi0, off0, r, cols, th=.03, ribs=5, a0=-2.2, a1=2.2, ks=1.):      # a flat scalloped fan opening away from the neck, ribbed in two colours (a shell, a leaf)
         A, Rr = np.meshgrid(np.linspace(a0, a1, ribs * 6 + 1), np.linspace(0, 1, 5), indexing='ij'); k = (A - a0) / (a1 - a0) * ribs
         rr = Rr * r * (1 + .10 * np.abs(np.sin(np.pi * k))); col = np.where((np.abs((k % 1) - .5) > .40)[..., None], cols[1], cols[0]).reshape(-1, 3)
-        Pm = np.stack([(s0 + rr * np.cos(A)).ravel(), (psi0 + rr * np.sin(A) / .4).ravel(), (off0 + th * np.sqrt(np.clip(1 - Rr ** 4, 0, 1))).ravel()], -1)
+        Pm = np.stack([(s0 + rr * np.cos(A) * ks).ravel(), (psi0 + rr * np.sin(A) / .4).ravel(), (off0 + th * np.sqrt(np.clip(1 - Rr ** 4, 0, 1))).ravel()], -1)
         s._add(Pm, quads(A.shape[0], 5), col)
 
 
@@ -157,35 +159,35 @@ def wear(name, B):
     elif name in ('mint', 'kongi'):     # 민트: cream pyjamas with a round collar and two mint buttons. 콩이: a longer lilac smock, wooden buttons, a pocket with three seedlings.
         long = name == 'kongi'; cl, co, bt = (h('#DDA4DE'), h('#E9BCEA'), h('#E0A848')) if long else (h('#FBE8CB'), h('#FFF5E2'), h('#7DBF9E'))
         t = np.linspace(0, 1, 12)[:, None]; j = np.linspace(-1, 1, 37)[None, :]
-        W.grid(.05 + (1.46 if long else 1.24) * t + 0 * j, j * np.pi * .985, .012, .05, cl)
-        for k in (-1, 1): W.ball(.115, k * .47, .045, .115, co, (1.55, .85, .32))
-        for sv in (.36, .56): W.ball(sv, -.10 if long else 0, .05, .05, bt, (1, 1, .6))
+        W.grid(.05 + (1.46 if long else 1.50) * t + 0 * j, j * np.pi * .985, .012, .05, cl)
+        for k in (-1, 1): W.ball(.20, k * .47, .03, .115, co, (1.55, .85, .24))
+        for sv in (.42, .60): W.ball(sv, -.10 if long else 0, .05, .042, bt, (1, 1, .6))
         if long:
             tt = np.linspace(0, 1, 5)[:, None]; u = np.linspace(-1, 1, 7)[None, :]
-            W.grid(.46 + .24 * tt + 0 * u, .62 + u * .30 * np.sqrt(1 - .5 * sm(.4, 1, tt) ** 2), .055, .025, h('#D08ED4'))
+            W.grid(.52 + .24 * tt + 0 * u, .50 + u * .30 * np.sqrt(1 - .5 * sm(.4, 1, tt) ** 2), .055, .025, h('#D08ED4'))
             for dp in (-.2, 0, .2):
-                W.ball(.42, .62 + dp, .06, .022, h('#5FA83A'), (.6, 1.4, 1.4)); W.ball(.395, .62 + dp, .085, .03, h('#7CC83A'), (1.5, .7, .5))
+                W.ball(.50, .50 + dp, .07, .022, h('#7CC83A'), (.9, 1.1, .7))
     elif name == 'sora':       # a pale yellow sailor collar coming to a point on the chest, a white stripe along its hem, a coral shell hanging from the point
-        t = np.linspace(0, 1, 6)[:, None]; j = np.linspace(-1, 1, 41)[None, :]; hem = .26 + .34 * np.clip(1 - np.abs(j) * np.pi / 1.15, 0, 1) ** 1.2
+        t = np.linspace(0, 1, 6)[:, None]; j = np.linspace(-1, 1, 41)[None, :]; hem = .22 + .22 * np.clip(1 - np.abs(j) * np.pi / 1.15, 0, 1) ** 1.2      # (her body is so short that the game halves every length along it: all of this is drawn twice as long)
         W.grid(t * hem, j * np.pi * .985, .012, .045, h('#FBE9A2'))
-        W.grid(hem * (.70 + .14 * t), j * np.pi * .985, .05, .012, h('#FFFDF2'))
-        W.ball(.56, 0, .05, .04, h('#F2B84A')); W.fan(.60, 0, .04, .17, (h('#F58E84'), h('#FBB8AC')), .04)
+        W.grid(hem * (.66 + .16 * t), j * np.pi * .985, .05, .012, h('#FFFDF2'))
+        W.ball(.40, 0, .05, .04, h('#F2B84A'), (1, 2, 1)); W.fan(.44, 0, .04, .15, (h('#F58E84'), h('#FBB8AC')), .04, ks=2.)
     elif name == 'jadu':       # 살구's waistcoat in peach, closed with two wooden toggles, a sprig of flowers stitched on each front
         t = np.linspace(0, 1, 9)[:, None]; j = np.linspace(0, 1, 41)[None, :]; gap = .10 + .55 * (1 - t) ** 1.6
-        W.grid(.12 + .66 * t + 0 * j, gap + (2 * np.pi - 2 * gap) * j, .012, .05, h('#FBD9B0'))
-        for sv in (.52, .68): W.ball(sv, 0, .045, .05, h('#B8722E'), (2.0, .55, .6))
+        W.grid(.12 + 1.16 * t + 0 * j, gap + (2 * np.pi - 2 * gap) * j, .012, .05, h('#FBD9B0'))      # (twice as long as it comes out: her body is short, like 소라's)
+        for sv in (.82, 1.06): W.ball(sv, 0, .045, .05, h('#B8722E'), (2.0, 1.1, .6))
         for k in (-1, 1):
-            for ds, dp, c_ in ((.0, .0, '#FFF6E8'), (.06, .12, '#F4A0AC'), (-.05, .14, '#FFF6E8'), (.11, .02, '#8CB85A')): W.ball(.58 + ds, k * (.62 + dp), .058, .026, h(c_), (1, 1, .5))
+            for ds, dp, c_ in ((.0, .0, '#FFF6E8'), (.06, .12, '#F4A0AC'), (-.05, .14, '#FFF6E8'), (.11, .02, '#8CB85A')): W.ball(.96 + ds * 2, k * (.66 + dp), .058, .028, h(c_), (1, 2, .5))
     elif name == 'rosie':      # a scalloped cream collar with a strawberry at the throat, a blueberry apron with a cream pocket and a scalloped cream hem; no bow
         j = np.linspace(-1, 1, 49)[None, :]; t = np.linspace(0, 1, 5)[:, None]
         W.grid(t * (.13 + .035 * np.abs(np.sin(j * np.pi * 7))), j * np.pi * .985, .012, .04, h('#FFF6E2'))
-        W.ball(.21, 0, .05, .062, h('#F2706C'), (.85, 1.15, .7)); W.ball(.145, 0, .075, .04, h('#6FAE4A'), (1.4, .6, .45))
-        W.ring(.46, .035, .016, .010, h('#4E4284'))
+        W.ball(.23, 0, .05, .085, h('#F2706C'), (.85, 1.15, .7)); W.ball(.14, 0, .085, .052, h('#6FAE4A'), (1.4, .6, .45))
+        W.ring(.31, .035, .016, .010, h('#4E4284'))
         t = np.linspace(0, 1, 9)[:, None]; u = np.linspace(-1, 1, 33)[None, :]; hw = .62 + .50 * sm(0, .5, t)
-        W.grid(.44 + (.50 + .03 * np.abs(np.sin(u * 9.4))) * t, u * hw, .012, .012, h('#FFF6E2'))               # the cream edge showing under the hem
-        W.grid(.44 + (.46 + .03 * np.abs(np.sin(u * 9.4))) * t, u * hw * .97, .026, .05, h('#4E4284'))
+        W.grid(.29 + (.48 + .03 * np.abs(np.sin(u * 9.4))) * t, u * hw, .012, .012, h('#FFF6E2'))               # the cream edge showing under the hem
+        W.grid(.29 + (.44 + .03 * np.abs(np.sin(u * 9.4))) * t, u * hw * .97, .026, .05, h('#4E4284'))
         t = np.linspace(0, 1, 6)[:, None]; u = np.linspace(-1, 1, 11)[None, :]
-        W.grid(.54 + .26 * t + 0 * u, u * .50 * np.sqrt(1 - .5 * sm(.5, 1, t) ** 2), .075, .028, h('#FBEAD2'))
+        W.grid(.39 + .24 * t + 0 * u, u * .50 * np.sqrt(1 - .5 * sm(.5, 1, t) ** 2), .075, .028, h('#FBEAD2'))
     elif name == 'gyeoja':     # an olive waistcoat with lapels, two buttons and pocket flaps; a white chest blaze showing below it
         t = np.linspace(0, 1, 9)[:, None]; j = np.linspace(0, 1, 41)[None, :]; gap = .10 + .50 * (1 - t) ** 1.6
         W.grid(.12 + .70 * t + 0 * j, gap + (2 * np.pi - 2 * gap) * j, .012, .05, h('#6E7A32'))
@@ -218,21 +220,21 @@ def build_hat(name, H):
     mb = MB(); h = hexc; rx, rv = H.sp['rx'], H.sp['rv']
     on = lambda X, V, lift=0.: H.at(X, V)[0] + H.at(X, V)[1] * lift
     if name == 'mint':         # a peach nightcap: a fat crescent over the crown, its tail falling to one side with a cream pompom on the end
-        pts = cr3([on(-.86, .40, .02), on(-.56, .88, .03), on(-.06, 1.0, .05) + [0, .11, -.02], on(.42, .93, .04) + [0, .10, -.04], np.array([.37, .29, .13]), np.array([.47, .15, .11])], 7)
-        tk = np.linspace(0, 1, len(pts)); ra = np.interp(tk, [0, .2, .45, .7, .88, 1], [.07, .17, .215, .19, .12, .07])
+        pts = cr3([on(-.80, .52, .02), on(-.52, .90, .03) + [0, .04, 0], on(-.06, 1.0, .05) + [0, .15, -.02], on(.42, .93, .04) + [0, .13, -.04], np.array([.41, .32, .13]), np.array([.50, .19, .11])], 7)
+        tk = np.linspace(0, 1, len(pts)); ra = np.interp(tk, [0, .2, .45, .7, .88, 1], [.07, .16, .195, .175, .12, .075])
         ra = ra * np.sqrt(np.clip(1 - sm(.10, 0, tk) ** 2, .05, 1)); v, f, t, ph = sweep(pts, ra, ra * .62, 14, up=(0, 0, 1))
-        mb.add(v, f, None, P.mix(np.broadcast_to(h('#F5A28C'), (len(v), 3)).copy(), h('#E88C78'), (np.abs(((t * 6 + .08 * np.cos(ph)) % 1) - .5) < .10) * 1.))
-        v, f, _ = blob(np.array([.50, .10, .11]), (.095, .095, .085), nr=8, ns=12); mb.add(v, f, None, h('#FBE9D6'))
+        mb.add(v, f, None, P.mix(np.broadcast_to(h('#F5A28C'), (len(v), 3)).copy(), h('#DF7F6C'), (np.abs(((t * 7 + .10 * np.cos(ph)) % 1) - .5) < .08) * 1.))
+        v, f, _ = blob(np.array([.535, .12, .11]), (.115, .115, .10), nr=8, ns=12); mb.add(v, f, None, h('#FBE9D6'))
     elif name == 'gyeoja':     # a burgundy beret pulled down over one ear, with its little stalk
         c = on(-.26, .78, .0) + [0, .03, .03]; a_ = math.radians(16); A = np.array([[math.cos(a_), math.sin(a_), 0], [-math.sin(a_), math.cos(a_), 0], [0, 0, 1.]])
         v, f, d = blob(c, (.30, .15, .115), A, nr=10, ns=18); mb.add(v, f, None, np.where(d[:, 1:2] < -.55, h('#7E2438'), h('#9A2F45')))
         v, f, _, _ = sweep([c + [-.02, .11, .05], c + [-.03, .17, .06], c + [-.01, .20, .06]], [.022, .020, .016], segs=6); mb.add(v, f, None, h('#7E2438'))
     elif name == 'jadu':       # a cream flower clipped by one ear, a yellow heart and a green leaf
-        c = on(.50, .66, .035); n_ = H.at(.50, .66)[1]; e1 = np.array([1., 0, 0]); e1 = e1 - n_ * (e1 @ n_); e1 /= np.linalg.norm(e1); e2 = np.cross(n_, e1); A = np.array([e1, e2, n_])
-        v, f, _ = blob(c + (e1 * .085 - e2 * .085) - n_ * .008, (.085, .04, .014), np.array([nrm(e1 - e2), nrm(e1 + e2), n_]), nr=6, ns=10); mb.add(v, f, None, h('#5FA83A'))
+        c = on(.50, .66, .04); n_ = H.at(.50, .66)[1]; e1 = np.array([1., 0, 0]); e1 = e1 - n_ * (e1 @ n_); e1 /= np.linalg.norm(e1); e2 = np.cross(n_, e1); A = np.array([e1, e2, n_])
+        v, f, _ = blob(c + (e1 * .10 - e2 * .10) - n_ * .008, (.10, .048, .014), np.array([nrm(e1 - e2), nrm(e1 + e2), n_]), nr=6, ns=10); mb.add(v, f, None, h('#5FA83A'))
         for k in range(5):
-            a_ = math.radians(90 + 72 * k); v, f, _ = blob(c + (e1 * math.cos(a_) + e2 * math.sin(a_)) * .062, (.05, .05, .02), A, nr=6, ns=10); mb.add(v, f, None, h('#FFF6E4'))
-        v, f, _ = blob(c + n_ * .012, (.033, .033, .022), A, nr=6, ns=10); mb.add(v, f, None, h('#F2B63A'))
+            a_ = math.radians(90 + 72 * k); v, f, _ = blob(c + (e1 * math.cos(a_) + e2 * math.sin(a_)) * .075, (.062, .062, .022), A, nr=6, ns=10); mb.add(v, f, None, h('#FFF6E4'))
+        v, f, _ = blob(c + n_ * .014, (.04, .04, .026), A, nr=6, ns=10); mb.add(v, f, None, h('#F2B63A'))
     elif name == 'kongi':      # a knitted cream headband from temple to temple, a leaf standing up from it
         pts = cr3([on(X, V, .012) for X, V in ((-.90, .30), (-.62, .76), (0, .90), (.62, .76), (.90, .30))], 8); tk = np.linspace(0, 1, len(pts))
         v, f, t, ph = sweep(pts, .082 * np.sqrt(np.clip(1 - (2 * tk - 1) ** 6, .1, 1)), .05, 12, up=(0, 0, 1))

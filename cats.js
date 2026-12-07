@@ -32,8 +32,8 @@ const CATS=[
  {hs:1.08,b:0,nap:.2,paddle:.9,w:2,at:CHEST,look:{iris:'#5E9A2C',w:1.02,h:.84,tilt:14,open:1,mouth:'w',prop:'yarn'},
   lie:up([[.50,.92],[.48,1.38],[.50,1.84],[.52,2.26],[.56,2.56]],[.50,.47,0,-4,0,0],[[0,0,0],[1.02,2.82,.16],[1.60,2.74,.17],[1.66,2.30,.17],[1.28,2.36,.16]],1,{pr:[1.42,2.52,.3,20],tr:[.9,95]})},
  // 모카, O4: a round loaf of a cat on her back, paws on her apron
- {hs:1.4,b:1,nap:.97,paddle:0,w:2,at:CHEST,look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'bread'},
-  lie:up([[1.0,1.0],[1.0,1.18],[1.0,1.36],[1.0,1.52],[1.0,1.66]],[1.0,.52,0,0,0,0],null,1.75,{s:1.5,fs:1.2,pr:[1.0,1.42,.44,8]})},
+ {hs:1.62,b:1,nap:.97,paddle:0,w:2,at:CHEST,look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'bread'},
+  lie:up([[1.0,1.0],[1.0,1.18],[1.0,1.36],[1.0,1.52],[1.0,1.66]],[1.0,.54,0,0,0,0],null,1.95,{s:1.5,fs:1.2,pr:[1.0,1.42,.44,8]})},
  // 후추, I3: on her back, front paws on the end of her scarf
  {hs:1.14,b:2,nap:.6,paddle:.25,w:1,at:CHEST,look:{iris:'#A77BD0',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',worry:1,bs:2.8,ms:1.5,prop:'scarf'},
   lie:up([[.50,.90],[.46,1.35],[.53,1.85],[.50,2.28],[.50,2.60]],[.50,.46,0,8,0,0],null,.98)},
@@ -41,33 +41,33 @@ const CATS=[
  {hs:1.06,b:3,nap:.5,paddle:.1,w:1,at:CHEST,look:{iris:'#E8B420',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
   lie:up([[.50,.92],[.47,1.58],[.53,2.28],[.49,2.98],[.50,3.58]],[.50,.47,0,5,0,-4],null,1,{pr:[.50,2.06,.42,-8]})},
  // 토리, S4: draped in an L, chin on her paws at the right, the plume of her tail out to the left
- {hs:1.14,b:4,nap:.06,paddle:1,w:3,at:CHIN,look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
+ {hs:1.28,b:4,nap:.06,paddle:1,w:3,at:CHIN,look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
   lie:pose([[2.02,.52],[1.62,.48],[1.42,.82],[1.44,1.22],[1.46,1.52]],[2.50,.50,0,12,0,-6],[[90,0,.55,0,-90],[90,0,.55,0,-90],[100,0,.8,0,120],[80,0,.8,0,-120]],
-   [[0,0,0],[1.00,1.66,.17],[.60,1.64,.17],[.27,1.44,.16],[.22,1.12,.14]],[180,180],1,[1.72,.34,.4,8],[.88,90])},
+   [[0,0,0],[1.00,1.66,.17],[.60,1.64,.17],[.27,1.44,.16],[.22,1.12,.14]],[180,180],1.06,[1.72,.34,.4,8],[.88,90])},
  // 민트, T4: on her back with her head lolled to one side on her paws, belly and feet below, tail swept round on the other side
- {hs:1.08,b:5,nap:.9,paddle:0,w:3,at:CHIN,look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
-  lie:pose([[.98,.50],[1.38,.46],[1.56,.80],[1.52,1.22],[1.50,1.54]],[.50,.52,0,-35,0,8],[[90,0,.55,0,-90],[90,0,.55,0,-90],[84,49,.9,0,-40],[96,49,.9,0,40]],
-   [[0,0,0],[2.12,.58,.18],[2.62,.74,.18],[2.84,.42,.16],[2.56,.16,.12]],[0,0],1.05,[0,0,0,0],[.42,100])},
+ {hs:1.22,b:5,nap:.9,paddle:0,w:3,at:CHIN,look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
+  lie:pose([[1.04,.50],[1.40,.46],[1.56,.80],[1.52,1.22],[1.50,1.54]],[.52,.47,0,-24,0,6],[[90,0,.68,0,-90],[90,0,.68,0,-90],[84,49,.9,0,-40],[96,49,.9,0,40]],
+   [[0,0,0],[2.06,.56,.18],[2.60,.78,.18],[2.86,.40,.16],[2.48,.14,.12]],[0,0],1.12,[0,0,0,0],[.38,112])},
  // 소라, I2: a head and a round tummy
- {hs:1.14,b:2,nap:.35,paddle:.5,w:1,at:[.15,.15,.93,.93],look:{iris:'#6C8CE8',dk:'#1F2F7A',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',bs:2.8,ms:1.5},
-  lie:up([[.50,.92],[.50,1.12],[.50,1.32],[.50,1.50],[.50,1.64]],[.50,.47,0,0,0,0],[[0,0,0],[.50,1.78,.1],[.50,1.86,.1],[.53,1.92,.1],[.57,1.95,.1]],1)},
+ {hs:1.14,b:2,nap:.35,paddle:.5,w:1,at:[.62,.62,.93,.93],look:{iris:'#6C8CE8',dk:'#1F2F7A',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',bs:2.2,ms:1.5},
+  lie:up([[.50,.82],[.50,1.04],[.50,1.26],[.50,1.46],[.50,1.62]],[.50,.46,0,0,0,0],[[0,0,0],[.50,1.72,.1],[.50,1.78,.1],[.52,1.83,.1],[.55,1.86,.1]],1.12,{s:1.5})},
  // 자두, L3: sitting up, the great plume of her tail filling the foot
- {hs:1.08,b:0,nap:.35,paddle:.5,w:2,at:CHEST,look:{iris:'#5E9A2C',w:1,h:.9,tilt:10,open:1,mouth:'w'},
-  lie:up([[.50,.92],[.50,1.14],[.50,1.36],[.52,1.54],[.54,1.66]],[.50,.47,0,-4,0,0],[[0,0,0],[1.00,1.84,.2],[1.58,1.74,.22],[1.62,1.32,.2],[1.22,1.38,.16]],1.02,{tr:[.85,95]})},
+ {hs:1.08,b:0,nap:.35,paddle:.5,w:2,at:CHEST,look:{iris:'#5E9A2C',sz:1,w:1,h:.8,tilt:12,open:1,mouth:'w'},
+  lie:up([[.50,.80],[.50,1.04],[.50,1.28],[.51,1.48],[.52,1.64]],[.50,.46,0,-4,0,0],[[0,0,0],[1.12,1.72,.22],[1.58,1.62,.24],[1.60,1.28,.22],[1.24,1.34,.16]],1.1,{tr:[.88,118]})},
  // 로지, P5: as round as 모카 across the top two rows, hips and tail tip flopped into the foot
- {hs:1.45,b:1,nap:.8,paddle:.1,w:2,at:CHEST,look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
-  lie:up([[1.0,.98],[1.0,1.30],[.86,1.74],[.62,2.14],[.52,2.52]],[1.0,.52,0,0,0,0],[[0,0,0],[.62,2.80,.12],[.82,2.84,.12],[.92,2.70,.12],[.90,2.56,.12]],1.75,{s:1.5,fb:.58})},
+ {hs:1.68,b:1,nap:.8,paddle:.1,w:2,at:CHEST,look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
+  lie:up([[1.0,.98],[1.0,1.36],[.96,1.72],[.62,2.14],[.50,2.48]],[1.0,.54,0,0,0,0],[[0,0,0],[.70,2.64,.12],[.84,2.66,.12],[.90,2.56,.12],[.88,2.46,.12]],1.95,{s:1.5,fb:.48})},
  // 겨자, L5: long and straight, arms folded, his tail curled into the foot
- {hs:1.06,b:3,nap:.4,paddle:.1,w:2,at:CHEST,look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
-  lie:up([[.50,.92],[.47,1.60],[.53,2.30],[.50,3.00],[.54,3.56]],[.50,.47,0,4,0,3],[[0,0,0],[1.02,3.84,.18],[1.60,3.74,.2],[1.64,3.30,.18],[1.26,3.36,.15]],1,{tr:[.9,95]})},
+ {hs:1.18,b:3,nap:.4,paddle:.1,w:2,at:CHEST,look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
+  lie:up([[.50,.92],[.47,1.60],[.53,2.30],[.50,3.00],[.54,3.56]],[.50,.47,0,4,0,3],[[0,0,0],[1.02,3.74,.18],[1.56,3.66,.2],[1.60,3.28,.18],[1.24,3.34,.15]],1.08,{tr:[.9,95]})},
  // 다리, N5: draped over a corner, chin on her paws at the left, her long tail out to the right
- {hs:1.14,b:4,nap:.1,paddle:.8,w:4,at:CHIN,loose:1,look:{iris:'#E8A21E',sz:1.04,w:.96,h:.9,tilt:14,open:1,mouth:'w',fang:1},
+ {hs:1.3,b:4,nap:.1,paddle:.8,w:4,at:CHIN,loose:1,look:{iris:'#E8A21E',sz:.92,w:1,h:.8,tilt:16,open:1,mouth:'w',fang:1},
   lie:pose([[.98,.52],[1.38,.48],[1.58,.82],[1.56,1.22],[1.54,1.52]],[.50,.50,0,-12,0,6],[[90,0,.55,0,90],[90,0,.55,0,90],[100,0,.8,0,120],[80,0,.8,0,-120]],
-   [[0,0,0],[2.15,1.62,.18],[2.85,1.66,.18],[3.45,1.56,.16],[3.82,1.22,.12]],[180,180],1,[0,0,0,0],[.88,-90])},
+   [[0,0,0],[2.15,1.60,.2],[2.85,1.64,.2],[3.45,1.56,.18],[3.80,1.24,.12]],[180,180],1.1,[0,0,0,0],[.88,-90])},
  // 콩이, T5: like 민트 with a longer middle
- {hs:1.08,b:5,nap:.7,paddle:.1,w:3,at:[-.5,-.27,.95,.95],look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
-  lie:pose([[.98,.50],[1.40,.48],[1.56,1.00],[1.50,1.90],[1.50,2.56]],[.50,.52,0,-35,0,8],[[90,0,.55,0,-90],[90,0,.55,0,-90],[84,49,.9,0,-40],[96,49,.9,0,40]],
-   [[0,0,0],[2.12,.58,.18],[2.62,.74,.18],[2.84,.42,.16],[2.56,.16,.12]],[0,0],1.05,[0,0,0,0],[.24,100])}];
+ {hs:1.22,b:5,nap:.7,paddle:.1,w:3,at:[-.5,-.27,.95,.95],look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
+  lie:pose([[1.04,.50],[1.42,.48],[1.56,1.00],[1.50,1.90],[1.50,2.56]],[.52,.47,0,-24,0,6],[[90,0,.68,0,-90],[90,0,.68,0,-90],[84,49,.9,0,-40],[96,49,.9,0,40]],
+   [[0,0,0],[2.06,.56,.18],[2.60,.78,.18],[2.86,.40,.16],[2.48,.14,.12]],[0,0],1.08,[0,0,0,0],[.22,112])}];
 // The same cat lying the other way on the mirrored shape: every x and every turn the other way round, left legs doing what the right ones did.
 function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[I.tl+i*3]=W-p[I.tl+i*3];}
  q[I.hd]=W-p[I.hd];q[I.hd+3]=-p[I.hd+3];q[I.hd+5]=-p[I.hd+5];q[I.rl]=-p[I.rl];q[I.rl+1]=-p[I.rl+1];q[I.pr]=W-p[I.pr];q[I.pr+3]=Math.PI-p[I.pr+3];q[I.tr+1]=-p[I.tr+1];
@@ -171,7 +171,7 @@ function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=
  if(off){const nx=lx/(a*a+1e-4),ny=(ly-.42*h)/(.3364*h*h+1e-4),nl=Math.hypot(nx,ny)+1e-9;lx+=nx/nl*off;ly+=ny/nl*off;}
  const k=c.kp[i]+(c.kp[i+1]-c.kp[i])*r;if(k>.01&&lx<-.9/k)lx=-.9/k;else if(k<-.01&&lx>-.9/k)lx=-.9/k; // never fold through the inside of a bend
  out[0]=c.px[i]+(c.px[i+1]-c.px[i])*r+ext*c.tx[e]+lx*tz;out[1]=Math.max(c.fl+.002,ly+lift+c.py[i]+(c.py[i+1]-c.py[i])*r);out[2]=c.pz[i]+(c.pz[i+1]-c.pz[i])*r+ext*c.tz[e]-lx*tx;}
-const TR=new Float32Array(180),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
+const TF=32,TR=new Float32Array(TF*9),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
 function spine(c,A){for(let j=0;j<49;j++){const f=j/48*4,i=Math.min(3,f|0),u=f-i,X=k=>k<0?2*A[0]-A[2]:k>4?2*A[8]-A[6]:A[k*2],Z=k=>k<0?2*A[1]-A[3]:k>4?2*A[9]-A[7]:A[k*2+1];
   DX[j]=cr(X(i-1),X(i),X(i+1),X(i+2),u);DZ[j]=cr(Z(i-1),Z(i),Z(i+1),Z(i+2),u);DL[j]=j?DL[j-1]+Math.hypot(DX[j]-DX[j-1],DZ[j]-DZ[j-1]):0;}
  const L=DL[48];for(let i=0,j=0;i<NS;i++){const l=L*i/(NS-1);while(j<47&&DL[j+1]<l)j++;const r=(l-DL[j])/(DL[j+1]-DL[j]||1);c.px[i]=DX[j]+(DX[j+1]-DX[j])*r+Math.sin(i*.55-c.t*13)*c.wob*.05*(i/NS);c.pz[i]=DZ[j]+(DZ[j+1]-DZ[j])*r;}
@@ -185,7 +185,7 @@ export function say(c,kind,secs=1.6){c.emo=kind;c.emoUntil=c.t+secs;}
 const nearest=(c,x,z)=>{let best=0,bd=1e9;for(let i=0;i<NS;i++){const d=Math.hypot(x-c.px[i],z-c.pz[i]);if(d<bd){bd=d;best=i;}}return best;};
 // Gripped where it was pressed (by the scruff from the keyboard): that spot follows the hand, the rest hangs from it.
 export function lift(c,at){let b=5;if(at&&Math.hypot(at.x-c.A[I.hd],at.z-c.A[I.hd+1])<.5){b=0;c.gx=c.A[I.hd];c.gz=c.A[I.hd+1];}else{if(at)b=nearest(c,at.x,at.z);c.gx=c.px[b];c.gz=c.pz[b];}
- c.prL=c.L*b/(NS-1);c.held=true;c.G=hang(c);
+ c.prL=(c.L||0)*b/(NS-1);c.held=true;c.G=hang(c);
  c.sqv=-2.5;c.alert=c.t+99;c.wob=1;if(c.b!==1)say(c,['?','','!','?','note','zzz'][c.b],1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
 export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.b===1?1.5:c.b===5?2.5:5);c.land=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
 export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(Math.hypot(local.x-h[I.hd],local.z-h[I.hd+1])<.5){c.hsqT=1;c.prT=0;}else{c.prL=c.L*nearest(c,local.x,local.z)/(NS-1);c.prT=1;}
@@ -262,10 +262,10 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  { // tail: a tube swept along its own curve, rooted in the rump
   const m=c.tail,P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3,e=NS-1,q=A,o=I.tl;if(A[I.tr]>.999){q[o]=c.px[e]-c.tx[e]*.12;q[o+1]=c.pz[e]-c.tz[e]*.12;q[o+2]=Math.max(.13,c.tr0*.9)*c.hm+c.py[e];}else{sk(c,A[I.tr]*L,L,Math.sin(A[I.tr+1]),Math.cos(A[I.tr+1]),-c.tr0*.7,_o);q[o]=_o[0];q[o+1]=_o[2];q[o+2]=Math.max(_o[1],c.fl+c.tr0*.7);}
   const C=(d,f)=>{const i=Math.min(3,f|0),u=f-i,g=n=>q[o+Math.max(0,Math.min(4,n))*3+d];return cr(g(i-1),g(i),g(i+1),g(i+2),u);};let nx=0,ny=1,nz=0;
-  for(let r=0;r<20;r++){const f=r/19*4,f2=Math.min(4,f+.05),f1=Math.max(0,f-.05),w=r*9;_x.set(C(0,f2)-C(0,f1),C(2,f2)-C(2,f1),C(1,f2)-C(1,f1)).normalize();
+  for(let r=0;r<TF;r++){const f=r/(TF-1)*4,f2=Math.min(4,f+.05),f1=Math.max(0,f-.05),w=r*9;_x.set(C(0,f2)-C(0,f1),C(2,f2)-C(2,f1),C(1,f2)-C(1,f1)).normalize();
    const dn=nx*_x.x+ny*_x.y+nz*_x.z;nx-=_x.x*dn;ny-=_x.y*dn;nz-=_x.z*dn;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
    TR[w]=C(0,f);TR[w+1]=C(2,f);TR[w+2]=C(1,f);TR[w+3]=nx;TR[w+4]=ny;TR[w+5]=nz;TR[w+6]=ny*_x.z-nz*_x.y;TR[w+7]=nz*_x.x-nx*_x.z;TR[w+8]=nx*_x.y-ny*_x.x;}
-  for(let i=0;i<k;i++){const f=P[i*3]*19,w=Math.min(18,f|0)*9,u=f-w/9,rad=P[i*3+2],cp=Math.cos(P[i*3+1])*rad,sp=Math.sin(P[i*3+1])*rad,G=d=>TR[w+d]+(TR[w+9+d]-TR[w+d])*u;
+  for(let i=0;i<k;i++){const f=P[i*3]*(TF-1),w=Math.min(TF-2,f|0)*9,u=f-w/9,rad=P[i*3+2],cp=Math.cos(P[i*3+1])*rad,sp=Math.sin(P[i*3+1])*rad,G=d=>TR[w+d]+(TR[w+9+d]-TR[w+d])*u;
    B[i*3]=G(0)+cp*G(6)+sp*G(3);B[i*3+1]=Math.max(c.fl+.01,G(1)+cp*G(7)+sp*G(4));B[i*3+2]=G(2)+cp*G(8)+sp*G(5);}
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}
  // -- legs grow out of the body surface

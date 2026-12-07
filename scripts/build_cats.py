@@ -556,32 +556,32 @@ def ears(base, **kw):
 # The seven newer cats (concept/cats/v3). 민트 is a new design; the other six keep the skull, ears and build of the cat they are drawn from
 # and change the coat, the markings, the clothes and what they wear on their heads.
 # tail: plume = a feathery brush drawn out to a point (how far the fur locks stand off the edge), instead of a plain tube.
-for k_, tl_ in (('salgu', dict(tail_r=.15)), ('tori', dict(tail_r=.17, tail=dict(plume=.4), tail_col=tip_tail('#F0923A', '#FCECD2', .70))), ('moka', dict(girth=(1.04, 1.1))),
+for k_, tl_ in (('salgu', dict(tail_r=.15)), ('tori', dict(tail_r=.24, tail=dict(plume=.7), tail_col=tip_tail('#F0923A', '#FCECD2', .70))), ('moka', dict(girth=(1.04, 1.1))),
                 ('huchu', dict(girth=(1.05, 1.04))), ('bam', dict()), ):
     CATS[k_].update(tl_)
 CATS['tori']['girth'] = (.97, .95)
 CATS.update(
-    mint=dict(id=5, shade=(.74, .78, .76), fur='#8CC5A6', paw='#FBEBD3', stripe=None, whisk='#8A6470', tail_r=.19, tail=dict(plume=.4), tail_col=plain_tail('#8CC5A6'), mouth=-.30, girth=(1.02, 1.04),
+    mint=dict(id=5, shade=(.82, .74, .68), fur='#93C3A2', paw='#FFF5E2', legfur='#FBE8CB', stripe=None, whisk='#8A6470', tail_r=.28, tail=dict(plume=.8), tail_col=plain_tail('#93C3A2'), mouth=-.30, girth=(1.02, 1.04),
         head=dict(rx=.46, rv=.33, rf=.34, ew=.80, cheek=[(.13, -.36, .45)], top=.08, sq=.84, hz=.34, tilt=0,
                   bumps=[(.15, -.20, .04, .10), (0, -.44, .03, .14), (.58, -.42, .035, .22)]),
         eye=dict(x=.40, v=.10, r=.112, roll=-6, lin=-62, lout=62, up=10, lo=30, e=.35, lid=('#8CC5A6', '#8CC5A6'), lashw=.16),
         nose=dict(v=-.10, w=.034, col='#F29A9A'),
-        ears=[dict(side=sd, x=.63, v=.62, splay=36, h=.17, w=.15, pw=.70, lean=.03, tz=.6, back='#8CC5A6', inner='#F7E4CC', tuft='#FFF6E8') for sd in (-1, 1)],
+        ears=[dict(side=sd, x=.63, v=.62, splay=36, h=.17, w=.15, pw=.70, lean=.03, tz=.6, back='#93C3A2', inner='#F7E4CC', tuft='#FFF6E8') for sd in (-1, 1)],
         tufts=[(.97, -.02, 2, .06, .07), (.985, -.20, -10, .07, .075), (.95, -.38, -22, .075, .075), (.86, -.55, -38, .07, .07), (.70, -.70, -55, .06, .065)],
         whiskers=[(.42, -.22, 6, .20), (.42, -.31, -8, .20)], body=dict()),
-    sora=var('huchu', id=6, shade=(.76, .82, .94), fur='#93CDEF', paw='#FFFDF6', stripe=None, tail_r=.10, tail_col=plain_tail('#93CDEF'), mouth=-.42, girth=(1.05, 1.04),
+    sora=var('huchu', id=6, shade=(.84, .88, .97), fur='#93CDEF', paw='#FFFDF6', stripe=None, tail_r=.10, tail_col=plain_tail('#93CDEF'), mouth=-.42, girth=(1.05, 1.04),
         nose=dict(v=-.22, w=.042, col='#F79AA2'), ears=ears('huchu', back='#4666B8')),
-    jadu=var('salgu', id=7, shade=(.80, .66, .84), fur='#8E4E9C', paw='#FBF1F0', stripe=None, whisk='#F3E0F0', tail_r=.23, tail=dict(plume=.3), tail_col=tip_tail('#8E4E9C', '#FBF1F0', .80), mouth=-.40, girth=(1., 1.),
+    jadu=var('salgu', id=7, shade=(.80, .66, .84), fur='#8E4E9C', paw='#FBF1F0', stripe=None, whisk='#F3E0F0', tail_r=.27, tail=dict(plume=.7), tail_col=tip_tail('#8E4E9C', '#FBF1F0', .80), mouth=-.40, girth=(1., 1.),
         nose=dict(v=-.24, w=.044, col='#F08CA0'), ears=ears('salgu', back='#8E4E9C', inner='#F4A0AC', tuft='#C98AD6')),
     rosie=var('moka', id=8, shade=(.88, .68, .72), fur='#EE98AA', paw='#FBEAD2', whisk='#C46A80', tail_r=.11, tail_col=tip_tail('#EE98AA', '#C4506E', .45), mouth=-.17, girth=(1.04, 1.1),
-        nose=dict(v=-.02, w=.036, col='#F08A96'), ears=ears('moka', back='#EE98AA', tipc='#C4506E', inner='#F7A0A0', tuft='#FBD0D0')),
-    gyeoja=var('bam', id=9, shade=(.86, .68, .50), fur='#EDB840', paw='#FFF8EA', whisk='#8A5A2A', tail_r=.19, tail=dict(plume=.2), tail_col=tip_tail('#EDB840', '#FFF8EA', .78), mouth=-.33, girth=(1., 1.),
+        nose=dict(v=-.02, w=.036, col='#F08A96'), ears=ears('moka', back='#EE98AA', tipc='#C4506E', inner='#F7A0A0', tuft='#FBD0D0', h=.24, w=.20)),
+    gyeoja=var('bam', id=9, shade=(.86, .68, .50), fur='#EDB840', paw='#FFF8EA', whisk='#8A5A2A', tail_r=.19, tail=dict(plume=.4), tail_col=tip_tail('#EDB840', '#FFF8EA', .78), mouth=-.33, girth=(1., 1.),
         nose=dict(v=-.15, w=.044, col='#F08C8C'), ears=ears('bam', back='#EDB840', tipc='#B87A1E', inner='#F4A4A0', tuft='#FFE9B0')),
-    dari=var('tori', id=10, shade=(.72, .72, .90), fur='#3F5FC4', paw='#E9F0FC', whisk='#DCE8FB', tail_r=.19, tail=dict(plume=.4), tail_col=band_tail('#3F5FC4', '#2C2F80'), mouth=-.47, girth=(.97, .95),
+    dari=var('tori', id=10, shade=(.72, .72, .90), fur='#3F5FC4', paw='#E9F0FC', whisk='#DCE8FB', tail_r=.27, tail=dict(plume=.7), tail_col=band_tail('#3F5FC4', '#2C2F80'), mouth=-.47, girth=(.97, .95),
         nose=dict(v=-.31, w=.030, col='#F08CA0'),
         ears=[dict(CATS['tori']['ears'][0], back='#3F5FC4', inner='#F4A0B0', tuft='#F4F8FF'), dict(CATS['tori']['ears'][1], back='#2C2F80', inner='#B890C8', tuft='#F4F8FF')]),
 )
-CATS['kongi'] = var('mint', id=11, shade=(.76, .82, .62), fur='#6E9A3C', paw='#E8F0A4', whisk='#5E6A30', tail_col=plain_tail('#6E9A3C'),
+CATS['kongi'] = var('mint', id=11, shade=(.80, .78, .60), fur='#6E9A3C', paw='#EEF4B4', legfur='#E8F0A4', whisk='#5E6A30', tail_col=plain_tail('#6E9A3C'),
     nose=dict(v=-.10, w=.034, col='#E89090'), ears=ears('mint', back='#6E9A3C', inner='#F3EBC8', tuft='#F8F4D8'))
 
 

@@ -175,11 +175,11 @@ def head_tex(name, X, V, F, st, wob, E):
         ink = np.maximum(ink, stroke(X, V, [(0, -.30), (-.06, -.345), (-.15, -.34)], .015, (1, .4)))
         ink = np.maximum(ink, stroke(X, V, [(0, -.30), (.08, -.36), (.19, -.31), (.25, -.24)], .015, (1, .4)))
     elif name in ('mint', 'kongi'):      # 민트: a dark half-moon on the brow under her cap, cream from the eyes down. 콩이: three pale spots on the brow, a pale green face.
-        g, mk, cream, fr = (hexc('#8CC5A6'), hexc('#2F6F68'), hexc('#FBEBD3'), hexc('#D9A58C')) if name == 'mint' else (hexc('#6E9A3C'), hexc('#A8D24A'), hexc('#E2EE9A'), hexc('#9CB05A'))
+        g, mk, cream, fr = (hexc('#93C3A2'), hexc('#2F6F68'), hexc('#FBEBD3'), hexc('#D9A58C')) if name == 'mint' else (hexc('#6E9A3C'), hexc('#A8D24A'), hexc('#E2EE9A'), hexc('#9CB05A'))
         rgb = np.broadcast_to(g, X.shape + (3,)).copy()
         if name == 'mint': rgb = mix(rgb, mk, sm(-.03, .03, 1 - np.hypot((Xw - .06) / .30, (Vw - .86) / .36)) * (F > -.2))
         else:
-            for cx, cy, r in ((.02, .60, .13), (-.25, .54, .08), (.26, .56, .07)): rgb = mix(rgb, mk, sm(-.03, .03, 1 - np.hypot((Xw - cx) / .72, Vw - cy) / r) * (F > 0))
+            for cx, cy, r in ((.02, .58, .15), (-.27, .52, .09), (.28, .54, .08)): rgb = mix(rgb, mk, sm(-.03, .03, 1 - np.hypot((Xw - cx) / .72, Vw - cy) / r) * (F > 0))
         f = 1 - np.sqrt((Xw / .78) ** 2 + ((Vw + .66) / .60) ** 2)
         f = np.maximum(f, np.where((Vw < .12) & (Vw > -.4), 1 - np.abs(Xw) / (.05 + .12 * sm(.12, -.2, Vw)), -1) * .3)
         rgb = mix(rgb, cream, furry(f, ang, .06, 5, .03) * (F > 0))
@@ -221,7 +221,7 @@ def head_tex(name, X, V, F, st, wob, E):
     elif name == 'dari':      # 다리: cobalt, navy round the folded ear, an ice-pale blaze zigzagging down the brow into a pale muzzle
         ice = hexc('#E6EEFB'); co = hexc('#3F5FC4'); nv = hexc('#2C2F80')
         rgb = np.broadcast_to(ice, X.shape + (3,)).copy()
-        cx = .02 + .11 * (tri(Vw * 2.3 + .15) - .5); hw = .08
+        cx = .02 + .11 * (tri(Vw * 2.3 + .15) - .5); hw = .12
         vb = -.14 - .22 * np.abs(Xw) ** 1.5
         mo = furry(np.minimum((cx - hw) - Xw, Vw - vb), Vw * 1.3 - Xw, .05, 7)
         md = furry(np.minimum(Xw - (cx + hw), Vw - vb), Vw * 1.3 + Xw, .05, 7)
@@ -348,7 +348,7 @@ def body_tile(name, n=512):
         rgb = np.broadcast_to(hexc('#F9E8CB'), S.shape + (3,)).copy()
         rgb = mix(rgb, hexc('#9C6B43'), np.maximum(spot(.45, 1.7, .36, 1.0), spot(1.45, -1.5, .30, .9)))
     elif name in ('mint', 'kongi', 'sora', 'jadu', 'gyeoja'):      # one coat colour with a paler belly: narrow on some, right round the flanks on others
-        base, belly, w = dict(mint=('#8CC5A6', '#FBEBD3', .75), kongi=('#6E9A3C', '#E8F0A4', 1.15), sora=('#93CDEF', '#FFFDF6', 1.0), jadu=('#8E4E9C', '#DDB6E6', .34), gyeoja=('#EDB840', '#F6D068', .5))[name]
+        base, belly, w = dict(mint=('#93C3A2', '#FBEBD3', 1.5), kongi=('#6E9A3C', '#E8F0A4', 1.15), sora=('#93CDEF', '#FFFDF6', 1.0), jadu=('#8E4E9C', '#DDB6E6', .34), gyeoja=('#EDB840', '#F6D068', .5))[name]
         rgb = np.broadcast_to(hexc(base), S.shape + (3,)).copy()
         rgb = mix(rgb, hexc(belly), sm(.04, -.04, a - (w + wob * .15)))
     elif name == 'rosie':      # smooth pink, one big cream patch on the haunch
