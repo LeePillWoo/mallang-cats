@@ -2,7 +2,8 @@
 //   node scripts/film-flip.cjs <scene> [baseUrl] [outDir=screenshots/ubongo]
 //   flip    desktop: mouse carry + F, right-click and R in the hand, the flip button, keyboard only — then the rug finished
 //   phone   two hands on a phone: one finger holds, the other taps (turn), slides sideways or up-down (flip), taps the flip button
-//   list    the stage list, desktop and phone          sheet    every rug with one way to fill it, by difficulty, on one page
+//   list    the stage list (tier tabs), desktop and phone      sheet    every rug with one way to fill it, by tier, on one page (scripts/sheets.js)
+//   shapes  every hand-drawn rug, room by room                   chart    how hard each tier measures (scripts/sheets.js)
 // The whole page is filmed (screencast), with a caption for each key or click and a dot under each finger.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const [scene='flip',base='http://127.0.0.1:8791',out=path.join(__dirname,'..','screenshots','ubongo')]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));fs.mkdirSync(out,{recursive:true});
@@ -64,15 +65,11 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   const p=await plan(0);if(p.flip)await slide([70,660],110,0,'옆으로 쓱 — 좌우 뒤집기');for(let k=0;k<p.turns;k++)await tap([330,640],'톡 — 돌리기');
   const to=await spot(p.x,p.z);for(let k=1;k<=14;k++){f=[f[0]+(to[0]-f[0])*k/14,f[1]+(to[1]-f[1])*k/14,0];await tp('touchMove',[f]);await delay(40);}await delay(400);await toast('놓으면 철퍼덕');await tp('touchEnd',[[f[0],f[1],0]]);await delay(2200);
   await save('flip-phone',5,3);}
- else if(scene==='list'){await open('?stage=12');await ev(`for(const k of [0,1,2,3,4,5,8,9,16,17]){game.load(k);game.solve();}game.load(11);game.openStages();1`);await delay(700);await shot('stage-list-desktop.png');
-  await ev(`document.querySelector('#room-filter [data-room=moon]').click();1`);await delay(400);await shot('stage-list-moon.png');
-  await send('Emulation.setDeviceMetricsOverride',{width:412,height:880,deviceScaleFactor:2,mobile:true});await ev(`document.querySelector('#room-filter [data-room=all]').click();1`);await delay(600);await shot('stage-list-phone.png');}
- else if(scene==='sheet'){await open('?stage=1');await ev(`(async()=>{const P=await import('./puzzle.js'),S=28,rooms={sunny:'#efc15e',beach:'#7fcbb3',moon:'#a596d8',toyshop:'#e79a86'};
-   document.body.innerHTML='<style>body{background:#f7efe0;font-family:"Malgun Gothic",sans-serif;color:#51463a;margin:0;padding:24px}h1{margin:0 0 6px;font-size:26px}h2{margin:22px 0 10px;font-size:18px}.g{display:flex;flex-wrap:wrap;gap:12px}.r{background:#fffdf6;border-radius:14px;border-top:5px solid var(--room);padding:10px 12px;display:grid;gap:6px;justify-items:center;min-width:170px}.r b{font-size:14px}.r small{font-size:12px;color:#8a7f6b}.k{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:11px}.k i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:3px;vertical-align:-1px}</style><h1>말랑한 오후 · 우봉고 규칙 낮잠 자리 '+P.levels.length+'판</h1><div>판마다 나온 고양이(조각)로 빈틈없이 채운 풀이 하나. 색 = 고양이, ↔ = 뒤집어 놓은 조각, 위 띠 색 = 방.</div>';
-   for(const t of [0,1,2]){const h=document.createElement('h2');h.textContent=P.TIERS[t]+' — 고양이 '+(t+3)+'마리';const g=document.createElement('div');g.className='g';document.body.append(h,g);
-    P.levels.forEach((l,i)=>{if(l.tier!==t)return;const {first,count}=P.solve(l,2000),w=l.map[0].length,hh=l.map.length,col={};first.forEach(p=>p.cells.forEach(([x,y])=>col[x+','+y]=p));
-     let svg='<svg width="'+(w*S+4)+'" height="'+(hh*S+4)+'">';l.map.forEach((row,y)=>[...row].forEach((ch,x)=>{const p=col[x+','+y];if(ch!=='#')return;const c=P.pieceById[p.piece].color;svg+='<rect x="'+(x*S+2)+'" y="'+(y*S+2)+'" width="'+S+'" height="'+S+'" fill="'+c+'" stroke="#fffdf6" stroke-width="1.5"/>';
-      for(const [dx,dy,x1,y1,x2,y2] of [[1,0,1,0,1,1],[-1,0,0,0,0,1],[0,1,0,1,1,1],[0,-1,0,0,1,0]])if(col[(x+dx)+','+(y+dy)]!==p)svg+='<line x1="'+((x+x1)*S+2)+'" y1="'+((y+y1)*S+2)+'" x2="'+((x+x2)*S+2)+'" y2="'+((y+y2)*S+2)+'" stroke="#5b2b3a" stroke-width="2.4" stroke-linecap="round"/>';}));svg+='</svg>';
-     const d=document.createElement('div');d.className='r';d.style.setProperty('--room',rooms[l.room]);d.innerHTML='<small>'+String(i+1).padStart(2,'0')+' · '+P.ROOMS[l.room]+' · 풀이 '+(count>=2000?'2000+':count)+'</small><b></b>'+svg+'<div class="k">'+first.map(p=>'<span><i style="background:'+P.pieceById[p.piece].color+'"></i>'+P.pieceById[p.piece].name+(p.m?' ↔':'')+'</span>').join('')+'</div>';d.querySelector('b').textContent=l.name;g.append(d);});}})()`);
-  await delay(500);await shot(`levels-${await ev('document.querySelectorAll(".r").length')}.png`,true);}
+ else if(scene==='list'){await open('?order=list&stage=12');await ev(`for(const k of [0,1,2,3,4,5,8,9,16,17,30,31,60,85]){game.load(k);game.solve();}game.load(11);game.openStages();1`);await delay(700);await shot('stage-list-desktop.png');
+  await ev(`document.querySelector('#tier-tabs [data-tier="3"]').click();1`);await delay(400);await shot('stage-list-veryhard.png');
+  await ev(`document.querySelector('#tier-tabs [data-tier="1"]').click();document.querySelector('#room-filter [data-room=moon]').click();1`);await delay(400);await shot('stage-list-moon.png');
+  await send('Emulation.setDeviceMetricsOverride',{width:412,height:880,deviceScaleFactor:2,mobile:true});await ev(`document.querySelector('#room-filter [data-room=all]').click();document.querySelector('#tier-tabs [data-tier="0"]').click();1`);await delay(600);await shot('stage-list-phone.png');
+  await ev(`document.querySelector('#tier-tabs [data-tier="3"]').click();1`);await delay(400);await shot('stage-list-phone-veryhard.png');}
+ else if(['sheet','shapes','chart'].includes(scene)){await open('?stage=1');await ev(`import('./scripts/sheets.js').then(m=>{m[${JSON.stringify({sheet:'levelsSheet',shapes:'shapesSheet',chart:'chartSheet'}[scene])}]();return 1})`);
+  await delay(500);await shot({sheet:`levels-${await ev('document.querySelectorAll(".r").length')}.png`,shapes:'silhouettes.png',chart:'hardness-by-tier.png'}[scene],true);}
  console.log(JSON.stringify({scene,errors:errors.slice(0,6)}));await send('Browser.close');})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});
