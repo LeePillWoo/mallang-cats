@@ -28,23 +28,26 @@ const up=(sp,hd,tl,fat,o={})=>pose(sp,hd,[...mitts(sp,o.s),...feet(sp,o.fs)],tl|
 // The spine runs down the middle of the cells and ends well inside the last one, so the body is seen to lie on every cell it takes; test.cjs measures this.
 const CHEST=[.2,.2,.93,.93],CHIN=[-.5,-.27,.93,.93];
 const CATS=[
- // 살구, L4: sitting up on his back, the striped tail curled into the foot of the L
- {hs:1.16,b:0,nap:.2,paddle:.9,w:2,at:CHEST,look:{iris:'#5E9A2C',w:1.02,h:.84,tilt:14,open:1,mouth:'w',prop:'yarn'},
-  lie:up([[.50,.82],[.48,1.32],[.50,1.82],[.52,2.26],[.56,2.56]],[.50,.47,0,-4,0,0],[[0,0,0],[1.04,2.78,.19],[1.60,2.70,.19],[1.66,2.30,.19],[1.28,2.34,.17]],1.14,{pr:[1.44,2.50,.3,20],tr:[.9,95],fb:1.12})},
+ // 살구, L4: flat on his back mid-wriggle, paws waving, one hind foot stretched into the foot of the L to keep hold of his yarn, his tail curled round it
+ {hs:1.16,b:0,nap:.2,paddle:.9,w:2,at:[.2,.2,.9,.88],look:{iris:'#5E9A2C',w:1.02,h:.84,tilt:14,open:1,mouth:'w',prop:'yarn'},
+  lie:pose([[.50,.84],[.43,1.34],[.57,1.84],[.50,2.26],[.52,2.54]],[.50,.47,0,-12,0,10],[[-128,52,.95,180,-30],[-48,30,.95,180,30],[128,14,1,180,-40],[8,10,1.25,180,34]],
+   [[0,0,0],[.96,2.86,.15],[1.56,2.88,.15],[1.86,2.54,.15],[1.60,2.16,.15]],[0,22],1.12,[1.48,2.52,0,20],[.92,95],1.1)},
  // 모카, O4: a loaf facing us — her big face at the front of the square, cheeks and chin sunk nearly to the floor and looking up at us, the round risen lump of her body filling the square behind it, front paws folded under the chest with just the toes out under the chin, hind paws under her, the tail hugging her side, the apron's bow on her back
  {hs:1.56,b:1,nap:.97,paddle:0,w:2,at:[-.1,-.1,.7,.7],look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'bread'},
   lie:pose([[1.0,1.66],[1.0,1.30],[1.0,.94],[1.0,.58],[1.0,.24]],[1.0,1.36,.04,0,4,0],[[98,0,.42,0,24],[82,0,.42,0,-24],[-80,0,.4,0,20],[-100,0,.4,0,-20]],
    [[0,0,0],[1.46,.20,.12],[1.80,.52,.12],[1.86,1.00,.12],[1.72,1.44,.12]],[180,180],1.8,[1.34,.40,0,25],[1,0],1,1.45)},
- // 후추, I3: on her back, front paws on the end of her scarf
- {hs:1.14,b:2,nap:.6,paddle:.25,w:1,at:CHEST,look:{iris:'#A77BD0',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',worry:1,bs:2.8,ms:1.5,prop:'scarf'},
-  lie:up([[.50,.84],[.46,1.32],[.53,1.84],[.50,2.28],[.50,2.60]],[.50,.46,0,8,0,0],null,1.04)},
- // 밤, I4: stretched out straight, book on his chest
- {hs:1.2,b:3,nap:.5,paddle:.1,w:1,at:CHEST,look:{iris:'#E8B420',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
-  lie:up([[.50,.84],[.47,1.54],[.53,2.26],[.49,2.98],[.50,3.58]],[.50,.47,0,5,0,-4],null,1.12,{pr:[.50,2.06,.42,-8]})},
- // 토리, S4: draped in an L, chin on her paws at the right, the plume of her tail out to the left
- {hs:1.28,b:4,nap:.06,paddle:1,w:3,at:CHIN,look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
-  lie:pose([[1.98,.58],[1.66,.60],[1.46,.86],[1.43,1.20],[1.45,1.46]],[2.50,.50,0,12,0,-6],[[90,0,.55,0,-90],[90,0,.55,0,-90],[100,0,.8,0,120],[80,0,.8,0,-120]],
-   [[0,0,0],[1.00,1.66,.17],[.60,1.64,.17],[.27,1.44,.16],[.22,1.12,.14]],[180,180],1.25,[1.60,.50,.4,8],[.88,90])},
+ // 후추, I3: curled shyly on her side, both paws tucked up holding the end of her scarf, knees drawn in, her tail wrapped round in front of her
+ {hs:1.14,b:2,nap:.6,paddle:.25,w:1,at:[.2,.2,.84,.84],look:{iris:'#A77BD0',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',worry:1,bs:2.8,ms:1.5,prop:'scarf'},
+  lie:pose([[.50,.84],[.40,1.30],[.40,1.82],[.48,2.26],[.56,2.56]],[.50,.46,0,10,8,-8],[[78,10,.75,0,-6],[92,6,.75,0,-30],[-72,0,.8,0,-8],[-58,0,.8,0,-30]],
+   [[0,0,0],[.80,2.78,.12],[.88,2.42,.12],[.86,2.04,.12],[.80,1.70,.12]],[78,84],1.04)},
+ // 밤, I4: on his back reading in bed — the book held open over his head in both front paws at the far end, hips rolled lazily to one side
+ {hs:1.2,b:3,nap:.5,paddle:.1,w:1,at:[-.52,-.52,.93,.93],look:{iris:'#E8B420',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
+  lie:pose([[.50,1.56],[.46,2.10],[.53,2.66],[.50,3.18],[.50,3.58]],[.50,1.18,0,4,0,-3],[[-96,12,1.35,180,-34],[-84,12,1.35,180,34],[84,49,.9,0,-40],[96,49,.9,0,40]],
+   [[0,0,0],[.50,3.43,.13],[.50,3.28,.13],[.50,3.13,.13],[.50,2.98,.13]],[0,36],1.12,[.50,.40,0,0])},
+ // 토리, S4: mid-pounce — rump and tail up in the far corner, body slanting down, both front paws stretched out into the last cell after her feather
+ {hs:1.24,b:4,nap:.06,paddle:1,w:3,at:[-.35,-.42,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
+  lie:pose([[1.52,1.38],[1.70,1.02],[1.88,.66],[2.16,.46],[2.44,.44]],[1.25,1.28,0,30,0,0],[[176,0,1.4,0,-60],[190,0,1.4,0,-60],[-28,0,.8,0,120],[40,0,.8,0,-120]],
+   [[0,0,0],[2.74,.30,.2],[2.84,.56,.2],[2.66,.78,.2],[2.42,.72,.16]],[180,180],1.2,[.36,1.50,0,10])},
  // 민트, T4: lying on her side along the top — head, body, tail curled up at the far end — with her belly and all four paws hanging down the stem
  {hs:1.22,b:5,nap:.9,paddle:0,w:3,at:[.14,.14,.8,.8],look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
   lie:pose([[1.04,.50],[1.34,.62],[1.62,.70],[1.90,.62],[2.12,.50]],[.52,.48,0,-20,0,6],[[96,0,1.45,0,14],[80,0,1.45,0,-14],[108,0,1.5,0,14],[92,0,1.5,0,-14]],
@@ -52,16 +55,18 @@ const CATS=[
  // 소라, I2: a head and a round tummy, her tail tucked away under her
  {hs:1.14,b:2,nap:.35,paddle:.5,w:1,at:[.62,.62,.93,.93],look:{iris:'#6C8CE8',dk:'#1F2F7A',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',bs:2.2,ms:1.5},
   lie:up([[.50,.82],[.50,1.04],[.50,1.26],[.50,1.46],[.50,1.62]],[.50,.46,0,0,0,0],null,1.12,{s:1.5})},
- // 자두, L3: sitting up, the great plume of her tail filling the foot
- {hs:1.08,b:0,nap:.35,paddle:.5,w:2,at:CHEST,look:{iris:'#5E9A2C',sz:1,w:1,h:.8,tilt:12,open:1,mouth:'w'},
-  lie:up([[.50,.80],[.50,1.04],[.50,1.28],[.51,1.48],[.52,1.64]],[.50,.46,0,-4,0,0],[[0,0,0],[1.12,1.72,.22],[1.58,1.62,.24],[1.60,1.28,.22],[1.24,1.34,.16]],1.1,{tr:[.88,118]})},
+ // 자두, L3: on her side with her arms round her own great plume of a tail, tidying it
+ {hs:1.08,b:0,nap:.35,paddle:.5,w:2,at:[.24,.34,.8,.9],look:{iris:'#5E9A2C',sz:1,w:1,h:.8,tilt:12,open:1,mouth:'w'},
+  lie:pose([[.50,.82],[.45,1.06],[.45,1.30],[.49,1.50],[.54,1.66]],[.50,.46,0,-6,0,4],[[34,10,1.15,0,-6],[52,4,1.15,0,-30],[6,0,.9,0,-10],[24,0,.9,0,-32]],
+   [[0,0,0],[1.06,1.86,.22],[1.60,1.72,.24],[1.58,1.30,.22],[1.20,1.22,.16]],[62,80],1.1)},
  // 로지, P5: on her side with her head across the top, both front paws reaching to hook onto the inside corner of the P as if she hung from it, hips, hind legs and tail down the foot
  {hs:1.6,b:1,nap:.8,paddle:.1,w:2,at:[.5,.42,.86,.86],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
   lie:pose([[1.0,.98],[1.0,1.34],[.90,1.70],[.58,2.08],[.50,2.40]],[1.0,.54,0,6,0,-4],[[98,8,1.25,0,-4],[112,4,1.25,0,-30],[100,0,.9,0,-10],[118,0,.9,0,-34]],
    [[0,0,0],[.50,2.72,.16],[.32,2.80,.16],[.26,2.58,.16],[.36,2.42,.14]],[60,78],1.7,[0,0,0,0],[1,0],.5)},
- // 겨자, L5: long and straight, arms folded, his tail curled into the foot
- {hs:1.18,b:3,nap:.4,paddle:.1,w:2,at:CHEST,look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
-  lie:up([[.50,.84],[.47,1.56],[.53,2.28],[.50,3.00],[.54,3.56]],[.50,.47,0,4,0,3],[[0,0,0],[1.06,3.76,.2],[1.64,3.70,.2],[1.70,3.28,.18],[1.26,3.20,.14]],1.12,{tr:[.9,95]})},
+ // 겨자, L5: one long stretch on his tummy — arms out past his head into the top cell, toes pointed back, his tail curled into the foot
+ {hs:1.18,b:3,nap:.4,paddle:.1,w:2,at:[-.72,-.72,.93,.93],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
+  lie:pose([[.50,1.50],[.46,2.00],[.54,2.52],[.50,3.06],[.52,3.50]],[.50,1.14,0,2,-4,3],[[-106,0,1.5,0,-75],[-74,0,1.5,0,75],[102,0,1.1,180,125],[78,0,1.1,180,-125]],
+   [[0,0,0],[1.06,3.76,.2],[1.64,3.70,.2],[1.70,3.28,.18],[1.26,3.20,.14]],[180,180],1.12,[0,0,0,0],[.9,-95])},
  // 다리, N5: draped over a corner, chin on her paws at the left, her long tail out to the right
  {hs:1.3,b:4,nap:.1,paddle:.8,w:4,at:CHIN,loose:1,look:{iris:'#E8A21E',sz:.92,w:1,h:.8,tilt:16,open:1,mouth:'w',fang:1},
   lie:pose([[1.02,.58],[1.34,.60],[1.54,.86],[1.57,1.20],[1.55,1.46]],[.50,.50,0,-12,0,6],[[90,0,.55,0,90],[90,0,.55,0,90],[100,0,.8,0,120],[80,0,.8,0,-120]],

@@ -556,8 +556,8 @@ def ears(base, **kw):
 # The seven newer cats (concept/cats/v3). 민트 is a new design; the other six keep the skull, ears and build of the cat they are drawn from
 # and change the coat, the markings, the clothes and what they wear on their heads.
 # tail: plume = a feathery brush drawn out to a point (how far the fur locks stand off the edge), instead of a plain tube.
-for k_, tl_ in (('salgu', dict(tail_r=.19)), ('tori', dict(tail_r=.24, tail=dict(plume=.7), tail_col=tip_tail('#F0923A', '#FCECD2', .70))), ('moka', dict(girth=(1.04, 1.1), tail_r=.13)),
-                ('huchu', dict(girth=(1.05, 1.04))), ('bam', dict()), ):
+for k_, tl_ in (('salgu', dict(tail_r=.19)), ('tori', dict(tail_r=.21, tail=dict(plume=.7), tail_col=tip_tail('#F0923A', '#FCECD2', .70))), ('moka', dict(girth=(1.04, 1.1), tail_r=.13)),
+                ('huchu', dict(girth=(1.05, 1.04), tail_r=.12)), ('bam', dict()), ):
     CATS[k_].update(tl_)
 CATS['tori']['girth'] = (.97, .95)
 CATS.update(
