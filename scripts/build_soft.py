@@ -136,13 +136,13 @@ def wear(name, B):
             W.grid(.13 + .40 * tt + 0 * w, k * (.13 + .55 * (1 - tt) ** 1.6 + w * .20 * np.sin(np.pi * tt * .9 + .2)), .05, .03, h('#49A69C'))
         for sv in (.50, .66): W.ball(sv, .27, .045, .045, h('#F6C23A'), (1, 1, .6))
     elif name == 'moka':       # apron: neck strap, bib with a pocket, waist tie with the bow at the back
-        W.ring(.07, .035, .018, .010, h('#D2443A')); W.ring(.60, .05, .018, .010, h('#D2443A'))
+        W.ring(.07, .035, .018, .010, h('#D2443A')); W.ring(.95, .05, .018, .010, h('#D2443A'))
         t = np.linspace(0, 1, 10)[:, None]; u = np.linspace(-1, 1, 15)[None, :]
         W.grid(.10 + .95 * t + 0 * u, u * (.50 + .45 * sm(0, .3, t)) * np.sqrt(1 - .6 * sm(.7, 1, t) ** 2), .012, .06, h('#D2443A'))
         t = np.linspace(0, 1, 6)[:, None]; u = np.linspace(-1, 1, 9)[None, :]
         W.grid(.50 + .36 * t + 0 * u, u * .48 * np.sqrt(1 - .55 * sm(.5, 1, t) ** 2), .06, .03, h('#F8E6C6'))
-        for k in (-1, 1): W.ball(.60, np.pi + k * .30, .03, .11, h('#D2443A'), (1.0, 1.3, .6))
-        W.ball(.60, np.pi, .05, .055, h('#B8362E'), (1, 1.3, 1))
+        for k in (-1, 1): W.ball(.95, np.pi + k * .30, .03, .11, h('#D2443A'), (1.0, 1.1, .6))
+        W.ball(.95, np.pi, .05, .055, h('#B8362E'))
     elif name == 'huchu':      # one short fat scarf, its end lying on the chest where her paws can hold on to it
         W.ring(.03, .12, .065, .02, h('#C39BD3'), .02, .5)
         t = np.linspace(0, 1, 8)[:, None]; u = np.linspace(-1, 1, 7)[None, :]

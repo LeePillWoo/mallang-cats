@@ -9,9 +9,9 @@ import {sound} from './sound.js';
 
 const D=Math.PI/180,NS=33,TAU=Math.PI*2;
 // Pose vector layout: spine 5×(x,z) | head x,z,y,yaw,pitch,roll | 4 legs ×(yaw,lift,len,roll,where round the body it grows from) | tail 5×(x,z,y) | body roll front,back | fat | prop x,z,y,rot
-//  | tail root: how far along the body it grows from (1 = out of the rump end) and where round it | how wide the hips are next to the shoulders
-const I={sp:0,hd:10,lg:16,tl:36,rl:51,fat:53,pr:54,tr:58,fb:60,N:61};
-const pose=(sp,hd,lg,tl,rl,fat,pr=[0,0,0,0],tr=[1,0],fb=1)=>Float32Array.from([...sp.flat(),hd[0],hd[1],hd[2],hd[3]*D,hd[4]*D,hd[5]*D,...lg.flatMap((l,i)=>[l[0]*D,l[1]*D,l[2],l[3]*D,(l[4]??[-57,57,-60,60][i])*D]),...tl.flat(),rl[0]*D,rl[1]*D,fat,pr[0],pr[1],pr[2],pr[3]*D,tr[0],tr[1]*D,fb]);
+//  | tail root: how far along the body it grows from (1 = out of the rump end) and where round it | how wide the hips are next to the shoulders | how high the body stands (1 = lying flat out; a loaf is taller)
+const I={sp:0,hd:10,lg:16,tl:36,rl:51,fat:53,pr:54,tr:58,fb:60,tall:61,N:62};
+const pose=(sp,hd,lg,tl,rl,fat,pr=[0,0,0,0],tr=[1,0],fb=1,tall=1)=>Float32Array.from([...sp.flat(),hd[0],hd[1],hd[2],hd[3]*D,hd[4]*D,hd[5]*D,...lg.flatMap((l,i)=>[l[0]*D,l[1]*D,l[2],l[3]*D,(l[4]??[-57,57,-60,60][i])*D]),...tl.flat(),rl[0]*D,rl[1]*D,fat,pr[0],pr[1],pr[2],pr[3]*D,tr[0],tr[1]*D,fb,tall]);
 // The pieces of a pose the sheets draw again and again: front paws gathered into two mitts on the chest, hind feet together at the foot of the body
 // with the soles up, a tail tucked away under the body. `up` is a cat on its back made of those.
 const ang=(sp,a,b)=>Math.atan2(sp[b][1]-sp[a][1],sp[b][0]-sp[a][0])/D;
@@ -31,10 +31,10 @@ const CATS=[
  // 살구, L4: sitting up on his back, the striped tail curled into the foot of the L
  {hs:1.16,b:0,nap:.2,paddle:.9,w:2,at:CHEST,look:{iris:'#5E9A2C',w:1.02,h:.84,tilt:14,open:1,mouth:'w',prop:'yarn'},
   lie:up([[.50,.82],[.48,1.32],[.50,1.82],[.52,2.26],[.56,2.56]],[.50,.47,0,-4,0,0],[[0,0,0],[1.04,2.78,.19],[1.60,2.70,.19],[1.66,2.30,.19],[1.28,2.34,.17]],1.14,{pr:[1.44,2.50,.3,20],tr:[.9,95],fb:1.12})},
- // 모카, O4: a loaf seen from above — tummy down, paws tucked under, her tail wrapped round her side, the apron's bow on her back
- {hs:1.36,b:1,nap:.97,paddle:0,w:2,at:[.1,.1,.8,.8],look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'bread'},
-  lie:pose([[1.0,.86],[1.0,1.08],[1.0,1.30],[1.0,1.50],[1.0,1.66]],[1.0,.50,0,0,12,0],[[-100,0,.6,0,165],[-80,0,.6,0,-165],[100,0,.4,0,165],[80,0,.4,0,-165]],
-   [[0,0,0],[1.40,1.90,.1],[1.74,1.70,.1],[1.82,1.36,.12],[1.76,1.04,.14]],[180,180],1.8,[1.74,.24,0,25])},
+ // 모카, O4: a loaf facing us — her big face at the front of the square, cheeks and chin sunk nearly to the floor and looking up at us, the round risen lump of her body filling the square behind it, front paws folded under the chest with just the toes out under the chin, hind paws under her, the tail hugging her side, the apron's bow on her back
+ {hs:1.56,b:1,nap:.97,paddle:0,w:2,at:[-.1,-.1,.7,.7],look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'bread'},
+  lie:pose([[1.0,1.66],[1.0,1.30],[1.0,.94],[1.0,.58],[1.0,.24]],[1.0,1.36,.04,0,4,0],[[98,0,.42,0,24],[82,0,.42,0,-24],[-80,0,.4,0,20],[-100,0,.4,0,-20]],
+   [[0,0,0],[1.46,.20,.12],[1.80,.52,.12],[1.86,1.00,.12],[1.72,1.44,.12]],[180,180],1.8,[1.34,.40,0,25],[1,0],1,1.45)},
  // 후추, I3: on her back, front paws on the end of her scarf
  {hs:1.14,b:2,nap:.6,paddle:.25,w:1,at:CHEST,look:{iris:'#A77BD0',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',worry:1,bs:2.8,ms:1.5,prop:'scarf'},
   lie:up([[.50,.84],[.46,1.32],[.53,1.84],[.50,2.28],[.50,2.60]],[.50,.46,0,8,0,0],null,1.04)},
@@ -55,10 +55,10 @@ const CATS=[
  // 자두, L3: sitting up, the great plume of her tail filling the foot
  {hs:1.08,b:0,nap:.35,paddle:.5,w:2,at:CHEST,look:{iris:'#5E9A2C',sz:1,w:1,h:.8,tilt:12,open:1,mouth:'w'},
   lie:up([[.50,.80],[.50,1.04],[.50,1.28],[.51,1.48],[.52,1.64]],[.50,.46,0,-4,0,0],[[0,0,0],[1.12,1.72,.22],[1.58,1.62,.24],[1.60,1.28,.22],[1.24,1.34,.16]],1.1,{tr:[.88,118]})},
- // 로지, P5: curled up in a ring with her back to us and her chin by her paws, her tail wound into a curl in the foot
- {hs:1.36,b:1,nap:.8,paddle:.1,w:2,at:[.1,.1,.85,.85],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
-  lie:pose([[1.22,.68],[1.48,1.02],[1.32,1.44],[.88,1.52],[.52,1.34]],[.68,.56,0,-8,8,0],[[150,0,.6,0,150],[170,0,.6,0,-150],[200,0,.6,0,140],[160,0,.6,0,-140]],
-   [[0,0,0],[.34,1.86,.2],[.36,2.36,.2],[.66,2.58,.2],[.72,2.30,.16]],[180,170],1.2)},
+ // 로지, P5: on her side with her head across the top, both front paws reaching to hook onto the inside corner of the P as if she hung from it, hips, hind legs and tail down the foot
+ {hs:1.6,b:1,nap:.8,paddle:.1,w:2,at:[.5,.42,.86,.86],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
+  lie:pose([[1.0,.98],[1.0,1.34],[.90,1.70],[.58,2.08],[.50,2.40]],[1.0,.54,0,6,0,-4],[[98,8,1.25,0,-4],[112,4,1.25,0,-30],[100,0,.9,0,-10],[118,0,.9,0,-34]],
+   [[0,0,0],[.50,2.72,.16],[.32,2.80,.16],[.26,2.58,.16],[.36,2.42,.14]],[60,78],1.7,[0,0,0,0],[1,0],.5)},
  // 겨자, L5: long and straight, arms folded, his tail curled into the foot
  {hs:1.18,b:3,nap:.4,paddle:.1,w:2,at:CHEST,look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
   lie:up([[.50,.84],[.47,1.56],[.53,2.28],[.50,3.00],[.54,3.56]],[.50,.47,0,4,0,3],[[0,0,0],[1.06,3.76,.2],[1.64,3.70,.2],[1.70,3.28,.18],[1.26,3.20,.14]],1.12,{tr:[.9,95]})},
@@ -227,7 +227,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  spring(c,'sq','sqv',0,130,5,dt);spring(c,'pr','prv',c.held?-.5:c.prT,220,13,dt);spring(c,'sag','sagv',c.held?.25:0,50,4.5,dt);spring(c,'hsq','hsqv',c.hsqT,200,11,dt); // held: pinched up at the grip instead of pressed in
  spring(c,'puff','puffv',re*(b===2?-.7:b===1?.35:b===5?.2:1)+sh*.5,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
  const br=Math.sin(t*(1.9-.9*c.sleep)+id*2),trem=(b===2?(re+c.startle*.6+(c.held?.5:0)):0)*Math.sin(t*47)*.012;
- c.hm=(1-.4*c.sq+.2*c.puff+.045*br)*(1-.1*stretch);c.wm=S[I.fat]*(1+.26*c.sq+.17*c.puff+.012*br);c.fb=S[I.fb];
+ c.hm=(1-.4*c.sq+.2*c.puff+.045*br)*(1-.1*stretch)*S[I.tall];c.wm=S[I.fat]*(1+.26*c.sq+.17*c.puff+.012*br);c.fb=S[I.fb];
  A.set(S);
  // -- acting: head, legs, tail on top of the pose
  const hx=I.hd;let gx=S[hx],gz=S[hx+1];if(env.look){c.model.worldToLocal(_v.copy(env.look));gx=_v.x;gz=_v.z;}

@@ -27,6 +27,8 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
    path.join(out,`compare-${n}.png`)]);}
  if(only==='all'||only==='poses'){ // everyone at once: as drawn and mirrored side by side; in the hand; and the whole roster
   await open('awake=1&cols=6',1900,1150);await delay(1800);await shot(path.join(out,'roster.png'));
+  await open('awake=1&cols=4',1536,1300);await delay(1800);await shot(path.join(tmp,'roster4.png')); // the roster in the concept sheet's order (four across), beside that sheet
+  ff(['-i',path.join(ref,'all12.png'),'-i',path.join(tmp,'roster4.png'),'-filter_complex','[0]scale=-2:1100,pad=iw+16:ih:0:0:white[a];[1]scale=-2:1100[b];[a][b]hstack',path.join(out,'compare-all12.png')]);
   await open('awake=1&mir=1&cols=6&zoom=1',2300,1900);await delay(1800);await shot(path.join(out,'poses-mirrored.png'));
   await open('awake=1&mir=1&cols=6&held=1',2300,1900);await delay(2500);await shot(path.join(out,'poses-held.png'));}
  console.log(JSON.stringify({done:ids.map(i=>NAMES[i]),errors:errors.slice(0,6)}));await send('Browser.close');
