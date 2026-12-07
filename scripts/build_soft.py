@@ -79,16 +79,13 @@ def build_leg(sp, hind):
 
 
 def build_tail(sp):
-    """A tube the game sweeps along the tail's curve. A plume is one big soft shape: thick from the root, widest a fifth of the way along, drawn out
-    smoothly to a point and flatter than it is wide. Only near the tip do a few locks of fur stand off its edge, leaning toward the tip."""
-    plume = sp.get('tail', {}).get('plume', 0); K, M = (73, 14) if plume else (20, 10)
+    """A tube the game sweeps along the tail's curve. A plume is a fox's brush: one big soft shape, slim where it leaves the body, swelling to its
+    fattest two thirds of the way along and rounded off at the end, flatter than it is wide. Its outline is smooth: the fur is in the shape, not in teeth."""
+    plume = sp.get('tail', {}).get('plume', 0); K, M = (49, 14) if plume else (20, 10)
     T, PH = np.meshgrid(np.linspace(0, 1, K), np.linspace(0, 2 * np.pi, M, endpoint=False), indexing='ij'); t, ph = T.ravel(), PH.ravel()
     if plume:
-        r = sp['tail_r'] * (.72 + .28 * sm(0, .2, t)) * np.clip(1 - t ** 2.1, 0, 1) ** .72
-        lock = 0
-        for t0, side, amp in ((.56, 1, .8), (.70, -1, 1.), (.83, 1, .9)):          # three locks, on alternate edges: each swells slowly and ends in a point
-            x = (t - t0 + .13) / .16; lock = lock + np.where(x < .8, sm(0, .8, x), np.clip((1 - x) / .2, 0, 1)) * (x > 0) * (x < 1) * amp * (np.cos(ph) * side > 0) * np.abs(np.cos(ph)) ** 1.5
-        r = np.maximum(r + plume * .26 * sp['tail_r'] * lock, .012); c, s_ = np.cos(ph), np.sin(ph) * .72; r = r * np.hypot(c, s_); ph = np.arctan2(s_, c)
+        r = np.maximum(sp['tail_r'] * (.74 + .26 * sm(0, .55, t)) * np.clip(1 - sm(.70, 1., t) ** 2.4, 0, 1) ** .5, .012)
+        c, s_ = np.cos(ph), np.sin(ph) * .72; r = r * np.hypot(c, s_); ph = np.arctan2(s_, c)
     else:
         r = sp['tail_r'] * (1 - .3 * t) * np.sqrt(np.clip(1 - sm(.85, 1., t) ** 2, .03, 1))
     Pm = np.stack([t, ph, r], -1); n = len(Pm)
@@ -139,13 +136,13 @@ def wear(name, B):
             W.grid(.13 + .40 * tt + 0 * w, k * (.13 + .55 * (1 - tt) ** 1.6 + w * .20 * np.sin(np.pi * tt * .9 + .2)), .05, .03, h('#49A69C'))
         for sv in (.50, .66): W.ball(sv, .27, .045, .045, h('#F6C23A'), (1, 1, .6))
     elif name == 'moka':       # apron: neck strap, bib with a pocket, waist tie with the bow at the back
-        W.ring(.07, .035, .018, .010, h('#D2443A')); W.ring(.56, .04, .016, .010, h('#D2443A'))
+        W.ring(.07, .035, .018, .010, h('#D2443A')); W.ring(.60, .05, .018, .010, h('#D2443A'))
         t = np.linspace(0, 1, 10)[:, None]; u = np.linspace(-1, 1, 15)[None, :]
         W.grid(.10 + .95 * t + 0 * u, u * (.50 + .45 * sm(0, .3, t)) * np.sqrt(1 - .6 * sm(.7, 1, t) ** 2), .012, .06, h('#D2443A'))
         t = np.linspace(0, 1, 6)[:, None]; u = np.linspace(-1, 1, 9)[None, :]
         W.grid(.50 + .36 * t + 0 * u, u * .48 * np.sqrt(1 - .55 * sm(.5, 1, t) ** 2), .06, .03, h('#F8E6C6'))
-        for k in (-1, 1): W.ball(.56, 1.32 + k * .40, .03, .10, h('#D2443A'), (1.2, .75, .55))
-        W.ball(.56, 1.32, .04, .05, h('#B8362E'))
+        for k in (-1, 1): W.ball(.60, np.pi + k * .30, .03, .11, h('#D2443A'), (1.0, 1.3, .6))
+        W.ball(.60, np.pi, .05, .055, h('#B8362E'), (1, 1.3, 1))
     elif name == 'huchu':      # one short fat scarf, its end lying on the chest where her paws can hold on to it
         W.ring(.03, .12, .065, .02, h('#C39BD3'), .02, .5)
         t = np.linspace(0, 1, 8)[:, None]; u = np.linspace(-1, 1, 7)[None, :]
@@ -161,12 +158,12 @@ def wear(name, B):
         t = np.linspace(0, 1, 12)[:, None]; j = np.linspace(-1, 1, 37)[None, :]
         W.grid(.05 + (1.46 if long else 1.50) * t + 0 * j, j * np.pi * .985, .012, .05, cl)
         for k in (-1, 1): W.ball(.20, k * .47, .03, .115, co, (1.55, .85, .24))
-        for sv in (.42, .60): W.ball(sv, -.10 if long else 0, .05, .042, bt, (1, 1, .6))
+        for sv in (.42, .60): W.ball(sv, .95, .05, .042, bt, (1, 1, .6))      # (they lie on their sides: buttons and pocket are on the flank that faces up)
         if long:
             tt = np.linspace(0, 1, 5)[:, None]; u = np.linspace(-1, 1, 7)[None, :]
-            W.grid(.52 + .24 * tt + 0 * u, .50 + u * .30 * np.sqrt(1 - .5 * sm(.4, 1, tt) ** 2), .055, .025, h('#D08ED4'))
+            W.grid(.78 + .24 * tt + 0 * u, 1.25 + u * .30 * np.sqrt(1 - .5 * sm(.4, 1, tt) ** 2), .055, .025, h('#D08ED4'))
             for dp in (-.2, 0, .2):
-                W.ball(.50, .50 + dp, .07, .022, h('#7CC83A'), (.9, 1.1, .7))
+                W.ball(.76, 1.25 + dp, .07, .022, h('#7CC83A'), (.9, 1.1, .7))
     elif name == 'sora':       # a pale yellow sailor collar coming to a point on the chest, a white stripe along its hem, a coral shell hanging from the point
         t = np.linspace(0, 1, 6)[:, None]; j = np.linspace(-1, 1, 41)[None, :]; hem = .22 + .22 * np.clip(1 - np.abs(j) * np.pi / 1.15, 0, 1) ** 1.2      # (her body is so short that the game halves every length along it: all of this is drawn twice as long)
         W.grid(t * hem, j * np.pi * .985, .012, .045, h('#FBE9A2'))
@@ -183,9 +180,9 @@ def wear(name, B):
         W.grid(t * (.13 + .035 * np.abs(np.sin(j * np.pi * 7))), j * np.pi * .985, .012, .04, h('#FFF6E2'))
         W.ball(.23, 0, .05, .085, h('#F2706C'), (.85, 1.15, .7)); W.ball(.14, 0, .085, .052, h('#6FAE4A'), (1.4, .6, .45))
         W.ring(.31, .035, .016, .010, h('#4E4284'))
-        t = np.linspace(0, 1, 9)[:, None]; u = np.linspace(-1, 1, 33)[None, :]; hw = .62 + .50 * sm(0, .5, t)
-        W.grid(.29 + (.48 + .03 * np.abs(np.sin(u * 9.4))) * t, u * hw, .012, .012, h('#FFF6E2'))               # the cream edge showing under the hem
-        W.grid(.29 + (.44 + .03 * np.abs(np.sin(u * 9.4))) * t, u * hw * .97, .026, .05, h('#4E4284'))
+        t = np.linspace(0, 1, 9)[:, None]; u = np.linspace(0, 2, 49)[None, :]              # a skirt all the way round (its seam under the pocket), so it still shows when she lies curled with her back up
+        W.grid(.29 + (.48 + .03 * np.abs(np.sin(u * np.pi * 9))) * t, u * np.pi * .99 + .01, .012, .012, h('#FFF6E2'))               # the cream edge showing under the hem
+        W.grid(.29 + (.44 + .03 * np.abs(np.sin(u * np.pi * 9))) * t, u * np.pi * .99 + .01, .026, .05, h('#4E4284'))
         t = np.linspace(0, 1, 6)[:, None]; u = np.linspace(-1, 1, 11)[None, :]
         W.grid(.39 + .24 * t + 0 * u, u * .50 * np.sqrt(1 - .5 * sm(.5, 1, t) ** 2), .075, .028, h('#FBEAD2'))
     elif name == 'gyeoja':     # an olive waistcoat with lapels, two buttons and pocket flaps; a white chest blaze showing below it

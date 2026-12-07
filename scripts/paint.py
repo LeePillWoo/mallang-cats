@@ -347,6 +347,7 @@ def body_tile(name, n=512):
     elif name == 'moka':
         rgb = np.broadcast_to(hexc('#F9E8CB'), S.shape + (3,)).copy()
         rgb = mix(rgb, hexc('#9C6B43'), np.maximum(spot(.45, 1.7, .36, 1.0), spot(1.45, -1.5, .30, .9)))
+        rgb = mix(rgb, hexc('#9C6B43'), sm(.02, -.02, np.abs(((S * 3 + .12 + wob * .1) % 1) - .5) - .10 * sm(2.1, 2.7, a)))      # brown bars across the back: what shows when she sits as a loaf
     elif name in ('mint', 'kongi', 'sora', 'jadu', 'gyeoja'):      # one coat colour with a paler belly: narrow on some, right round the flanks on others
         base, belly, w = dict(mint=('#93C3A2', '#FBEBD3', 1.5), kongi=('#6E9A3C', '#E8F0A4', 1.15), sora=('#93CDEF', '#FFFDF6', 1.0), jadu=('#8E4E9C', '#DDB6E6', .34), gyeoja=('#EDB840', '#F6D068', .5))[name]
         rgb = np.broadcast_to(hexc(base), S.shape + (3,)).copy()
