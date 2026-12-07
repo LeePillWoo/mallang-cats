@@ -111,7 +111,7 @@ function ghost(){clearGroup(preview);if(!drag?.moved)return;const c=drag.c;drag.
 function fly(c,to,h,quiet){c.fly={from:c.root.position.clone(),to,t0:now(),h,quiet};}
 function finish(cancel=false){if(!drag)return;document.body.classList.remove("holding");const {c,old,moved,over,gx,gz}=drag;drag=null;clearGroup(preview);unpress(c);if(over)hover(over,null);c.over=null;
  if(moved&&!cancel&&fits(c,gx,gz)){c.placed=true;c.gx=gx;c.gz=gz;c.root.position.x=origin.x+c.gx;c.root.position.z=origin.z+c.gz;land(c);
-  $('#status').textContent=roster[c.id].name+'의 낮잠 자리를 찾았어요.';sound('drop',c.id);for(const o of cats)if(o!==c&&o.placed){o.wob=.7;o.sqv=1.5;if(o.id===2)o.startle=.8;}}
+  $('#status').textContent=roster[c.id].name+'의 낮잠 자리를 찾았어요.';sound('place',c.id);for(const o of cats)if(o!==c&&o.placed){o.wob=.7;o.sqv=1.5;if(o.id===2)o.startle=.8;}}
  else if(moved&&!cancel&&!over&&offRug(c,gx,gz)){ // let go off the rug: back to its own blanket, turned as it is, whether it came from there or from the rug
   c.placed=false;goHome(c,.8);$('#status').textContent=`${ga(roster[c.id].name)} 자기 담요로 돌아갔어요.`;}
  else if(moved){Object.assign(c,{cells:old.cells,turns:old.turns,placed:old.placed,gx:old.gx,gz:old.gz});

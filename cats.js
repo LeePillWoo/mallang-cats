@@ -178,7 +178,7 @@ export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(
 export function unpress(c){c.prT=c.hsqT=0;c.poked=false;}
 // A held cat hovers over this one: look up, ears back, puff or shrink — each in character.
 export function hover(c,by){if(c.hover===by)return;c.hover=by;if(!by)return;c.react=c.t;c.alert=c.t+6;c.startle=c.id===2?1:.4;by.over=c;by.overAt=c.t;
- say(c,['anger','sweat','tear','anger','note'][c.id],2.2);sound(['chatter','grumble','whine','hiss','trill'][c.id],c.id);say(by,by.id===4?'note':by.id===1?'zzz':'sweat',1.6);}
+ say(c,['anger','sweat','tear','anger','note'][c.id],2.2);sound('dislike',c.id);say(by,by.id===4?'note':by.id===1?'zzz':'sweat',1.6);}
 // Someone was dropped on this cat: push them off.
 export function shove(c,by){c.shove=c.t;c.alert=c.t+6;c.hover=null;by.over=null;say(c,['anger','zzz','tear','anger','note'][c.id],1.8);sound('pop',c.id);if(c.id===1){c.spin=(c.spin||0)+TAU;}c.wob=1.2;c.sqv=-3;}
 

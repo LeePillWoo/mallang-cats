@@ -14,7 +14,7 @@ let ws;
  for(let i=0;i<150;i++){if(await ev('window.game?.ready'))break;await delay(100);}assert(await ev('game.ready'),'models ready');
  const mouse=(type,p)=>send('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
  const key=async(key,code=key)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key,code});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code});};
- await ev(`window.audioStarts=0;const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){audioStarts++;return start.apply(this,a)};
+ await ev(`window.audioStarts=0;window.voices=0;for(const N of [OscillatorNode,AudioBufferSourceNode]){const start=N.prototype.start;N.prototype.start=function(...a){audioStarts++;if(this.buffer?.duration>.45&&!this.loop)voices++;return start.apply(this,a)};} // voices: the cats' recordings (the synthesised room sounds are shorter, the purr in the room loops)
   // every soft mesh of every cat: [lowest point above what it lies on, any vertex not a number]
   window.bodies=()=>game.cats.map(c=>{let low=9,bad=0;for(const m of [...c.skins,c.tail]){const a=m.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++){if(!isFinite(a[i]))bad++;else if(i%3===1&&a[i]<low)low=a[i];}}return{id:c.id,low:low-c.fl,held:c.held,bad};});
   window.sample=i=>Array.from(game.cats[i].skins[0].mesh.geometry.attributes.position.array.slice(0,600)).concat(Array.from(game.cats[i].tail.mesh.geometry.attributes.position.array.slice(-300)));1`);
@@ -57,7 +57,7 @@ let ws;
   assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly'),'by finger too');await delay(900);assert(await ev(home(1)),'home, still turned a quarter');
   {const q=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[q.x,q.y]]);await touch('touchMove',[[q.x+20,q.y+20]]);await delay(150);assert(await ev('game.drag?.c===game.cats[0]&&game.cats[0].turns===1'),'picked up again, it is still turned');await touch('touchEnd',[]);await delay(900);}await send('Emulation.setTouchEmulationEnabled',{enabled:false});}
  await ev('document.querySelector("#reset").click()');
- assert(await ev('audioStarts>0'),'synth sound');const before=await ev('audioStarts');await ev('document.querySelector("#sound").click()');await ev('game.select(game.cats[0]);game.turn()');assert.equal(await ev('audioStarts'),before,'mute');await ev('document.querySelector("#sound").click();document.querySelector("#reset").click()');
+ assert(await ev('audioStarts>0'),'sound');assert(await ev('voices>0'),'the cats speak in their recorded voices');const before=await ev('audioStarts');await ev('document.querySelector("#sound").click()');await ev('game.select(game.cats[0]);game.turn()');assert.equal(await ev('audioStarts'),before,'mute');await ev('document.querySelector("#sound").click();document.querySelector("#reset").click()');
  // Keyboard only: a spot half off the rug is rejected, and the cat goes back where it came from.
  const choose=async i=>{const b=await ev(`(()=>{const r=document.querySelectorAll('#cat-buttons button')[${i}].getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`);await mouse('mousePressed',b);await mouse('mouseReleased',b);};
  await choose(0);await key(' ','Space');await key('ArrowLeft');await key(' ','Space');assert.equal(await ev('game.cats[0].placed'),false,'outside rejected');await delay(700);

@@ -1,10 +1,10 @@
 // Five characters, five nap shapes. Which cat gets which shape is shuffled on every run (game.js).
 export const cats=[
- {name:'살구',color:'#f2983c',pitch:540,nag:'살구: "어어, 여긴 내 자리야! 저기 옆에 비었잖아, 저기!"'},
- {name:'모카',color:'#9c6b43',pitch:680,nag:'모카: "…으응, 자리 있어요. 귀찮게…"'},
- {name:'후추',color:'#93898b',pitch:770,nag:'후추: "히익…! 누, 누르지 마세요…"'},
- {name:'밤',color:'#473340',pitch:440,nag:'밤: "실례. 여긴 만석이야." (앞발로 밀어냄)'},
- {name:'토리',color:'#ee7468',pitch:880,nag:'토리: "에잇, 저리 가~!" (장난스럽게 밀어냄)'}
+ {name:'살구',color:'#f2983c',nag:'살구: "어어, 여긴 내 자리야! 저기 옆에 비었잖아, 저기!"'},
+ {name:'모카',color:'#9c6b43',nag:'모카: "…으응, 자리 있어요. 귀찮게…"'},
+ {name:'후추',color:'#93898b',nag:'후추: "히익…! 누, 누르지 마세요…"'},
+ {name:'밤',color:'#473340',nag:'밤: "실례. 여긴 만석이야." (앞발로 밀어냄)'},
+ {name:'토리',color:'#ee7468',nag:'토리: "에잇, 저리 가~!" (장난스럽게 밀어냄)'}
 ];
 // Cells are listed head first, in the order the spine runs through them (the 2x2 is a loaf, handled as a blob).
 export const shapes=[
