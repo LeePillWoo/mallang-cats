@@ -1,49 +1,39 @@
-// Five characters, five nap shapes. Which cat gets which shape is shuffled on every run (game.js).
-export const cats=[
- {name:'살구',color:'#f2983c',nag:'살구: "어어, 여긴 내 자리야! 저기 옆에 비었잖아, 저기!"'},
- {name:'모카',color:'#9c6b43',nag:'모카: "…으응, 자리 있어요. 귀찮게…"'},
- {name:'후추',color:'#93898b',nag:'후추: "히익…! 누, 누르지 마세요…"'},
- {name:'밤',color:'#473340',nag:'밤: "실례. 여긴 만석이야." (앞발로 밀어냄)'},
- {name:'토리',color:'#ee7468',nag:'토리: "에잇, 저리 가~!" (장난스럽게 밀어냄)'}
-];
-// Cells are listed head first, in the order the spine runs through them (the 2x2 is a loaf, handled as a blob).
-export const shapes=[
- [[0,0],[0,1],[0,2],[1,2]],
- [[0,0],[1,0],[0,1],[1,1]],
- [[0,0],[0,1],[0,2]],
- [[1,0],[1,1],[1,2],[1,3],[0,3]],
- [[2,0],[2,1],[1,1],[0,1]]
-];
+// Ubongo rules: each rug comes with its own few cats (pieces.js, never the same one twice), and the rug is done when they fill it without a gap.
+// A piece may be turned and flipped. The rugs themselves are made by scripts/make-levels.mjs (levels.js); scripts/check-levels.mjs re-checks them.
+import {PIECES,pieceById} from './pieces.js';
+import {levels} from './levels.js';
+export {PIECES,pieceById,levels};
 export const TIERS=['이지','미듐','하드'];
-// The rooms a rug can be laid in (room.js, rooms.js). A rug names its room with `room`; without one it is in the sunny workshop.
+// The rooms a rug can be laid in (room.js, rooms.js).
 export const ROOMS={sunny:'햇살 공방',beach:'해변가',moon:'포근한 달빛',toyshop:'장난감 가게'};
-// The rugs. '#' is a cell to nap on, '.' is not (outside the rug, or — when cells surround it — a spot already taken by a cushion or a cup).
-// pieces are shape numbers; a shape listed twice is the same cat twice, lying the other way it knows. Harder means a bigger rug in an odder shape,
-// more pieces, fewer ways to fill it: `node scripts/check-levels.mjs` counts the ways and writes LEVELS.md.
-export const levels=[
- {name:'햇살 한 줌',tier:0,map:['####','####','####'],pieces:[0,1,4]},
- {name:'창가 방석',tier:0,map:['####','####','####','####'],pieces:[0,1,2,3]},
- {name:'오후의 담요',tier:0,map:['#####','#####','#####'],pieces:[0,1,2,4],room:'beach'},
- {name:'고양이 문',tier:1,map:['######','######','##..##','##..##'],pieces:[0,1,2,3,4]},
- {name:'나비 리본',tier:1,map:['##..##','######','######','##..##'],pieces:[0,1,2,3,4],room:'toyshop'},
- {name:'도넛 방석',tier:1,map:['#####','#####','##.##','#####','#####'],pieces:[0,1,2,2,3,3]},
- {name:'고양이 얼굴',tier:2,map:['##..##','##..##','######','##.###','######','.####.'],pieces:[0,1,1,2,3,3,4]},
- {name:'버섯 쿠션',tier:2,map:['.######.','########','###.####','..####..','..####..'],pieces:[0,0,1,1,2,3,3]},
- {name:'웃는 달님',tier:2,map:['#######','#.###.#','#######','###.###','#######'],pieces:[0,1,1,2,2,3,3,4],room:'moon'}
-];
+// What each cat (by id, pieces.js) says when another is lowered onto it.
+export const NAGS=[
+ '살구: "어어, 여긴 내 자리야! 저기 옆에 비었잖아, 저기!"','모카: "…으응, 자리 있어요. 귀찮게…"','후추: "히익…! 누, 누르지 마세요…"',
+ '밤: "실례. 여긴 만석이야." (앞발로 밀어냄)','토리: "에잇, 저리 가~!" (장난스럽게 밀어냄)','민트: "으음… 지금 꿈속에서 내 자리였는데…"',
+ '소라: "어? 어어? 여기 소라 자리인데요!"','자두: "잠깐, 꽃잎 정리해 둔 데야. 흐트러진다구."','로지: "어머, 거긴 좀 좁을 텐데. 저쪽은 어떠니?"',
+ '겨자: "내 작품 위에 앉을 셈이야? 안 되지."','다리: "여긴 이미 탐험 끝난 땅이야! 다른 길 찾아봐."','콩이: "새싹 밟으면 안 돼요. 하나, 둘… 휴."'];
+// A rug's map: '#' a cell to nap on, '.' not (outside the rug, or — when cells surround it — a spot already taken by a cushion or a cup).
 export const cellsOf=l=>l.map.flatMap((row,y)=>[...row].flatMap((ch,x)=>ch==='#'?[[x,y]]:[]));
 export function normalize(cells){const x=Math.min(...cells.map(c=>c[0])),y=Math.min(...cells.map(c=>c[1]));return cells.map(c=>[c[0]-x,c[1]-y]);}
 export function rotate(cells){return normalize(cells.map(([x,y])=>[-y,x]));}
-// Every way to fill a rug with its pieces, turned but never mirrored (pieces of the same shape are interchangeable, so swapping them is not a new way).
-// Fills the first empty cell in reading order each step, trying every piece left and every turn of it that covers that cell with its own first cell.
-export function solve(l,limit=Infinity){const W=Math.max(...l.map.map(r=>r.length)),H=l.map.length,free=new Uint8Array(W*H),left=[0,0,0,0,0],stack=[];let count=0,first=null;
- for(const [x,y] of cellsOf(l))free[y*W+x]=1;for(const p of l.pieces)left[p]++;
- const turns=shapes.map(s=>{const out=[],seen=new Set();let c=s;for(let k=0;k<4;k++,c=rotate(c)){const o=[...c].sort((a,b)=>a[1]-b[1]||a[0]-b[0]),key=o.join(' ');if(!seen.has(key)){seen.add(key);out.push(o);}}return out;});
- if(l.pieces.reduce((a,p)=>a+shapes[p].length,0)!==cellsOf(l).length)return{count:0,first:null};
+export const mirror=cells=>normalize(cells.map(([x,y])=>[-x,y]));
+// A piece laid flipped (m) then turned a quarter k times. game.js draws the cat the same way round.
+export function orient(cells,m,k){let c=m?mirror(cells):cells.map(v=>[...v]);while(k-->0)c=rotate(c);return c;}
+const sig=cs=>[...cs].sort((a,b)=>a[1]-b[1]||a[0]-b[0]).join(' ');
+// Every different way a piece can lie: [{m,k,cells}] with cells in reading order, so cells[0] is the first one a scan meets.
+export function ways(cells){const out=[],seen=new Set();for(const m of [0,1])for(let k=0;k<4;k++){const c=orient(cells,m,k).sort((a,b)=>a[1]-b[1]||a[0]-b[0]),s=sig(c);if(!seen.has(s)){seen.add(s);out.push({m,k,cells:c});}}return out;}
+// Every way to fill a rug with its pieces. Fills the first empty cell in reading order each step, trying every piece left in every way it can lie
+// that covers that cell with its own first cell. A rug that is itself symmetric counts its mirrored and turned fillings as different ways.
+export function solve(l,limit=Infinity){const W=Math.max(...l.map.map(r=>r.length)),H=l.map.length,free=new Uint8Array(W*H),cells=cellsOf(l),ps=l.pieces.map(id=>pieceById[id]),used=ps.map(()=>0),stack=[];let count=0,first=null;
+ if(ps.reduce((a,p)=>a+p.cells.length,0)!==cells.length||new Set(l.pieces).size!==l.pieces.length)return{count:0,first:null};
+ for(const [x,y] of cells)free[y*W+x]=1;const all=ps.map(p=>ways(p.cells));
  const go=from=>{let i=from;while(i<W*H&&!free[i])i++;if(i===W*H){count++;first??=stack.map(s=>({...s}));return count>=limit;}
-  for(let p=0;p<5;p++)if(left[p])for(const o of turns[p]){const dx=i%W-o[0][0],dy=(i/W|0)-o[0][1];
-   if(!o.every(([x,y])=>x+dx>=0&&x+dx<W&&y+dy<H&&free[(y+dy)*W+x+dx]))continue;
-   for(const [x,y] of o)free[(y+dy)*W+x+dx]=0;left[p]--;stack.push({shape:p,cells:o.map(([x,y])=>[x+dx,y+dy])});
-   const stop=go(i+1);stack.pop();left[p]++;for(const [x,y] of o)free[(y+dy)*W+x+dx]=1;if(stop)return true;}
+  for(let p=0;p<ps.length;p++)if(!used[p])for(const o of all[p]){const dx=i%W-o.cells[0][0],dy=(i/W|0)-o.cells[0][1];
+   if(!o.cells.every(([x,y])=>x+dx>=0&&x+dx<W&&y+dy<H&&free[(y+dy)*W+x+dx]))continue;
+   for(const [x,y] of o.cells)free[(y+dy)*W+x+dx]=0;used[p]=1;stack.push({piece:ps[p].id,m:o.m,k:o.k,cells:o.cells.map(([x,y])=>[x+dx,y+dy])});
+   const stop=go(i+1);stack.pop();used[p]=0;for(const [x,y] of o.cells)free[(y+dy)*W+x+dx]=1;if(stop)return true;}
   return false;};
  go(0);return{count,first};}
+// The five shapes the cats.js still on main was built for (salgu L4, moka O4, huchu I3; bam's and tori's are no longer in the game).
+// ponytail: remove once the twelve-cat cats.js (makeCat(gltf,id,mirror)) lands; it no longer imports this.
+export const shapes=[[[0,0],[0,1],[0,2],[1,2]],[[0,0],[1,0],[0,1],[1,1]],[[0,0],[0,1],[0,2]],[[1,0],[1,1],[1,2],[1,3],[0,3]],[[2,0],[2,1],[1,1],[0,1]]];
