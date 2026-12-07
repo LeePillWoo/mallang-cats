@@ -171,7 +171,7 @@ export function toyshop(k){const {thing,ext,paint,PUFF,BALL}=k,root=new T.Group(
   car(g=>{thing(new T.BoxGeometry(.75,.42,.5),'#e99170',[.15,.4,0],[1,1,1],g,.025);thing(new T.CylinderGeometry(.22,.22,.6,18),'#e99170',[-.4,.36,0],[1,1,1],g,.025,[0,0,Math.PI/2]);thing(new T.CylinderGeometry(.1,.08,.26,12),'#f7c45f',[-.55,.66,0],[1,1,1],g,.02);
    thing(new T.BoxGeometry(.85,.08,.6),'#91a5c6',[.15,.65,0],[1,1,1],g,.022);thing(new T.BoxGeometry(.3,.18,.04),'#fff3dc',[.18,.48,.26],[1,1,1],g,0);wheels(g,[-.45,.3]);});
   car(g=>{thing(new T.BoxGeometry(.8,.42,.5),'#f7c45f',[0,.4,0],[1,1,1],g,.025);wheels(g,[-.25,.25]);});car(g=>{thing(new T.BoxGeometry(.8,.42,.5),'#91a5c6',[0,.4,0],[1,1,1],g,.025);wheels(g,[-.25,.25]);});}
- details.push(blocks);
+ const cubW=grp();cubW.add(cub);details.push(blocks,cubW); // (the cubby sits in its own wrapper: place() shows it only on wide screens, quality hides the wrapper)
  return {root,details,label:'장난감이 기다리는 자리',bg:'#eba55e',dust:[1,.85,.6],
   light:{amb:[.93,.86,.8],beam:[.5,.36,.18],sun:1,haze:[1,.76,.45]},
   // the play mat: a sage border round a cream panel with a fine line inside it; the gaps between the cells a warm sand line

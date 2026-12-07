@@ -85,7 +85,8 @@ export function buildRoom(scene){const built={};let cur=null,view=null,quality=2
  const mote=document.createElement('canvas');mote.width=mote.height=32;{const g=mote.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'#fff');r.addColorStop(.35,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32);} // soft round motes, not square pixels
  const dust=new T.Points(dg,new T.PointsMaterial({map:new T.CanvasTexture(mote),size:.16,sizeAttenuation:true,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));dust.frustumCulled=false;scene.add(dust);
  const haze=new T.Mesh(new T.PlaneGeometry(80,80),hazeMat());haze.rotation.x=-Math.PI/2;haze.position.y=1.2;haze.renderOrder=8;haze.frustumCulled=false;scene.add(haze);
- const show=()=>{dust.visible=quality>0&&!!cur.dust;for(const d of cur.details||[])d.visible=quality>0;};
+ // lowest quality (slow phones): no dust, the small details hidden, and the room's things cast no shadows (cats and rug still do)
+ const show=()=>{dust.visible=quality>0&&!!cur.dust;for(const d of cur.details||[])d.visible=quality>0;cur.root.traverse(o=>{if(o.isMesh){o.userData.cs??=o.castShadow;o.castShadow=o.userData.cs&&quality>0;}});};
  return {dust,get theme(){return cur},
   // The room for this rug: built the first time, then only shown. Its light goes into the shared uniforms every material reads.
   use(name){if(!ROOMS[name])name='sunny';if(cur===built[name])return cur;const [make,ink,nook]=ROOMS[name],k=kit(ink);

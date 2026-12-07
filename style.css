@@ -32,6 +32,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .stage{position:relative;width:100%;height:100%;display:grid;justify-items:center;gap:4px;padding:12px 8px 10px;border-radius:18px;background:#fffdf6;text-align:center}
 .stage[aria-current]{background:#e6ecc8;border-color:#75937a;box-shadow:inset 0 0 0 2px #75937a}
 .stage .mini{display:grid;gap:2px;height:58px;width:auto;max-width:100%;padding:4px}.stage .mini i{border-radius:2px}.stage .mini i:is(.c,.h){background:#f3e6c6;box-shadow:0 0 0 2px #b9c796}.stage .mini i.h{background:radial-gradient(circle,#d98f6a 35%,#b9c796 40%)}
+.stage .room{border-radius:10px;padding:1px 8px;font-size:11px;font-weight:700;background:#fbe1b0;color:#8a5a20}.stage .room[data-room=beach]{background:#cfeee2;color:#2f7a64}.stage .room[data-room=moon]{background:#d9cdf0;color:#4b3d7c}
 .stage .no{font-size:11px;letter-spacing:2px;color:#a09a84}.stage strong{font-size:14px;line-height:1.2}.stage .meta{font-size:11px;color:#918c7e}
 .stage .done{position:absolute;top:6px;right:6px;transform:rotate(-10deg);border:2px solid #c9715f;border-radius:10px;padding:0 6px;font-size:11px;font-weight:800;color:#c9715f;background:#fff9e9}
 @media(max-width:520px){.stage{padding:10px 4px 8px}.stage .mini{height:44px;padding:3px}.stage strong{font-size:13px}.stage .meta{display:none}.stage .done{top:3px;right:3px;font-size:10px}.tools button{padding:6px 11px}}

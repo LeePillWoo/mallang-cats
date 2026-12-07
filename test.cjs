@@ -110,6 +110,14 @@ let ws;
  for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await delay(200);assert(await ev('!document.querySelector("#stages").open&&game.stage===0'),'Esc closes it and nothing changes');
  await ev('game.openStages()');await delay(200);await click(await card(6));await delay(300);const hard=await ev('game.total');assert(await ev('game.stage===6')&&await count()===`0 / ${hard}`,'a hard rug, fresh');
  await ev('game.openStages()');await delay(200);await click(await card(0));await delay(300);
+ // ---- Rooms: a rug laid in the beach, the moonlit bedroom or the toy shop shows that room (its name, its light, its things), the list says which,
+ // and every room draws in a bounded number of calls.
+ {const rooms=await ev(`(async()=>{const P=await import('./puzzle.js'),out=[];for(let k=0;k<game.run.length;k++){game.load(k);await new Promise(r=>setTimeout(r,250));const l=P.levels[game.level];
+   out.push({want:l.room||'sunny',room:game.room,label:document.querySelector('#room-label').textContent,data:document.querySelector('#viewport').dataset.room,calls:game.calls});}return out})()`);
+  for(const r of rooms)assert(r.room===r.want&&r.data===r.want&&r.label.length>3,'each rug in its own room: '+JSON.stringify(r));
+  assert.deepEqual([...new Set(rooms.map(r=>r.room))].sort(),['beach','moon','sunny','toyshop'],'all four rooms are used by the rugs');assert(Math.max(...rooms.map(r=>r.calls))<700,'draw calls stay bounded: '+rooms.map(r=>r.calls));
+  await ev('game.openStages()');await delay(200);const chips=await ev(`[...document.querySelectorAll('#stages .stage .room')].map(e=>e.dataset.room).sort().join()`);assert.equal(chips,'beach,moon,toyshop','the list marks the rugs in the other rooms');
+  for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await delay(200);await ev('game.load(0)');await delay(300);}
 
  // ---- Is the body where its cells are? Torso and head are drawn from above the way the camera shows them (a point higher up shows further up the screen), 40 px to a cell, and counted against the cells:
  // Off = share of that area outside its cells, Far = how far out it reaches (in cells), emptiest = the least any one cell is covered by torso and head, stray = the spine's distance from the line through the middles of its cells.
