@@ -146,6 +146,8 @@ def wear(name, B):
         for k in (-1, 1):
             W.ball(.95, np.pi + k * .38, .04, .15, h('#D2443A'), (1.0, 1.1, .6)); W.ball(1.12, np.pi + k * .22, .05, .075, h('#D2443A'), (.55, 1.7, .5))
         W.ball(.95, np.pi, .07, .07, h('#B8362E'))
+        for sv, ps_, c_ in ((1.10, 1.25, '#F4BC2E'), (1.22, -1.35, '#3F7FD4'), (1.02, -1.15, '#FFF8EA'), (1.26, 1.55, '#5FA83A'), (.70, .78, '#3F7FD4'), (.62, -.80, '#F4BC2E')):      # dabs of paint: she paints now
+            W.ball(sv, ps_, .055, .045, h(c_), (1, 1.2, .3))
     elif name == 'huchu':      # one short fat scarf, its end lying on the chest where her paws can hold on to it
         W.ring(.03, .12, .065, .02, h('#C39BD3'), .02, .5)
         t = np.linspace(0, 1, 8)[:, None]; u = np.linspace(-1, 1, 7)[None, :]
@@ -266,10 +268,16 @@ def build_prop(name):
             r = np.stack([r[:, 0] * ca - r[:, 1] * sa, r[:, 0] * sa + r[:, 1] * ca, r[:, 2] + .17], -1)
             v, f, _, _ = sweep(r, .012, segs=5, closed=True); mb.add(v, f, None, h('#4E93BD'))
         v, f, _, _ = sweep(cr3([(.12, -.08, .05), (.26, -.14, .02), (.34, -.04, .02), (.44, -.12, .02)], 6), .013, segs=5); mb.add(v, f, None, h('#6FB3D9'))
-    elif name == 'moka':       # a little round loaf
-        v, f, d = blob((0, 0, .11), (.22, .155, .11), nr=10, ns=16); mb.add(v, f, None, np.where(d[:, 2:3] > .35, h('#F2C57C'), h('#DFA256')))
-        for x in (-.09, 0, .09):
-            v, f, _, _ = sweep([(x - .02, -.07, .205), (x, 0, .222), (x + .02, .07, .205)], .012, segs=5); mb.add(v, f, None, h('#B9783A'))
+    elif name == 'moka':       # her palette — a wooden kidney with a thumb hole and dabs of paint round its rim — and the brush she is painting with, its tip loaded and a fresh stroke under it
+        v, f, d = blob((0, 0, 0), (1, 1, 1), nr=8, ns=32); ph = np.arctan2(d[:, 1], d[:, 0]); k = 1 - .30 * np.exp(-(np.angle(np.exp(1j * (ph + 2.3))) / .42) ** 2)
+        mb.add(np.stack([d[:, 0] * .40 * k, d[:, 1] * .30 * k, .03 + d[:, 2] * .03], -1), f, None, np.where(d[:, 2:3] > .3, h('#E2B274'), h('#C08A4C')))
+        v, f, _ = blob((-.17, -.10, .052), (.06, .045, .014), nr=5, ns=10); mb.add(v, f, None, h('#7A5234'))
+        for (x, y), c_ in zip(((-.27, .08), (-.13, .19), (.04, .21), (.20, .15), (.29, .0), (.20, -.13)), ('#E0483C', '#F4BC2E', '#FFF8EA', '#5FA83A', '#3F7FD4', '#9A5FC8')):
+            v, f, _ = blob((x, y, .065), (.062, .056, .03), nr=5, ns=10); mb.add(v, f, None, h(c_))
+        v, f, _ = blob((.02, -.02, .062), (.10, .035, .012), np.array([[.8, -.6, 0], [.6, .8, 0], [0, 0, 1.]]), nr=5, ns=10); mb.add(v, f, None, h('#E0483C'))       # the stroke
+        v, f, _, _ = sweep([(.06, -.06, .10), (.22, -.24, .12), (.40, -.44, .14)], .022, segs=6); mb.add(v, f, None, h('#5B2B3A'))                                          # handle, up toward her paw
+        v, f, _, _ = sweep([(-.01, .02, .09), (.06, -.06, .10)], .026, segs=6); mb.add(v, f, None, h('#C9A83A'))
+        v, f, _ = blob((-.05, .065, .085), (.06, .036, .03), np.array([[-.63, .78, 0], [-.78, -.63, 0], [0, 0, 1.]]), nr=5, ns=8); mb.add(v, f, None, h('#E0483C'))
     elif name == 'gyeoja':     # an open book (it was 밤's)
         def pad(cx, rx, ry, rz, z0, k, col):                      # one soft, thick leaf of a cloth picture book, sagging open
             v, f, d = blob((0, 0, 0), (1, 1, 1), nr=8, ns=18); q = np.sign(d) * np.abs(d) ** .6; x = k * cx + q[:, 0] * rx
@@ -328,7 +336,7 @@ def build_cat(name):
     objs.append(build_tail(sp).obj('tail', mats['part'], grp='tail', ol=1))
     w, tuft = wear(name, B); objs.append(w.obj('clothes', mats['cloth'], grp='follow', ol=1))
     if tuft: objs.append(tuft.obj('tuft', mats['part'], grp='follow'))
-    if name in ('salgu', 'moka', 'gyeoja', 'tori', 'mint'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (후추 holds her scarf end instead), 민트's cuddle rabbit and the book, which 겨자 reads now; the other newer ones wear theirs
+    if name in ('salgu', 'moka', 'gyeoja', 'tori', 'mint'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (모카's is a palette and brush now) (후추 holds her scarf end instead), 민트's cuddle rabbit and the book, which 겨자 reads now; the other newer ones wear theirs
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'assets', f"cat-{sp['id']}.glb"), export_format='GLB', use_selection=True, export_yup=True,

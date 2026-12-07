@@ -32,10 +32,11 @@ const CATS=[
  {hs:1.16,b:0,nap:.2,paddle:.9,w:2,tw:1.5,lw:1.15,ps:1.2,at:[.2,.2,.84,.84],look:{iris:'#5E9A2C',w:1.02,h:.84,tilt:14,open:1,mouth:'w',prop:'yarn'},
   lie:pose([[.50,.86],[.48,1.36],[.52,1.88],[.52,2.38],[.58,2.80]],[.50,.48,0,-8,0,8],[[76,34,1.25,180,-34],[104,34,1.25,180,34],[118,14,1,180,-40],[4,10,1.45,180,34]],
    [[0,0,0],[1.00,2.70,.15],[1.48,2.70,.15],[1.70,2.46,.15],[1.58,2.26,.15]],[0,22],1.08,[.50,1.58,0,60],[.94,95],1.1)},
- // 모카, O4: a loaf facing us — her big face at the front of the square, cheeks and chin sunk nearly to the floor and looking up at us, the round risen lump of her body filling all four cells behind it, front paws folded under the chest with just the toes out beside the cheeks, hind paws under her, the tail tucked round one back corner and her loaf on the other, the apron's skirt and bow across her back
- {hs:1.56,b:1,nap:.97,paddle:0,w:2,tw:1.5,lw:1.3,ps:1.2,at:[.12,.12,.7,.7],look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'bread'},
-  lie:pose([[1.0,1.74],[1.0,1.32],[1.0,.90],[1.0,.48],[1.0,.08]],[1.0,1.40,.04,0,4,0],[[138,0,.55,0,55],[42,0,.55,0,-55],[-80,0,.4,0,20],[-100,0,.4,0,-20]],
-   [[0,0,0],[1.50,.20,.12],[1.76,.26,.12],[1.80,.50,.12],[1.78,.80,.12]],[180,180],2.15,[.26,.24,0,-40],[1,0],1,1.45)},
+ // 모카, O4: rolled over on her back and painting — her big face at the right of the square, crown out to the side, her round tummy filling the left of it, the palette on her tummy with a short front paw
+ // on either side, the brush in one of them with its tip on the wood; hind feet up in the two far corners, tail along the near edge; the apron (bib up now, paint on it) still goes round her back
+ {hs:1.56,b:1,nap:.95,paddle:0,w:2,tw:1.4,lw:1.3,ps:1.05,at:[.74,.74,.82,.82],look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'palette'},
+  lie:pose([[1.0,.52],[1.0,.88],[1.0,1.24],[1.0,1.60],[1.0,1.92]],[1.0,.62,.04,0,0,0],[[75,30,.9,0,-40],[105,30,.9,0,40],[135,40,.8,0,-60],[45,40,.8,0,60]],
+   [[0,0,0],[1.40,1.88,.12],[1.76,1.80,.12],[1.84,1.50,.12],[1.80,1.22,.12]],[0,0],2.15,[1.0,1.50,0,-53],[1,0],1,1.15)},
  // 후추, I3: curled shyly on her side, both paws tucked up holding the end of her scarf, knees drawn in, her tail wrapped round in front of her
  {hs:1.14,b:2,nap:.6,paddle:.25,w:1,at:[.2,.2,.84,.84],look:{iris:'#A77BD0',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',worry:1,bs:2.8,ms:1.5,prop:'scarf'},
   lie:pose([[.50,.84],[.45,1.34],[.45,1.86],[.49,2.38],[.52,2.86]],[.50,.46,0,10,8,-8],[[78,10,.75,0,-6],[92,6,.75,0,-30],[-72,0,.8,0,-8],[-58,0,.8,0,-30]],
@@ -60,10 +61,10 @@ const CATS=[
   lie:pose([[1.16,1.50],[.88,1.54],[.60,1.54],[.36,1.50],[.16,1.44]],[1.47,1.50,0,36,0,-4],[[218,4,1.15,0,30],[236,10,1.15,0,6],[246,0,.9,0,32],[264,0,.9,0,10]],
    [[0,0,0],[.22,.92,.22],[.32,.40,.24],[.68,.40,.22],[.74,.76,.16]],[-62,-80],1.1)},
  // 로지, P5: rolled over on her back and folded in two — head at the top right, shoulders along the top, her hips come round underneath with the hind feet in the air — apron and strawberry up,
- // front paws on her chest, her tail wound into a fat curl in the foot
+ // front paws by her cheek, her tail straight down the left edge of the block into the foot and curled round at the end of it (the owner's drawing: the P reads better so)
  {hs:1.44,b:1,nap:.8,paddle:.1,w:2,tw:1.5,lw:1.25,at:[.2,.2,.9,.9],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
   lie:pose([[.98,.52],[.57,.62],[.48,1.06],[.68,1.43],[1.40,1.48]],[1.28,.68,.04,26,0,6],[[34,30,.7,0,-80],[30,30,.8,0,80],[0,40,1.3,0,-40],[12,40,1.3,0,40]],
-   [[0,0,0],[.70,2.10,.22],[.42,2.44,.22],[.60,2.66,.22],[.72,2.44,.18]],[0,0],1.15,[0,0,0,0],[.86,-90],1.15,1.15)},
+   [[0,0,0],[.34,1.96,.22],[.34,2.36,.22],[.60,2.64,.22],[.72,2.40,.18]],[0,0],1.15,[0,0,0,0],[.62,-90],1.15,1.15)},
  // 겨자, L5: flat on his back with a book open on his tummy, a front paw on either side of it (short arms, elbows in), hind legs stretched out to the end of the column, his tail curled into the foot; beret on
  {hs:1.18,b:3,nap:.4,paddle:.1,w:2,lw:1.25,tw:1.12,ps:1.35,at:[.22,.22,.86,.86],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
   lie:pose([[.50,1.04],[.48,1.64],[.52,2.24],[.50,2.86],[.52,3.44]],[.50,.66,0,3,0,-3],[[78,34,1.0,180,-34],[102,34,1.0,180,34],[96,10,1.4,180,-36],[84,10,1.4,180,36]],
@@ -143,7 +144,7 @@ const JOINTS=[[I.hd+3,.6],[I.hd+4,.5],[I.hd+5,.5],...[0,1,2,3].flatMap(i=>[[I.lg
 
 // id: which of the twelve. mir: lying on its shape mirrored (mirror() changes that later).
 export function makeCat(gltf,id,mir=false){
- const model=gltf.scene,root=new T.Group(),K=CATS[id],HS=K.hs,c={id,b:K.b,W:K.w,root,model,HS,look:K.look,nat:K,outlines:[],skins:[],legs:[],ears:[],sleep:.5,asleep:K.b!==4,alert:0,next:2+id,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
+ const model=gltf.scene,root=new T.Group(),K=CATS[id],HS=K.hs,c={id,b:K.b,W:K.w,root,model,HS,look:K.look,nat:K,outlines:[],skins:[],legs:[],ears:[],sleep:0,asleep:false,alert:0,next:null,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
   act:'',act0:-9,actAt:1.5+id*.45+Math.random(),actSide:0,shiv:0,sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,sag:0,sagv:0,gx:0,gz:0,fl:0,ox:0,oy:0,oz:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
  root.add(model);const parts={};model.traverse(o=>{if(o.isMesh){o.name=o.name.replace(/\.?\d{3}$/,'');parts[o.name]=o;}});
  const shade=parts.body.userData.shade;c.prof=parts.body.userData.prof;c.PN=c.prof.length/3;c.hz=parts.head.userData.hz;c.er=parts.head.userData.er;c.fa=parts.head.userData;
@@ -214,21 +215,24 @@ export function shove(c,by){c.shove=c.t;c.alert=c.t+6;c.hover=null;by.over=null;
 
 // Where a plaything comes to rest when set down from above on the body and clothes under it. Each kind stands on a few round feet (x,z in its own
 // frame, radius); a foot over a skin point d away sits sqrt(R²−d²)−R above it, so the height glides as the body moves and never steps.
-const FOOT={yarn:[[0,0,.17]],bread:[[0,0,.16]],doll:[[0,0,.19],[.28,0,.16]],book:[[-.16,0,.13],[.16,0,.13]],feather:[[-.2,0,.05],[.05,0,.05],[.27,0,.09],[.42,0,.05]]};
+const FOOT={yarn:[[0,0,.17]],palette:[[-.2,0,.12],[.2,0,.12]],doll:[[0,0,.19],[.28,0,.16]],book:[[-.16,0,.13],[.16,0,.13]],feather:[[-.2,0,.05],[.05,0,.05],[.27,0,.09],[.42,0,.05]]};
 function rest(c,x,z,r){const k=c.nat.ps||1,co=Math.cos(r)*k,si=Math.sin(r)*k;let y=c.fl;
  for(const [u,w,R0] of FOOT[c.look.prop]||[]){const sx=x+u*co+w*si,sz=z-u*si+w*co,R=R0*k,R2=R*R;
   for(const m of c.skins){const B=m.mesh.geometry.attributes.position.array;for(let i=0;i<B.length;i+=3){const dx=B[i]-sx;if(dx>R||dx<-R)continue;const dz=B[i+2]-sz,d2=dx*dx+dz*dz;if(d2<R2){const h=B[i+1]+Math.sqrt(R2-d2)-R;if(h>y)y=h;}}}}
  return y;}
 
 // Little signs of life, by manner (살구 chatty, 모카 sleepy, 후추 timid, 밤 dry, 토리 playful, 민트 dreamy): seconds between one and the next, how big the paw play is, how far the tail tip sways (cells).
-const LIFE=[[2.4,1,.04],[5.5,.3,.015],[4.2,.35,.015],[4.8,.4,.025],[1.9,1.2,.045],[5.5,.3,.02]],LONG={paw:1.5,shiver:.5,tail:1.2};let lifeAt=0; // lifeAt: when any cat last started one, so no two start together
+const LIFE=[[2.4,1,.04],[5.5,.3,.015],[4.2,.35,.015],[4.8,.4,.025],[1.9,1.2,.045],[5.5,.3,.02]],LONG={paw:1.5,shiver:.5,tail:1.2},NAPS=[];let lifeAt=0; // lifeAt: when any cat last started one, so no two start together
 export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A=c.A,id=c.id,b=c.b;
  // -- turning over (mirror()): the new pose, drawn swinging over from its mirror image — one edge stays down, the other comes up and over — and landing with a plop
  {const p=(t-c.flipAt)/FLIP,B=c.body.matrix;if(p>=0&&p<1){const e=p*p*(3-2*p),th=Math.PI*(1-e),si=Math.sin(th);let co=Math.cos(th);if(Math.abs(co)<.3)co=co<0?-.3:.3; // never thinner than a third: a rice cake going over, not a card
    const z=c.flipZ!=null,ax=z?c.flipZ:c.W/2,k=si*Math.min(1,.65/ax),hop=si*.18,up=1+.45*si;z?B.set(1,0,0,0, 0,up,k,hop, 0,0,co,ax*(1-co), 0,0,0,1):B.set(co,0,0,ax*(1-co), k,up,0,hop, 0,0,1,0, 0,0,0,1);c.flipOn=true;}
   else if(c.flipOn){c.flipOn=false;B.identity();c.wob=1.3;c.sqv=c.held?2.5:5;c.hsqv=2.5;}}
  // -- mood
- if(t>c.next){c.asleep=Math.random()<n.nap;c.next=t+5+Math.random()*7;}
+ // everybody is awake to begin with; the first thought of a nap comes a quarter of a minute on. Then now and then a cat drops off — the likelier the sleepier it is (nap) — for a short nap,
+ // and never more than two at once (NAPS: when the naps going on end; a cat taken off the table leaves its entry to run out)
+ if(c.next==null)c.next=t+14+Math.random()*10;
+ if(t>c.next){if(!c.asleep&&NAPS.filter(e=>e>t).length<2&&Math.random()<n.nap*.5){c.asleep=true;c.next=t+5+Math.random()*5+n.nap*5;NAPS.push(c.next);if(NAPS.length>24)NAPS.splice(0,12);}else{c.asleep=false;c.next=t+9+Math.random()*10;}}
  const near=env.gaze&&Math.hypot(env.gaze.x-c.root.position.x-1,env.gaze.z-c.root.position.z-1.2)<3;
  if(near&&(b===0||b===4))c.alert=Math.max(c.alert,t+2.5);
  const awake=t<c.alert,wasAsleep=c.sleep>.6;c.sleep+=((awake?0:c.asleep?1:0)-c.sleep)*Math.min(1,dt*(awake?5:.7));
@@ -317,7 +321,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   let x=A[I.pr],z=A[I.pr+1],y=A[I.pr+2],r=-A[I.pr+3],bob=0;
   if(kind==='yarn'){const d=Math.sin(c.prPh)*.07;x+=Math.cos(r)*d;z-=Math.sin(r)*d;r+=d*5;} // batted to and fro, turning under the paw (the loose end stays on the ground)
   else if(kind==='feather'){r+=Math.sin(t*7)*.5*a;bob=Math.abs(Math.sin(t*3.5))*.05*a;}
-  else if(kind==='book'){r+=Math.sin(t*.6)*.05;}else bob=.01*br;
+  else if(kind==='book'){r+=Math.sin(t*.6)*.05;}else if(kind==='palette'){r+=Math.sin(t*2.6)*.07*a;}else bob=.01*br; // the brush working to and fro
   y=Math.max(y,rest(c,x,z,r));p.position.set(x,y+bob,z);p.rotation.set(0,r,0);}
  // -- face
  {const L_=c.look,f={open:L_.open,px:0,py:0,pupil:1,shut:'sleep',mouth:L_.mouth,brow:L_.worry?1:L_.brow||0,tear:0,blush:0};
