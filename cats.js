@@ -28,11 +28,11 @@ const up=(sp,hd,tl,fat,o={})=>pose(sp,hd,[...mitts(sp,o.s),...feet(sp,o.fs)],tl|
 // The spine runs down the middle of the cells and ends well inside the last one, so the body is seen to lie on every cell it takes; test.cjs measures this.
 const CHEST=[.2,.2,.93,.93],CHIN=[-.5,-.27,.93,.93];
 const CATS=[
- // 살구, L4: flat on his back mid-wriggle, paws waving, one hind foot stretched into the foot of the L to keep hold of his yarn, his tail curled round it
+ // 살구, L4: flat on his back mid-wriggle, straight down the three cells to the very end, paws waving, one hind foot stretched into the foot of the L to keep hold of his yarn, his tail curled round it along the foot's far edges
  {hs:1.16,b:0,nap:.2,paddle:.9,w:2,tw:1.2,ps:1.15,at:[.2,.2,.84,.84],look:{iris:'#5E9A2C',w:1.02,h:.84,tilt:14,open:1,mouth:'w',prop:'yarn'},
   lie:pose([[.50,.86],[.47,1.36],[.53,1.88],[.52,2.38],[.58,2.80]],[.50,.48,0,-8,0,8],[[-128,52,.95,180,-30],[-48,30,.95,180,30],[118,14,1,180,-40],[10,10,1.3,180,34]],
    [[0,0,0],[1.00,2.74,.15],[1.50,2.76,.15],[1.76,2.50,.15],[1.70,2.20,.15]],[0,22],1.08,[1.30,2.36,0,20],[.94,95],1.1)},
- // 모카, O4: a loaf facing us — her big face at the front of the square, cheeks and chin sunk nearly to the floor and looking up at us, the round risen lump of her body filling the square behind it, front paws folded under the chest with just the toes out under the chin, hind paws under her, the tail hugging her side, the apron's bow on her back
+ // 모카, O4: a loaf facing us — her big face at the front of the square, cheeks and chin sunk nearly to the floor and looking up at us, the round risen lump of her body filling all four cells behind it, front paws folded under the chest with just the toes out beside the cheeks, hind paws under her, the tail tucked round one back corner and her loaf on the other, the apron's skirt and bow across her back
  {hs:1.56,b:1,nap:.97,paddle:0,w:2,tw:1.5,lw:1.3,ps:1.2,at:[.12,.12,.7,.7],look:{iris:'#C98A2B',w:.98,h:.74,tilt:-8,open:.5,mouth:'w',prop:'bread'},
   lie:pose([[1.0,1.74],[1.0,1.32],[1.0,.90],[1.0,.48],[1.0,.08]],[1.0,1.40,.04,0,4,0],[[138,0,.55,0,55],[42,0,.55,0,-55],[-80,0,.4,0,20],[-100,0,.4,0,-20]],
    [[0,0,0],[1.50,.20,.12],[1.76,.26,.12],[1.80,.50,.12],[1.78,.80,.12]],[180,180],2.15,[.26,.24,0,-40],[1,0],1,1.45)},
@@ -44,11 +44,11 @@ const CATS=[
  {hs:1.2,b:3,nap:.5,paddle:.1,w:1,ps:1.45,lw:1.15,at:[-.52,-.52,.86,.86],look:{iris:'#E8B420',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
   lie:pose([[.50,1.56],[.47,2.12],[.52,2.70],[.50,3.28],[.50,3.84]],[.50,1.18,0,4,0,-3],[[-96,12,1.35,180,-34],[-84,12,1.35,180,34],[84,49,.9,0,-40],[96,49,.9,0,40]],
    [[0,0,0],[.50,3.70,.13],[.50,3.55,.13],[.50,3.40,.13],[.50,3.25,.13]],[0,36],1.10,[.50,.37,0,0])},
- // 토리, S4: mid-pounce — rump and tail up in the far corner, body slanting down, both front paws stretched out into the last cell after her feather
+ // 토리, S4: mid-pounce — rump and tail up in the far corner, body bent in an S down through the middle two cells, head on the border of the last cell, front paws and her big feather in it
  {hs:1.24,b:4,nap:.06,paddle:1,w:3,ps:1.7,lw:1.3,at:[-.02,.2,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
   lie:pose([[1.58,1.54],[1.52,1.08],[1.58,.60],[2.06,.48],[2.58,.50]],[1.04,1.50,0,24,0,0],[[156,0,2.5,0,-75],[170,0,2.3,0,-95],[-28,0,.8,0,120],[40,0,.8,0,-120]],
    [[0,0,0],[2.74,.30,.2],[2.78,.58,.2],[2.58,.76,.2],[2.36,.68,.16]],[180,180],1.16,[.74,1.40,0,172])},
- // 민트, T4: asleep on her side along the top — head, body, tail curled up at the far end — her belly and all four paws hanging down the stem round her little cuddle rabbit
+ // 민트, T4: asleep on her side straight along the top — head, body, tail curled up at the far end — all four paws gathered down into the stem (front pair slanting one way, hind pair the other) round her little cuddle rabbit
  {hs:1.16,b:5,nap:.9,paddle:0,w:3,lw:1.25,at:[.14,.14,.64,.64],look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85,prop:'doll'},
   lie:pose([[1.02,.52],[1.34,.52],[1.66,.52],[1.98,.52],[2.26,.50]],[.61,.58,0,-14,0,6],[[80,0,1.5,0,14],[68,0,1.5,0,-14],[108,0,1.5,0,14],[96,0,1.5,0,-14]],
    [[0,0,0],[2.52,.34,.22],[2.72,.56,.22],[2.54,.74,.2],[2.36,.58,.16]],[-65,-80],1.12,[1.50,1.74,0,-90])},
@@ -67,14 +67,14 @@ const CATS=[
  {hs:1.18,b:3,nap:.4,paddle:.1,w:2,lw:1.3,tw:1.12,at:[-.72,-.72,.82,.82],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
   lie:pose([[.50,1.46],[.47,2.00],[.53,2.58],[.50,3.20],[.52,3.78]],[.50,1.08,0,2,-4,3],[[-94,0,1.6,0,-60],[-86,0,1.6,0,60],[97,0,.9,180,140],[83,0,.9,180,-140]],
    [[0,0,0],[1.08,3.70,.2],[1.58,3.68,.2],[1.66,3.32,.18],[1.30,3.26,.14]],[180,180],1.10,[0,0,0,0],[.93,-95])},
- // 다리, N5: draped over a corner, chin on her paws at the left, her long tail out to the right
+ // 다리, N5: draped over two corners — chin on her paws at the left, down, and along again with her rump in the third cell of the row — hind feet stretched back, her fat striped tail out to the far end
  {hs:1.3,b:4,nap:.1,paddle:.8,w:4,tw:1.42,at:CHIN,loose:1,look:{iris:'#E8A21E',sz:.92,w:1,h:.8,tilt:16,open:1,mouth:'w',fang:1},
   lie:pose([[1.00,.54],[1.42,.52],[1.52,1.00],[1.68,1.46],[2.30,1.52]],[.56,.54,0,-6,0,4],[[90,0,.55,0,90],[90,0,.55,0,90],[8,0,.9,0,100],[-8,0,.9,0,-100]],
    [[0,0,0],[2.70,1.54,.2],[3.16,1.54,.2],[3.56,1.52,.18],[3.84,1.48,.14]],[180,180],1.14)},
  // 콩이, T5: on her side hanging by her front paws — both hooked up over the inside corner where the top meets the stem, soles showing — body and hind legs dangling down the stem,
  // her tail (out of her rump now, not her back) curled up at the foot of it; her seedling box stands on the far end of the top
- {hs:1.18,b:5,nap:.7,paddle:.1,w:3,lw:1.2,tw:1.1,ps:1.25,at:[1.10,1.30,.86,.86],look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85,prop:'pot'},
-  lie:pose([[1.04,.52],[1.44,.50],[1.54,.98],[1.50,1.52],[1.50,2.02]],[.48,.52,0,-24,0,6],[[262,6,.8,180,0],[250,2,.8,180,-10],[96,0,.9,0,6],[84,0,.9,0,-18]],
+ {hs:1.18,b:5,nap:.7,paddle:.1,w:3,lw:1.2,tw:1.1,ps:1.25,at:[1.06,1.40,.86,.86],look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85,prop:'pot'},
+  lie:pose([[1.04,.52],[1.44,.50],[1.54,.98],[1.50,1.52],[1.50,2.02]],[.48,.52,0,-24,0,6],[[262,8,.8,180,0],[250,4,.7,180,-8],[96,0,.9,0,6],[84,0,.9,0,-18]],
    [[0,0,0],[1.30,2.34,.22],[1.34,2.66,.22],[1.66,2.70,.2],[1.70,2.42,.16]],[-60,-80],1.08,[2.50,.50,0,0])}];
 // The same cat lying the other way on the mirrored shape: every x and every turn the other way round, left legs doing what the right ones did.
 function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[I.tl+i*3]=W-p[I.tl+i*3];}

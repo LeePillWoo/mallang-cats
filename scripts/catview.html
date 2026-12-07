@@ -29,7 +29,7 @@ async function init(){const loader=new GLTFLoader(),models={};
  for(const [id,m] of list){const cs=CELLS[id],W=Math.max(...cs.map(v=>v[0]))+1,H=Math.max(...cs.map(v=>v[1]))+1,cells=m?cs.map(([a,b])=>[W-1-a,b]):cs;
   if(n&&n%cols===0){x=0;z+=rowH+1.3;rowH=0;}
   const c=makeCat({scene:models[id].scene.clone(true)},id,!!m);c.cells=cells;c.name=NAMES[id]+(m?' (거울)':'');c.home=new T.Vector3(x,0,z);c.root.position.copy(c.home);c.model.userData.cat=c;scene.add(c.root);cats.push(c);
-  if(grid)for(const [a,b] of cells){const t=mesh(new T.BoxGeometry(.96,.02,.96),{color:(a+b)%2?'#ead9b6':'#e3cfa6'},false);t.position.set(x+a+.5,-.045,z+b+.5);scene.add(t);}
+  if(grid)for(const [a,b] of cells){const t=mesh(new T.BoxGeometry(.96,.02,.96),{color:(a+b)%2?'#ead9b6':'#e3cfa6'},false);t.position.set(x+a+.5,-.045,z+b+.5);scene.add(t);(c.tiles||(c.tiles=[])).push(t);}
   if(q.get('edge')){const has=new Set(cells.map(String)),pts=[];for(const [a,b] of cells)for(const [dx,dz,x0,z0,x1,z1] of [[1,0,1,0,1,1],[-1,0,0,0,0,1],[0,1,0,1,1,1],[0,-1,0,0,1,0]])if(!has.has(String([a+dx,b+dz])))pts.push(x+a+x0,1.6,z+b+z0,x+a+x1,1.6,z+b+z1);
    const l=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pts,3)),new T.LineBasicMaterial({color:'#e8463f',depthTest:false,toneMapped:false}));l.renderOrder=20;scene.add(l);}
   bounds.x1=Math.max(bounds.x1,x+W);bounds.z1=Math.max(bounds.z1,z+H);x+=W+1.3;rowH=Math.max(rowH,H);n++;}
@@ -53,7 +53,7 @@ window.game=window.view={get ready(){return ready},get cats(){return cats},names
  focus(i,pad=.5,head){if(i==null){view=null;}else{const c=cats[i],W=Math.max(...c.cells.map(v=>v[0]))+1,H=Math.max(...c.cells.map(v=>v[1]))+1;
    view=head?{x0:c.home.x+c.A[10]-pad,x1:c.home.x+c.A[10]+pad,z0:c.home.z+c.A[11]-pad,z1:c.home.z+c.A[11]+pad}:{x0:c.home.x-pad,x1:c.home.x+W+pad,z0:c.home.z-pad,z1:c.home.z+H+pad};}resize();},
  mood(i,kind){cats[i].pin=kind;},hold(i){const c=cats[i];lift(c,null);c.root.position.y=1.35;},drop(i){const c=cats[i];c.root.position.y=0;land(c);},move(i,dx,dz){const c=cats[i];c.root.position.x=c.home.x+dx;c.root.position.z=c.home.z+dz;},
- mirror(i,on){const c=cats[i];mirror(c,on);c.cells=CELLS[c.id].map(([a,b])=>[on?c.W-1-a:a,b]);},press(i,x,z){press(cats[i],{x,z});},unpress(i){unpress(cats[i]);},hover(i,j){hover(cats[i],j==null?null:cats[j]);},shove(i,j){shove(cats[i],cats[j]);},
+ mirror(i,on){const c=cats[i];mirror(c,on);c.cells=CELLS[c.id].map(([a,b])=>[on?c.W-1-a:a,b]);c.tiles?.forEach((t,k)=>t.position.x=c.home.x+c.cells[k][0]+.5);},press(i,x,z){press(cats[i],{x,z});},unpress(i){unpress(cats[i]);},hover(i,j){hover(cats[i],j==null?null:cats[j]);},shove(i,j){shove(cats[i],cats[j]);},
  // How well the cat reads as its shape, seen from straight above: its silhouette (every triangle of body, head, legs, tail, clothes and plaything, but not the whiskers)
  // drawn onto a grid of n×n points a cell. cover: share of its cells under the silhouette (least: the emptiest cell) · out: share of the silhouette outside its cells
  // · spill: that area in cells · far: how far the farthest bit of it is from the cells, in cells.

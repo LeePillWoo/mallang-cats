@@ -19,8 +19,8 @@ function play(name,vol,rate=1,at=0,loop=false,out=bus){const b=buf[name];if(!b)r
 // and so is a yawn that would talk over anybody. Purring and the room sit underneath on their own quieter bus.
 export const voiceLog=[];let voiceEnd=0,voiceG=null,queued=0;
 function voice(name,vol,rate=1,minor=false){if(!buf[name])return;const now=ctx.currentTime;let at=0;
- if(now<voiceEnd){if(minor||queued>now)return;if(voiceEnd-now<.8)at=voiceEnd-now+.06;else{voiceG.gain.setTargetAtTime(0,now,.04);voiceEnd=now+.15;at=.15;}}
- const v=play(name,vol,rate,at);if(!v)return;voiceG=v.g;queued=at?now+at:0;voiceLog.push([now+at,v.end,name]);if(voiceLog.length>20)voiceLog.shift();voiceEnd=v.end;}
+ if(now<voiceEnd){if(minor||queued>now)return;if(voiceEnd-now<.8)at=voiceEnd-now+.06;else{voiceG.gain.setTargetAtTime(0,now,.04);voiceEnd=now+.15;at=.15;voiceLog.at(-1)[1]=voiceEnd;}}
+ const v=play(name,vol,rate,at);if(!v)return;voiceG=v.g;queued=at?now+at:0;voiceLog.push([now+at,v.end,name]);if(voiceLog.length>64)voiceLog.shift();voiceEnd=v.end;}
 // Each room's own background, very quiet: the workshop's clock and a far-off bird, the beach's waves, crickets and a slower clock at night,
 // the toy shop's music box. Recordings loop (CC0, sounds/CREDITS.md); somebody purrs very softly in every room. All silent while muted.
 let bed=null;const BED={beach:['waves',1.6],moon:['crickets',1.1],toyshop:['musicbox',.9]};
@@ -30,7 +30,9 @@ function ambience(){let k=0;
  setInterval(()=>{if(muted)return;if(room==='sunny')hush(.03,k++%2?1900:2500,.012,0,6);else if(room==='moon'&&k++%2)hush(.03,1500,.008,0,6);},1000);
  (function bird(){setTimeout(()=>{if(!muted&&room==='sunny'){const n=2+Math.floor(Math.random()*3),f=2600+Math.random()*1200;for(let i=0;i<n;i++)tone(f,f*1.25,.09,.008,'sine',i*.13);}bird();},5000+Math.random()*9000);})();
  (function purr(){if(!play('purr',.5,.92,0,true,low))setTimeout(purr,500);})();}
-export function sound(type,i=0){if(muted)return;if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();bus.connect(ctx.destination);low=ctx.createGain();low.gain.value=.14;low.connect(bus);
+export function sound(type,i=0){if(muted)return;if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();bus=ctx.createGain();
+  // everything goes out through a soft limiter: a voice, a landing, the purr and the chime for a finished rug can all sound at once, and their peaks together would clip (scripts/soundcheck.cjs adds them up)
+  const lim=ctx.createDynamicsCompressor();Object.assign(lim.threshold,{value:-8});Object.assign(lim.knee,{value:6});Object.assign(lim.ratio,{value:12});Object.assign(lim.attack,{value:.003});Object.assign(lim.release,{value:.15});bus.connect(lim).connect(ctx.destination);low=ctx.createGain();low.gain.value=.14;low.connect(bus);
   for(const f of FILES)fetch(`./sounds/${f}.mp3`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(b=>{buf[f]=b;}).catch(()=>{});ambience();setRoom(room);}
  ctx.resume();const v=VOICE[i],who=NAME[v],r=RATE[i];
  if(type==='clear')[523,659,784,1047].forEach((hz,j)=>tone(hz,hz*.995,.6,.045,'triangle',j*.16)); // a soft music-box run
