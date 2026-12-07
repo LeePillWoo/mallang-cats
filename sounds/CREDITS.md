@@ -26,7 +26,15 @@ CC0이라 출처 표기 의무는 없지만, 고마운 마음과 추적을 위�
 | `land.mp3` | 눌렀을 때·놓았을 때 말랑한 "폭" | [Soft Impact - Pillow Hit](https://freesound.org/people/KoimeMatsuchiya/sounds/872227/) (KoimeMatsuchiya) | CC0 1.0 |
 | `bump.mp3` | 겹쳐 놓았다가 밀려날 때 | [Soft impact](https://freesound.org/people/DasWaff/sounds/743678/) (DasWaff) | CC0 1.0 |
 
-시계 째깍, 멀리 새소리, 판을 다 채웠을 때의 오르골 같은 짧은 화음은 브라우저에서 합성합니다(`sound.js`, 파일 없음).
+방마다 깔리는 배경 소리(반복 재생, 끝을 처음에 2초 겹쳐 이음매가 들리지 않게 함, 모노 40 kbps):
+
+| 파일 | 쓰는 곳 | 원본 (작성자) | 라이선스 |
+|---|---|---|---|
+| `waves.mp3` | 해변가: 모래에 찰랑이는 작은 파도 (22초) | [Gentle small waves lapping on shore.wav](https://freesound.org/people/Alex_hears_things/sounds/352356/) (Alex_hears_things) | CC0 1.0 |
+| `crickets.mp3` | 포근한 달빛: 창밖 귀뚜라미 (13.5초) | [crickets](https://freesound.org/people/FreethinkerAnon/sounds/129678/) (FreethinkerAnon) | CC0 1.0 |
+| `musicbox.mp3` | 장난감 가게: 오래된 오르골의 브람스 자장가(곡은 퍼블릭 도메인) (31.8초) | [Music Box.wav](https://freesound.org/people/Rickbrewin/sounds/158206/) (Rickbrewin) | CC0 1.0 |
+
+시계 째깍(공방, 달빛은 더 느리게), 멀리 새소리(공방), 판을 다 채웠을 때의 오르골 같은 짧은 화음은 브라우저에서 합성합니다(`sound.js`, 파일 없음).
 
 ## 한 번에 들어 보기
 

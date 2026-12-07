@@ -1,5 +1,5 @@
 // Close-up motion clips from real Chrome, plus a contact sheet of frames to check each one frame by frame.
-//   node scripts/film.cjs <scene> [baseUrl] [outDir]     scenes: pick | held | overlap | idle | home | carry | phone | tablet
+//   node scripts/film.cjs <scene> [baseUrl] [outDir]     scenes: pick | held | overlap | idle | home | carry | rooms | phone | tablet
 // Start the server first (PORT=8791 node serve.cjs). Needs ffmpeg on PATH for the .mp4 and the sheet.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const [scene='pick',base='http://127.0.0.1:8791',out=path.join(__dirname,'..','screenshots')]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -42,13 +42,15 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});await mouse('mouseReleased',...b);await delay(1500);
    await save('motion-held-'+name,6,4,3.6);}
  }else if(scene==='overlap'){ // every cat gets someone lowered onto it, then dropped on it
-  await open('order=01234&pose=01010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2.2,0,-.5);1");await delay(2500);
+  await open('order=01234&pose=01010&stages=345012678');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2.2,0,-.5);1");await delay(2500);
   for(const [under,carried] of [[2,4],[1,0],[3,1],[0,3],[4,2]]){await rec();await delay(400);
    const dx=under===3?1:0; // Bam's long shape leaves a free column in its box: aim at the one he is lying in
    await ev(`(()=>{const u=game.cats[${under}].root.position;game.hold(${carried},u.x+${dx}-2.2,u.z+.3);})()`);await delay(700);
    for(let k=1;k<=10;k++){await ev(`(()=>{const u=game.cats[${under}].root.position;game.carry(u.x+${dx}-2.2+2.2*${k}/10,u.z+.3-.3*${k}/10);})()`);await delay(45);}
    await delay(2600);await ev('game.drop();1');await delay(2600);await ev('game.solve();1');await delay(900);
    await save('motion-overlap-'+['salgu','moka','huchu','bam','tori'][under],4,3,1.6);}
+ }else if(scene==='rooms'){ // each theme room on its own rug, left alone for a while: the surf, the light on the water, the mobile and the lamp, the train and the balloons
+  for(const [room,st] of [['beach','201345678'],['moon','801234567'],['toyshop','401235678']]){await open('order=01234&stages='+st);await delay(1500);await rec();await delay(9000);await save('room-'+room+'-motion',6,4,2.4);}
  }else if(scene==='idle'){ // nobody touches anything: breathing, blinking, yawns, tails, Zz, dust in the light
   await open('order=40312&pose=10010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2,0,-.2);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
   for(let k=0;k<=40;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}

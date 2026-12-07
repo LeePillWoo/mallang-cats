@@ -46,11 +46,11 @@ export function beach(k){const {thing,ext,paint,PUFF,BALL}=k,root=new T.Group(),
   const bow=new T.Group();bow.position.set(-.1,.24,.66);H.add(bow);for(const s of [-1,1]){thing(PUFF,'#f37b62',[s*.2,0,0],[.2,.07,.13],bow,.022,[0,s*.4,0]);thing(new T.BoxGeometry(.09,.03,.42),'#f37b62',[s*.12,-.04,.24],[1,1,1],bow,.018,[0,s*.45,0]);}thing(BALL,'#e0654f',[0,.02,0],[.08,.06,.08],bow,.018);}
  // the sandcastle: a keep and two towers with battlements, a wall, a door, a little coral flag
  const castle=grp();{const S='#f3c47e',D='#e1a865';thing(BALL,'#f0bc75',[0,0,.1],[1.5,.22,1.0],castle,.03);
-  const tower=(x,z,r,h)=>{thing(new T.CylinderGeometry(r,r*1.1,h,20),S,[x,h/2+.1,z],[1,1,1],castle,.03);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;thing(new T.BoxGeometry(r*.38,.14,r*.3),S,[x+Math.cos(a)*r*.82,h+.16,z+Math.sin(a)*r*.82],[1,1,1],castle,.016,[0,-a,0]);}};
+  const tower=(x,z,r,h)=>{thing(new T.CylinderGeometry(r,r*1.1,h,20),S,[x,h/2+.1,z],[1,1,1],castle,.03);thing(new T.CylinderGeometry(r*.62,r*.62,.02,20),D,[x,h+.11,z],[1,1,1],castle,0);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;thing(new T.BoxGeometry(r*.38,.14,r*.3),S,[x+Math.cos(a)*r*.82,h+.16,z+Math.sin(a)*r*.82],[1,1,1],castle,.016,[0,-a,0]);}};
   thing(new T.BoxGeometry(1.7,.55,.4),S,[0,.38,.2],[1,1,1],castle,.03);tower(0,-.08,.46,1.15);tower(-.88,.2,.32,.75);tower(.88,.2,.32,.75);
   thing(new T.CylinderGeometry(.17,.17,.05,18,1,false,0,Math.PI),D,[0,.36,.41],[1,1,1],castle,.015,[Math.PI/2,0,Math.PI/2]);thing(new T.BoxGeometry(.34,.2,.05),D,[0,.22,.41],[1,1,1],castle,0);
   for(const x of [-.88,.88])thing(new T.BoxGeometry(.12,.16,.04),D,[x,.55,.53],[1,1,1],castle,0);
-  thing(new T.CylinderGeometry(.025,.025,.6,8),'#a8754a',[0,1.55,-.08],[1,1,1],castle,.015);const f=new T.Shape();f.moveTo(0,0);f.lineTo(.42,-.12);f.lineTo(0,-.26);f.closePath();thing(k.ext(f,.02,.01),'#f37b62',[.02,1.84,-.08],[1,1,1],castle,.018,[Math.PI/2,0,0]);}
+  thing(new T.CylinderGeometry(.025,.025,.6,8),'#a8754a',[0,1.55,-.08],[1,1,1],castle,.015);const f=new T.Shape();f.moveTo(0,0);f.lineTo(.62,-.17);f.lineTo(0,-.36);f.closePath();thing(k.ext(f,.02,.01),'#f37b62',[.02,1.84,-.08],[1,1,1],castle,.018,[Math.PI/2,0,0]);}
  // shells, a starfish and palm fronds at the edges
  const shell=(par,x,z,r=0,s=1)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=r;g.scale.setScalar(s);par.add(g);const f=new T.Shape();f.moveTo(0,-.05);for(let i=0;i<=36;i++){const a=.25+i/36*(Math.PI-.5),q=.33+.025*Math.abs(Math.sin(a*9));f.lineTo(Math.cos(a)*q,Math.sin(a)*q-.05);}f.closePath();
   thing(ext(f,.05,.025),'#fff1de',[0,.02,0],[1,1,1],g,.022);for(let i=0;i<7;i++){const a=.45+i/6*(Math.PI-.9);thing(new T.BoxGeometry(.24,.012,.022),'#f1bfa3',[Math.cos(a)*.15,.1,-Math.sin(a)*.15+.05],[1,1,1],g,0,[0,a,0]);}
