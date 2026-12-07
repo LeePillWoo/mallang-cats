@@ -32,7 +32,7 @@ function makeBody(p){const g=models[p.cat];if(!g)return Cushion.makeCushion(p);c
  const c=TWELVE?Cats.makeCat({scene},p.cat,false):Cats.makeCat({scene},p.cat,p.cat,false,false);c.selfMirror=TWELVE;return c;}
 // Flipped, a cat lies on its cells mirrored left to right (x -> W-1-x). cats.js mirrors the twelve-cat pose itself; anything else is mirrored with
 // scale.x = -1 and shifted back over its cells by shiftX (orient() turns that shift with the body).
-function setMirror(c,on){c.m=on?1:0;if(c.selfMirror)Cats.mirror(c,!!on);else{c.model.scale.x=on?-1:1;c.shiftX=on?size(c.base)[0]:0;}}
+function setMirror(c,on,zc){c.m=on?1:0;if(c.selfMirror)Cats.mirror(c,!!on,zc);else{c.model.scale.x=on?-1:1;c.shiftX=on?size(c.base)[0]:0;}}
 const key=(x,y)=>`${x},${y}`,ga=n=>n+((n.charCodeAt(n.length-1)-0xAC00)%28?'이':'가'); // 밤이 / 살구가
 const size=cs=>[Math.max(...cs.map(v=>v[0]))+1,Math.max(...cs.map(v=>v[1]))+1];
 // Each blanket is a square its cat fits on whichever way it is turned or flipped, laid once per rug: a cat sent home turned some other way
@@ -139,9 +139,10 @@ function finish(cancel=false){if(!drag)return;document.body.classList.remove("ho
  update();}
 function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c,true);c.wob=.8;ghost();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
 // Flip it over left to right as it lies on the screen (or top to bottom): mirrored, and turned back the other way so it is mirrored about the screen's
-// up-down line, not its own. It flips at once with a squash and a wobble, held or lying, as long as the flipped shape still fits where it lies.
+// up-down line, not its own. The cells are the flipped ones at once (outline, fitting, letting go); the body is seen to roll over in a quarter of a second (cats.js mirror()),
+// across its own x or its own z, whichever lies left to right on the screen (top to bottom for a vertical flip). Held or lying, as long as the flipped shape still fits where it lies.
 function flip(vertical=false){if(!selected||selected.fly)return;const c=selected,old=c.cells,m=1-c.m,k=((vertical?6:4)-c.turns)%4;c.cells=lay(c.base,m,k);
- if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=k;setMirror(c,m);orient(c);c.wob=1.3;c.sqv=-3;ghost();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
+ if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=k;setMirror(c,m,(k&1)!==+vertical?size(c.base)[1]/2:null);orient(c);if(!c.selfMirror){c.wob=1.3;c.sqv=-3;}ghost();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
 // ---- input: one pointer drags (mouse or finger); a second finger tapping while you hold a cat turns it. A cat already on the rug is picked up the same way.
 const gaze=new T.Vector3(),ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.55);let pid=null,hasGaze=false;
 function pointer(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);}

@@ -45,12 +45,12 @@ const CATS=[
   lie:pose([[.50,1.56],[.47,2.12],[.52,2.70],[.50,3.28],[.50,3.84]],[.50,1.18,0,4,0,-3],[[-96,12,1.35,180,-34],[-84,12,1.35,180,34],[84,49,.9,0,-40],[96,49,.9,0,40]],
    [[0,0,0],[.50,3.70,.13],[.50,3.55,.13],[.50,3.40,.13],[.50,3.25,.13]],[0,36],1.10,[.50,.37,0,0])},
  // 토리, S4: mid-pounce — rump and tail up in the far corner, body slanting down, both front paws stretched out into the last cell after her feather
- {hs:1.24,b:4,nap:.06,paddle:1,w:3,ps:1.4,lw:1.25,at:[-.02,.2,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
-  lie:pose([[1.64,1.52],[1.56,1.08],[1.58,.62],[2.06,.48],[2.58,.50]],[1.08,1.50,0,24,0,0],[[156,0,2.5,0,-75],[170,0,2.3,0,-95],[-28,0,.8,0,120],[40,0,.8,0,-120]],
-   [[0,0,0],[2.74,.30,.2],[2.78,.58,.2],[2.58,.76,.2],[2.36,.68,.16]],[180,180],1.1,[.70,1.42,0,172])},
+ {hs:1.24,b:4,nap:.06,paddle:1,w:3,ps:1.7,lw:1.3,at:[-.02,.2,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
+  lie:pose([[1.58,1.54],[1.52,1.08],[1.58,.60],[2.06,.48],[2.58,.50]],[1.04,1.50,0,24,0,0],[[156,0,2.5,0,-75],[170,0,2.3,0,-95],[-28,0,.8,0,120],[40,0,.8,0,-120]],
+   [[0,0,0],[2.74,.30,.2],[2.78,.58,.2],[2.58,.76,.2],[2.36,.68,.16]],[180,180],1.16,[.74,1.40,0,172])},
  // 민트, T4: asleep on her side along the top — head, body, tail curled up at the far end — her belly and all four paws hanging down the stem round her little cuddle rabbit
  {hs:1.16,b:5,nap:.9,paddle:0,w:3,lw:1.25,at:[.14,.14,.64,.64],look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85,prop:'doll'},
-  lie:pose([[1.02,.52],[1.34,.52],[1.66,.52],[1.98,.52],[2.26,.50]],[.54,.58,0,-14,0,6],[[80,0,1.5,0,14],[68,0,1.5,0,-14],[108,0,1.5,0,14],[96,0,1.5,0,-14]],
+  lie:pose([[1.02,.52],[1.34,.52],[1.66,.52],[1.98,.52],[2.26,.50]],[.61,.58,0,-14,0,6],[[80,0,1.5,0,14],[68,0,1.5,0,-14],[108,0,1.5,0,14],[96,0,1.5,0,-14]],
    [[0,0,0],[2.52,.34,.22],[2.72,.56,.22],[2.54,.74,.2],[2.36,.58,.16]],[-65,-80],1.12,[1.50,1.74,0,-90])},
  // 소라, I2: a head and a round tummy, her tail tucked away under her
  {hs:1.14,b:2,nap:.35,paddle:.5,w:1,at:[.62,.62,.93,.93],look:{iris:'#6C8CE8',dk:'#1F2F7A',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',bs:2.2,ms:1.5},
@@ -69,7 +69,7 @@ const CATS=[
    [[0,0,0],[1.08,3.70,.2],[1.58,3.68,.2],[1.66,3.32,.18],[1.30,3.26,.14]],[180,180],1.10,[0,0,0,0],[.93,-95])},
  // 다리, N5: draped over a corner, chin on her paws at the left, her long tail out to the right
  {hs:1.3,b:4,nap:.1,paddle:.8,w:4,tw:1.42,at:CHIN,loose:1,look:{iris:'#E8A21E',sz:.92,w:1,h:.8,tilt:16,open:1,mouth:'w',fang:1},
-  lie:pose([[1.00,.54],[1.42,.52],[1.52,1.00],[1.68,1.46],[2.30,1.52]],[.50,.50,0,-12,0,6],[[90,0,.55,0,90],[90,0,.55,0,90],[8,0,.9,0,100],[-8,0,.9,0,-100]],
+  lie:pose([[1.00,.54],[1.42,.52],[1.52,1.00],[1.68,1.46],[2.30,1.52]],[.56,.54,0,-6,0,4],[[90,0,.55,0,90],[90,0,.55,0,90],[8,0,.9,0,100],[-8,0,.9,0,-100]],
    [[0,0,0],[2.70,1.54,.2],[3.16,1.54,.2],[3.56,1.52,.18],[3.84,1.48,.14]],[180,180],1.14)},
  // 콩이, T5: on her side hanging by her front paws — both hooked up over the inside corner where the top meets the stem, soles showing — body and hind legs dangling down the stem,
  // her tail (out of her rump now, not her back) curled up at the foot of it; her seedling box stands on the far end of the top
@@ -143,7 +143,7 @@ const JOINTS=[[I.hd+3,.6],[I.hd+4,.5],[I.hd+5,.5],...[0,1,2,3].flatMap(i=>[[I.lg
 // id: which of the twelve. mir: lying on its shape mirrored (mirror() changes that later).
 export function makeCat(gltf,id,mir=false){
  const model=gltf.scene,root=new T.Group(),K=CATS[id],HS=K.hs,c={id,b:K.b,W:K.w,root,model,HS,look:K.look,nat:K,outlines:[],skins:[],legs:[],ears:[],sleep:.5,asleep:K.b!==4,alert:0,next:2+id,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
-  sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,sag:0,sagv:0,gx:0,gz:0,fl:0,ox:0,oy:0,oz:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
+  act:'',act0:-9,actAt:1.5+id*.45+Math.random(),actSide:0,shiv:0,sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,sag:0,sagv:0,gx:0,gz:0,fl:0,ox:0,oy:0,oz:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
  root.add(model);const parts={};model.traverse(o=>{if(o.isMesh){o.name=o.name.replace(/\.?\d{3}$/,'');parts[o.name]=o;}});
  const shade=parts.body.userData.shade;c.prof=parts.body.userData.prof;c.PN=c.prof.length/3;c.hz=parts.head.userData.hz;c.er=parts.head.userData.er;c.fa=parts.head.userData;
  const cv=document.createElement('canvas');cv.width=cv.height=FW;c.fctx=cv.getContext('2d');c.ftex=new T.CanvasTexture(cv);c.ftex.flipY=false;c.ftex.colorSpace=T.SRGBColorSpace;
@@ -161,11 +161,16 @@ export function makeCat(gltf,id,mir=false){
  c.tr0=(parts.body.userData.tail_r||.1)*(K.tw||1);
  c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.py=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);
  c.lie0=K.lie;c.lieM=mirrored(K.lie,K.w);c.lie=c.lie0;c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);K.at.forEach((v,i)=>c.legs[i][i<2?'cl':'u']=v);if(mir)mirror(c,true);
+ c.whisk=parts.whiskers;c.body=new T.Group();c.body.matrixAutoUpdate=false;for(const o of [...model.children])c.body.add(o);model.add(c.body); // everything it is made of hangs in one frame, which mirror() swings over
  const ec=document.createElement('canvas');ec.width=ec.height=128;c.ectx=ec.getContext('2d');c.emote=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(ec),transparent:true,depthTest:false,toneMapped:false}));c.emote.renderOrder=9;c.emote.visible=false;root.add(c.emote);
  return c;}
-// Lay it the other way round, on its shape mirrored (or back). It flips at once, like a card turned over, and wobbles; in the hand it stays in the hand.
-export function mirror(c,on){on=!!on;if(on===!!c.mir)return;c.mir=on;c.lie=on?c.lieM:c.lie0;c.S.set(mirrored(c.S,c.W));c.A.set(mirrored(c.A,c.W));c.V.fill(0);c.gx=c.W-c.gx;
- c.nat.at.forEach((v,i)=>c.legs[on?i^1:i][i<2?'cl':'u']=v);c.G=c.held?hang(c):c.lie;c.wob=1;c.sqv=-2;}
+// Lay it the other way round, on its shape mirrored (or back). The pose changes at once — the cells it takes are the new ones from this moment — but for a quarter of a
+// second it is shown rolling over: the new pose swung over from where the old one lay (tick() does that), then a plop and a wobble. In the hand it stays in the hand.
+// zc: the game turns the body as well as mirroring it, so that it is seen to go over left to right (or top to bottom) on the screen whichever way it lies; when that
+// is across the body's own z, zc is the line it goes over (half its depth in cells). Left out, it goes over its own x, about the middle of its width.
+const FLIP=.26;
+export function mirror(c,on,zc){on=!!on;if(on===!!c.mir)return;c.mir=on;c.lie=on?c.lieM:c.lie0;c.S.set(mirrored(c.S,c.W));c.A.set(mirrored(c.A,c.W));c.V.fill(0);c.gx=c.W-c.gx;
+ c.nat.at.forEach((v,i)=>c.legs[on?i^1:i][i<2?'cl':'u']=v);c.G=c.held?hang(c):c.lie;c.flipAt=c.t;c.flipZ=zc;c.sqv=-2.5;}
 
 // Body surface point at spine distance l (cells), angle (sin,cos) around, `off` above the skin. Mirrors Soft.sec in build_soft.py.
 function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=uu<0?0:uu>1?1:uu;const f=uu*(NS-1),i=Math.min(NS-2,f|0),r=f-i,pf=c.prof,e=uu>=1?i+1:i;
@@ -182,7 +187,7 @@ function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=
 const TF=32,TR=new Float32Array(TF*9),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
 function spine(c,A){for(let j=0;j<49;j++){const f=j/48*4,i=Math.min(3,f|0),u=f-i,X=k=>k<0?2*A[0]-A[2]:k>4?2*A[8]-A[6]:A[k*2],Z=k=>k<0?2*A[1]-A[3]:k>4?2*A[9]-A[7]:A[k*2+1];
   DX[j]=cr(X(i-1),X(i),X(i+1),X(i+2),u);DZ[j]=cr(Z(i-1),Z(i),Z(i+1),Z(i+2),u);DL[j]=j?DL[j-1]+Math.hypot(DX[j]-DX[j-1],DZ[j]-DZ[j-1]):0;}
- const L=DL[48];for(let i=0,j=0;i<NS;i++){const l=L*i/(NS-1);while(j<47&&DL[j+1]<l)j++;const r=(l-DL[j])/(DL[j+1]-DL[j]||1);c.px[i]=DX[j]+(DX[j+1]-DX[j])*r+Math.sin(i*.55-c.t*13)*c.wob*.05*(i/NS);c.pz[i]=DZ[j]+(DZ[j+1]-DZ[j])*r;}
+ const L=DL[48];for(let i=0,j=0;i<NS;i++){const l=L*i/(NS-1);while(j<47&&DL[j+1]<l)j++;const r=(l-DL[j])/(DL[j+1]-DL[j]||1);c.px[i]=DX[j]+(DX[j+1]-DX[j])*r+Math.sin(i*.55-c.t*13)*c.wob*.05*(i/NS)+Math.sin(i*1.9+c.t*58)*c.shiv*.011;c.pz[i]=DZ[j]+(DZ[j+1]-DZ[j])*r;}
  for(let i=0;i<NS;i++){const a=Math.max(0,i-1),b=Math.min(NS-1,i+1),dx=c.px[b]-c.px[a],dz=c.pz[b]-c.pz[a],n=Math.hypot(dx,dz)||1;c.tx[i]=dx/n;c.tz[i]=dz/n;}
  for(let i=0;i<NS;i++){const a=Math.max(0,i-1),b=Math.min(NS-1,i+1);c.kp[i]=(c.tx[a]*c.tz[b]-c.tz[a]*c.tx[b])/((b-a)*L/(NS-1));const ro=A[I.rl]+(A[I.rl+1]-A[I.rl])*i/(NS-1);c.cR[i]=Math.cos(ro);c.sR[i]=Math.sin(ro);}
  return L;}
@@ -213,7 +218,13 @@ function rest(c,x,z,r){const k=c.nat.ps||1,co=Math.cos(r)*k,si=Math.sin(r)*k;let
   for(const m of c.skins){const B=m.mesh.geometry.attributes.position.array;for(let i=0;i<B.length;i+=3){const dx=B[i]-sx;if(dx>R||dx<-R)continue;const dz=B[i+2]-sz,d2=dx*dx+dz*dz;if(d2<R2){const h=B[i+1]+Math.sqrt(R2-d2)-R;if(h>y)y=h;}}}}
  return y;}
 
+// Little signs of life, by manner (살구 chatty, 모카 sleepy, 후추 timid, 밤 dry, 토리 playful, 민트 dreamy): seconds between one and the next, how big the paw play is, how far the tail tip sways (cells).
+const LIFE=[[2.4,1,.04],[5.5,.3,.015],[4.2,.35,.015],[4.8,.4,.025],[1.9,1.2,.045],[5.5,.3,.02]],LONG={paw:1.5,shiver:.7,tail:1.2};let lifeAt=0; // lifeAt: when any cat last started one, so no two start together
 export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A=c.A,id=c.id,b=c.b;
+ // -- turning over (mirror()): the new pose, drawn swinging over from its mirror image — one edge stays down, the other comes up and over — and landing with a plop
+ {const p=(t-c.flipAt)/FLIP,B=c.body.matrix;if(p>=0&&p<1){const e=p*p*(3-2*p),th=Math.PI*(1-e),si=Math.sin(th);let co=Math.cos(th);if(Math.abs(co)<.3)co=co<0?-.3:.3; // never thinner than a third: a rice cake going over, not a card
+   const z=c.flipZ!=null,ax=z?c.flipZ:c.W/2,k=si*Math.min(1,.65/ax),hop=si*.18,up=1+.45*si;z?B.set(1,0,0,0, 0,up,k,hop, 0,0,co,ax*(1-co), 0,0,0,1):B.set(co,0,0,ax*(1-co), k,up,0,hop, 0,0,1,0, 0,0,0,1);c.flipOn=true;}
+  else if(c.flipOn){c.flipOn=false;B.identity();c.wob=1.3;c.sqv=c.held?2.5:5;c.hsqv=2.5;}}
  // -- mood
  if(t>c.next){c.asleep=Math.random()<n.nap;c.next=t+5+Math.random()*7;}
  const near=env.gaze&&Math.hypot(env.gaze.x-c.root.position.x-1,env.gaze.z-c.root.position.z-1.2)<3;
@@ -223,6 +234,11 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  if(t>c.blinkAt+.3)c.blinkAt=t+2.5+Math.random()*4;c.startle*=Math.exp(-dt*2.2);
  const yawn=Math.max(0,Math.sin(Math.PI*Math.min(1,(t-c.yawn)/1.9)))**.6*(t-c.yawn<1.9?1:0),stretch=Math.max(0,Math.sin(Math.PI*Math.min(1,(t-(c.stretchAt??-9))/1.5)))*(t-(c.stretchAt??-9)<1.5?1:0);
  const re=c.hover?Math.min(1,(t-c.react)*5):0,sh=Math.max(0,1-(t-c.shove)/.9),flail=b===1?Math.max(0,1-(t-c.shove)/2.4):0,knead=Math.max(0,1-(t-c.land)/2.5)*(c.held?0:1),ov=c.over?1:0;
+ // -- little signs of life, one at a time and never two cats at once: an ear flicks, the whiskers twitch, the tail tip swishes, paws paddle the air asking to be played with
+ //    (more often with the pointer near; a tummy-down cat kneads instead), and a sleeping cat now and then shivers all over. In the hand, on the rug, on its blanket alike.
+ const life=LIFE[b];if(t>c.actAt){if(t-lifeAt<.45)c.actAt=t+.45;else{lifeAt=t;const z=c.sleep>.6,r=Math.random()*(z?5.5:near?13:9);c.act=z?(r<2?'ear':r<3.5?'shiver':r<4.5?'whisk':'paw'):(r<2.5?'ear':r<4.5?'whisk':r<6.5?'tail':'paw');
+   c.act0=t;c.actSide=Math.random()<.5?0:1;c.actAt=t+(LONG[c.act]||.5)+life[0]*(.5+Math.random())*(near&&!z?.45:1);}}
+ const au=(t-c.act0)/(LONG[c.act]||.5),act=au<1&&!re&&c.startle<.3?Math.sin(Math.PI*au):0,pw=c.act==='paw'?act*life[1]*(c.sleep>.6?.3:1):0;c.shiv=c.act==='shiver'?act:0;
  // -- springs: pose, squash, press, puff, wobble
  // carried: the grip goes with the hand; everything else trails by how far it is from the grip, then springs back — it sloshes while moving and snaps home on a stop
  const rp=c.root.position,mx=rp.x-c.ox,my=rp.y-c.oy,mz=rp.z-c.oz,far=(x,z)=>Math.min(1,Math.hypot(x-c.gx,z-c.gz)/1.5);c.ox=rp.x;c.oy=rp.y;c.oz=rp.z;c.fl=Math.min(0,(env.floor??rp.y)-rp.y);
@@ -231,7 +247,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  const K=c.held?45:150,Kd=c.held?3.8:16; // looser and bouncier in the hand, firm on the rug
  for(let i=0;i<I.N;i++){V[i]+=(K*(G[i]-S[i])-Kd*V[i])*dt;S[i]+=V[i]*dt;}
  spring(c,'sq','sqv',0,130,5,dt);spring(c,'pr','prv',c.held?-.5:c.prT,220,13,dt);spring(c,'sag','sagv',c.held?.25:0,50,4.5,dt);spring(c,'hsq','hsqv',c.hsqT,200,11,dt); // held: pinched up at the grip instead of pressed in
- spring(c,'puff','puffv',re*(b===2?-.7:b===1?.35:b===5?.2:1)+sh*.5,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
+ spring(c,'puff','puffv',re*(b===2?-.7:b===1?.35:b===5?.2:1)+sh*.5+c.shiv*.3,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
  const br=Math.sin(t*(1.9-.9*c.sleep)+id*2),trem=(b===2?(re+c.startle*.6+(c.held?.5:0)):0)*Math.sin(t*47)*.012;
  c.hm=(1-.4*c.sq+.2*c.puff+.045*br)*(1-.1*stretch)*S[I.tall];c.wm=S[I.fat]*(1+.26*c.sq+.17*c.puff+.012*br);c.fb=S[I.fb];
  A.set(S);
@@ -246,6 +262,8 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   if(b===2&&front){const k=Math.max(c.startle,re,c.held?.7:0);yaw+=s*k*.22;len-=k*.06;} // clutching the end of her scarf tighter when frightened
   else if(c.held){yaw+=Math.sin(t*13+i*1.7)*.45*n.paddle+Math.sin(t*2.2+i)*.12;lf+=Math.sin(t*11+i)*.2*n.paddle;}
   else{if(front&&knead)lf+=Math.max(0,Math.sin(t*9+i*Math.PI))*.35*knead;
+   if(pw){if(Math.cos(S[I.rl])<-.5){if(front)lf+=Math.max(0,Math.sin(t*8+i*Math.PI))*.3*pw;} // on its tummy: kneading
+    else{const k=front?1:.55;lf+=Math.max(0,Math.sin(t*10+i*2.1))*.4*pw*k;yaw+=Math.sin(t*10+i*1.3)*.16*pw*k;}} // on its back or side: paddling the air, small enough to stay over its own cells
    if(b===4||b===0)yaw+=Math.sin(t*(b===4?4.2:2.1)+i*2)*.14*(1-c.sleep);
    if(front&&re&&(b===3||b===0))lf+=.5*re; // paw raised, ready to swat
    if(sh&&front){const k=Math.sin((1-sh)*Math.PI*(b===4?3:b===0?5:1));if(b===3&&i===1||b===4||b===0){yaw+=s*-k*.9;lf+=Math.abs(k)*.5;len+=Math.abs(k)*.35;}}
@@ -255,7 +273,8 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  // -- joints: each one moves only so far from its pose, whatever the acting above adds up to, so no leg, head or body can swing right round
  for(const [k,r] of JOINTS)A[k]=Math.max(S[k]-r,Math.min(S[k]+r,A[k]));
  const thump=Math.max(0,Math.sin(t*1.15+id*1.3))**6*(c.held?0:1),lash=Math.sin(t*9)*.16*Math.max(re*(b===3||b===0?1:.2),c.held&&b===3?.8:0)+(b===4?Math.sin(t*3.2)*.1*(1-c.sleep):0)+(c.held?Math.sin(t*2.4)*.1:0);
- for(let i=2;i<5;i++){const j=I.tl+i*3,w=(i-1)/3,ux=A[I.tl+13]-A[I.tl+7],uz=A[I.tl+12]-A[I.tl+6],un=Math.hypot(ux,uz)||1;A[j]+=-ux/un*lash*w;A[j+1]+=uz/un*lash*w;A[j+2]+=thump*.22*w*w;}
+ const sway=life[2]*(Math.sin(t*(1.5+id%3*.35)+id*1.7)*(1-.6*c.sleep)+(c.act==='tail'?Math.sin(au*Math.PI*5)*act*1.8:0)); // the tail tip only, and little: the tail keeps the cell it fills
+ for(let i=2;i<5;i++){const j=I.tl+i*3,w=(i-1)/3,ux=A[I.tl+13]-A[I.tl+7],uz=A[I.tl+12]-A[I.tl+6],un=Math.hypot(ux,uz)||1,m=lash*w+sway*w*w*w;A[j]+=-ux/un*m;A[j+1]+=uz/un*m;A[j+2]+=thump*.22*w*w;}
  // -- the head never leaves the shoulders, whatever the springs and the acting did
  {const dx=A[hx]-A[0],dz=A[hx+1]-A[1],d=Math.hypot(dx,dz),m=.6*HS;if(d>m){A[hx]=A[0]+dx*m/d;A[hx+1]=A[1]+dz*m/d;}}
  // -- rebuild body, clothes, tail from the spine. In the hand the grip is drawn up a little and the rest sags from it by its weight.
@@ -286,8 +305,9 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   _z.set(sy*Math.cos(pt),Math.sin(pt),-cy*Math.cos(pt));_v.set(-sy*Math.sin(pt),Math.cos(pt),cy*Math.sin(pt));_x.set(cy,0,sy);
   _y.copy(_v).multiplyScalar(Math.cos(ro)).addScaledVector(_x,-Math.sin(ro));_x.multiplyScalar(Math.cos(ro)).addScaledVector(_v,Math.sin(ro));
   c.head.matrix.makeBasis(_x.multiplyScalar(HS*(1+sq*.5)),_y.multiplyScalar(HS*(1-sq)),_z.multiplyScalar(-HS*(1+sq*.5))).setPosition(A[hx],A[hx+2]+c.hz*HS*(1-sq)+id*.006,A[hx+1]);
-  const back=Math.max(re,sh,c.startle*(b===2?1:.5),c.held&&b!==1&&b!==4&&b!==5?.6:0),tw=Math.max(0,Math.sin(t*.7+id*2))**20*.25;
-  c.ears.forEach((e,i)=>{const s=i?1:-1;if(b===2)e.rotation.set(0,s*(back*.3+tw*(1-i)),0);else e.rotation.set(-back*.55,0,s*(-back*.5+tw*(i===id%2?1:0)-(1-c.sleep)*.04));});}
+  const back=Math.max(re,sh,c.startle*(b===2?1:.5),c.held&&b!==1&&b!==4&&b!==5?.6:0),tw=Math.max(0,Math.sin(t*.7+id*2))**20*.25,fl=c.act==='ear'?Math.sin(au*Math.PI*2)**2*act*.5:c.shiv*.3; // a flick, twice
+  c.ears.forEach((e,i)=>{const s=i?1:-1,f=fl*(i===c.actSide||c.shiv||b===4?1:.25);if(b===2)e.rotation.set(0,s*(back*.3+tw*(1-i)+f*.8),0);else e.rotation.set(-back*.55-f*.5,0,s*(-back*.5+tw*(i===id%2?1:0)+f-(1-c.sleep)*.04));});
+  if(c.whisk){const w=c.act==='whisk'?Math.sin(au*Math.PI*6)*act:0;c.whisk.scale.set(1+.09*w,1+.06*w,1);}}
  // -- plaything: hugged while napping, fiddled with when awake, carried along when lifted: it lives in the cat's own frame, so it goes wherever the body goes. It rests on whatever is under it (fur, clothes
  //    or the floor), so it rides the breath, the squash and the puff instead of sinking into them. The yarn used to spin round the floor point under
  //    it (its origin) by t×rate: it swung down through her, and any change in how awake she was made that angle leap — the shaking.

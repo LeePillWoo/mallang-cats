@@ -1,5 +1,6 @@
 // Close-up motion clips from real Chrome, plus a contact sheet of frames to check each one frame by frame.
-//   node scripts/film.cjs <scene> [rug] [baseUrl] [outDir]     scenes: play | held | overlap | idle (each on rug number [rug], 1..25) | twelve (all twelve cats, outside the game)
+//   node scripts/film.cjs <scene> [rug] [baseUrl] [outDir]     scenes: play | held | overlap | idle | wait (each on rug number [rug], 1..25) | twelve (all twelve cats, outside the game)
+//                                                               flip <ids> (those cats rolled over, outside the game; one id = a close-up with every frame on the sheet) | gflip [rug] (rolled over in the game)
 // Start the server first (PORT=8791 node serve.cjs). Needs ffmpeg on PATH for the .mp4 and the sheet.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const [scene='play',arg='9',base='http://127.0.0.1:8791',out=path.join(__dirname,'..','screenshots','cats12')]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -11,11 +12,20 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||'eval failed');return r.result.value;};
  await send('Page.enable');await send('Runtime.enable');await send('Emulation.setDeviceMetricsOverride',{width:W,height:H,deviceScaleFactor:DEV?2:1,mobile:!!DEV});if(DEV)await send('Emulation.setTouchEmulationEnabled',{enabled:true});
+ // Sudden moves (a roll-over lasts a quarter of a second) are filmed frame by frame: MediaRecorder drops frames just when something jumps. The page's clock is stopped and stepped
+ // a sixtieth of a second at a time, with a screenshot every other step — thirty exact frames a second.
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{let T=0,q=[];const real=performance.now.bind(performance),raf=requestAnimationFrame.bind(window);window.__auto=true;performance.now=()=>window.__auto?real():T;
+  window.requestAnimationFrame=f=>window.__auto?raf(f):q.push(f);window.__freeze=()=>{T=real();window.__auto=false;};window.__step=ms=>{T+=ms;const r=q;q=[];for(const f of r)f(T);};})()`});
+ const still=fs.mkdtempSync(path.join(os.tmpdir(),'mallang-frames-'));let shots=0;const freeze=async()=>{await ev('__freeze();1');await delay(150);};
+ const steps=async n=>{for(let k=0;k<n;k++){await ev('__step(1000/60);__step(1000/60);1');fs.writeFileSync(path.join(still,`f${String(shots++).padStart(5,'0')}.jpg`),Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:92})).data,'base64'));}};
+ const saveStill=(name,cols,rows,every=1,from=0)=>{const src=['-framerate','30','-start_number',String(from),'-i',path.join(still,'f%05d.jpg')];
+  execFileSync('ffmpeg',['-y','-loglevel','error','-framerate','30','-i',path.join(still,'f%05d.jpg'),'-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2',path.join(out,name+'.mp4')]);
+  execFileSync('ffmpeg',['-y','-loglevel','error',...src,'-vf',`select='not(mod(n\,${every}))',scale=${cols>4?400:640}:-1,tile=${cols}x${rows}`,'-frames:v','1','-fps_mode','passthrough',path.join(out,name+'-frames.png')]);};
  const open=async q=>{await send('Page.navigate',{url:base+'/?'+q});for(let i=0;i<150;i++){if(await ev('window.game?.ready'))break;await delay(100);}await ev("document.querySelector('.scene-label').style.visibility='hidden';document.head.insertAdjacentHTML('beforeend','<style>#celebration{display:none!important}</style>');1");};
  const shot=async name=>fs.writeFileSync(path.join(out,name),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  const mouse=(type,x,y)=>send('Input.dispatchMouseEvent',{type,x,y,button:type==='mouseMoved'?'none':'left',buttons:type==='mouseReleased'?0:1,clickCount:1});
  const touch=(type,pts)=>send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
- const rec=()=>ev("window.rec=new Promise(res=>{const ch=[],r=new MediaRecorder(document.querySelector('canvas').captureStream(30),{mimeType:'video/webm',videoBitsPerSecond:8e6});r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(new Blob(ch,{type:'video/webm'}));};r.start();window.stopRec=()=>r.stop();});1");
+ const rec=()=>ev("window.rec=new Promise(res=>{const ch=[],r=new MediaRecorder(document.querySelector('canvas').captureStream(30),{mimeType:'video/webm',videoBitsPerSecond:2e7});r.ondataavailable=e=>ch.push(e.data);r.onstop=()=>{const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(new Blob(ch,{type:'video/webm'}));};r.start();window.stopRec=()=>r.stop();});1");
  const save=async(name,cols=6,rows=4,fps=3)=>{await ev('stopRec();1');const webm=path.join(os.tmpdir(),name+'.webm');fs.writeFileSync(webm,Buffer.from(await ev('window.rec'),'base64'));
   try{execFileSync('ffmpeg',['-y','-loglevel','error','-i',webm,'-c:v','libx264','-pix_fmt','yuv420p','-crf','22','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2',path.join(out,name+'.mp4')]);
    execFileSync('ffmpeg',['-y','-loglevel','error','-i',webm,'-vf',`fps=${fps},scale=${cols>4?400:640}:-1,tile=${cols}x${rows}`,'-frames:v','1',path.join(out,name+'-frames.png')]);}catch(e){console.log('ffmpeg:',e.message);}};
@@ -52,6 +62,21 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   await open('stage='+arg);await ev("game.solve();game.zoom(1.5,0,0);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
   for(let k=0;k<=34;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}
   await save(tag('s'+arg),6,4,1.3);
+ }else if(scene==='wait'){ // nobody is picked up: the cats wait on their blankets and the pointer wanders among them — ears, whiskers, tail tips, paws asking to play, a shiver in a nap
+  await open('stage='+arg);await ev("game.zoom(1.15,0,0);1");await delay(1500);await rec();
+  for(let k=0;k<=44;k++){const a=await at(k/9%1*await ev('game.cats.length')|0);await mouse('mouseMoved',a[0]+40*Math.cos(k),a[1]+30*Math.sin(k));await delay(450);}
+  await save(tag('s'+arg),6,5,1.5);
+ }else if(scene==='flip'){ // outside the game: the cats in [arg] (ids) rolled over where they lie and back, then lifted and rolled over in the hand. One id: a close-up, every frame on the sheet
+  const ids=arg.split(',').map(Number),one=ids.length===1,n=ids.length;await send('Page.navigate',{url:base+`/scripts/catview.html?awake=1&cats=${arg}&cols=${Math.min(n,4)}`});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}await delay(1800);await freeze();await steps(one?2:8);
+  for(let i=0;i<n;i++){await ev(`view.mirror(${i},true);1`);await steps(one?22:14);}if(!one){await steps(14);for(let i=0;i<n;i++){await ev(`view.mirror(${i},false);1`);await steps(14);}await steps(10);
+   for(let i=0;i<n;i++)await ev(`view.hold(${i});1`);await steps(40);for(let i=0;i<n;i++){await ev(`view.mirror(${i},true);1`);await steps(14);}await steps(14);for(let i=0;i<n;i++)await ev(`view.drop(${i});1`);await steps(40);}
+  saveStill('cats12-flip-'+arg.replace(/,/g,'-'),8,one?3:6,one?1:Math.ceil(shots/48));
+ }else if(scene==='gflip'){ // in the game, frame by frame: the first cat of the rug rolled over where it lies on its blanket (F, Shift+F), then picked up with the mouse, rolled over in the hand (F), turned (R), rolled again, carried to the rug and put down
+  await open('stage='+arg);await ev("game.zoom(1.25,0,0);1");await delay(1500);const a=await at(0),t=await ev(`(()=>{const t=game.targets()[0];return{x:Math.min(...t.cells.map(v=>v[0])),z:Math.min(...t.cells.map(v=>v[1]))}})()`);
+  await ev("document.querySelector('#cat-buttons button').click();1");await freeze();await steps(6);await key('f','KeyF');await steps(20);await key('f','KeyF');await steps(20);
+  await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await steps(8);const up=[a[0],a[1]-40];for(let k=1;k<=6;k++){await mouse('mouseMoved',a[0],a[1]-40*k/6);await steps(1);}await steps(14);
+  await key('f','KeyF');await steps(20);await key('r','KeyR');await steps(14);await key('f','KeyF');await steps(20);const b=await cell(t.x,t.z),to=[b[0]+20,b[1]+20];for(let k=1;k<=20;k++){await mouse('mouseMoved',up[0]+(to[0]-up[0])*k/20,up[1]+(to[1]-up[1])*k/20);await steps(1);}
+  await steps(10);await key('f','KeyF');await steps(20);await mouse('mouseReleased',...to);await steps(40);saveStill(tag('s'+arg),8,6,Math.ceil(shots/48));
  }else{ // twelve: outside the game (scripts/catview.html) — all twelve napping, each flipped onto its mirrored shape and back, all lifted, all set down
   await send('Page.navigate',{url:base+'/scripts/catview.html?cols=6'});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}await delay(1500);await rec();await delay(2500);
   for(let i=0;i<12;i++){await ev(`view.mirror(${i},true);1`);await delay(260);}await delay(1500);for(let i=0;i<12;i++){await ev(`view.mirror(${i},false);1`);await delay(260);}await delay(1200);
