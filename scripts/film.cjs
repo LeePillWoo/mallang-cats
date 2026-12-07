@@ -1,6 +1,6 @@
 // Close-up motion clips from real Chrome, plus a contact sheet of frames to check each one frame by frame.
 //   node scripts/film.cjs <scene> [rug] [baseUrl] [outDir]     scenes: play | held | overlap | idle | wait (each on rug number [rug], 1..25) | twelve, life (all twelve cats, outside the game)
-//                                                               flip <ids> (those cats rolled over, outside the game; one id = a close-up with every frame on the sheet) | gflip [rug] (rolled over in the game)
+//                                                               flip <ids> (those cats rolled over, outside the game; one id = a close-up with every frame on the sheet) | shiver <ids> (asleep, each shuddering in turn) | gflip [rug] (rolled over in the game)
 // Start the server first (PORT=8791 node serve.cjs). Needs ffmpeg on PATH for the .mp4 and the sheet.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const [scene='play',arg='9',base='http://127.0.0.1:8791',out=path.join(__dirname,'..','screenshots','cats12')]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -68,6 +68,9 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   await save(tag('s'+arg),4,4,.75);
  }else if(scene==='life'){ // outside the game, all twelve left alone for twenty seconds, some asleep, some awake: breathing, blinks, ears, whiskers, tail tips, paws, a shiver
   await send('Page.navigate',{url:base+'/scripts/catview.html?cols=6'});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}await delay(1500);await rec();await delay(20000);await save('cats12-life',4,4,.8);
+ }else if(scene==='shiver'){ // a sleeping cat's shudder, frame by frame: the cats in [arg] asleep, each made to shudder in turn (nothing else fidgets meanwhile)
+  const n=arg.split(',').length;await send('Page.navigate',{url:base+`/scripts/catview.html?asleep=1&cats=${arg}&cols=${n}`});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}await delay(2500);await freeze();await ev('view.cats.forEach(c=>c.actAt=c.t+99);1');await steps(6);
+  for(let i=0;i<n;i++){await ev(`(()=>{const c=view.cats[${i}];c.act='shiver';c.act0=c.t;})()`);await steps(30);}saveStill('cats12-shiver',8,Math.ceil(shots/8),1);
  }else if(scene==='flip'){ // outside the game: the cats in [arg] (ids) rolled over where they lie and back, then lifted and rolled over in the hand. One id: a close-up, every frame on the sheet
   const ids=arg.split(',').map(Number),one=ids.length===1,n=ids.length;await send('Page.navigate',{url:base+`/scripts/catview.html?awake=1&cats=${arg}&cols=${Math.min(n,4)}`});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}await delay(1800);await freeze();await steps(one?2:8);
   for(let i=0;i<n;i++){await ev(`view.mirror(${i},true);1`);await steps(one?22:14);}if(!one){await steps(14);for(let i=0;i<n;i++){await ev(`view.mirror(${i},false);1`);await steps(14);}await steps(10);
