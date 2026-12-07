@@ -62,7 +62,7 @@ const CATS=[
  // 로지, P5: rolled over on her back and folded in two — head at the top right, shoulders along the top, her hips come round underneath with the hind feet in the air — apron and strawberry up,
  // front paws on her chest, her tail wound into a fat curl in the foot
  {hs:1.44,b:1,nap:.8,paddle:.1,w:2,tw:1.5,lw:1.25,at:[.2,.2,.9,.9],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
-  lie:pose([[1.00,.50],[.54,.60],[.44,1.06],[.66,1.44],[1.40,1.50]],[1.36,.62,.04,32,0,6],[[-24,40,.8,0,-34],[22,40,.8,0,34],[0,40,1.3,0,-40],[12,40,1.3,0,40]],
+  lie:pose([[.98,.52],[.57,.62],[.48,1.06],[.68,1.43],[1.40,1.48]],[1.28,.68,.04,26,0,6],[[34,30,.7,0,-80],[30,30,.8,0,80],[0,40,1.3,0,-40],[12,40,1.3,0,40]],
    [[0,0,0],[.70,2.10,.22],[.42,2.44,.22],[.60,2.66,.22],[.72,2.44,.18]],[0,0],1.15,[0,0,0,0],[.86,-90],1.15,1.15)},
  // 겨자, L5: the painter, in one long stretch on his tummy — both front paws out past his head on the edge of his palette (dabs of paint, the brush across it) in the top cell, toes pointed back, his tail curled into the foot
  {hs:1.18,b:3,nap:.4,paddle:.1,w:2,lw:1.3,tw:1.12,ps:1.15,at:[-.72,-.72,.82,.82],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'palette'},
