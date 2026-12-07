@@ -117,6 +117,8 @@ function drawEmote(g,kind){g.clearRect(0,0,128,128);g.lineCap=g.lineJoin='round'
 const cr=(a,b,c,d,u)=>.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u);
 const sgn=Math.sign,pw=Math.pow,_m=new T.Matrix4(),_x=new T.Vector3(),_y=new T.Vector3(),_z=new T.Vector3(),_v=new T.Vector3(),_o=[0,0,0];
 // What each cat is like: how much it naps, how it takes being held, and what it does when someone lands on it.
+// How far each joint may move from its pose (radians): head yaw/pitch/roll, each leg's yaw/lift/roll, the body's roll front and back.
+const JOINTS=[[I.hd+3,.6],[I.hd+4,.5],[I.hd+5,.5],...[0,1,2,3].flatMap(i=>[[I.lg+i*5,1],[I.lg+i*5+1,.9],[I.lg+i*5+3,.5]]),[I.rl,.6],[I.rl+1,.6]];
 const NATURE=[{nap:.2,paddle:.9},{nap:.97,paddle:0},{nap:.6,paddle:.25},{nap:.5,paddle:.1},{nap:.06,paddle:1}];
 
 export function makeCat(gltf,id,shape,flip,alt){
@@ -180,7 +182,7 @@ export function unpress(c){c.prT=c.hsqT=0;c.poked=false;}
 export function hover(c,by){if(c.hover===by)return;c.hover=by;if(!by)return;c.react=c.t;c.alert=c.t+6;c.startle=c.id===2?1:.4;by.over=c;by.overAt=c.t;
  say(c,['anger','sweat','tear','anger','note'][c.id],2.2);sound('dislike',c.id);say(by,by.id===4?'note':by.id===1?'zzz':'sweat',1.6);}
 // Someone was dropped on this cat: push them off.
-export function shove(c,by){c.shove=c.t;c.alert=c.t+6;c.hover=null;by.over=null;say(c,['anger','zzz','tear','anger','note'][c.id],1.8);sound('pop',c.id);if(c.id===1){c.spin=(c.spin||0)+TAU;}c.wob=1.2;c.sqv=-3;}
+export function shove(c,by){c.shove=c.t;c.alert=c.t+6;c.hover=null;by.over=null;say(c,['anger','zzz','tear','anger','note'][c.id],1.8);sound('pop',c.id);c.wob=1.2;c.sqv=-3;}
 
 // Where a plaything comes to rest when set down from above on the body and clothes under it. Each kind stands on a few round feet (x,z in its own
 // frame, radius); a foot over a skin point d away sits sqrt(R²−d²)−R above it, so the height glides as the body moves and never steps.
@@ -199,9 +201,8 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  if(wasAsleep&&c.sleep<=.6&&id!==1&&!c.held)c.stretchAt=t;if(!awake&&t>c.yawnAt&&!c.held){c.yawn=t;c.yawnAt=t+14+Math.random()*16;sound('yawn',id);}
  if(t>c.blinkAt+.3)c.blinkAt=t+2.5+Math.random()*4;c.startle*=Math.exp(-dt*2.2);
  const yawn=Math.max(0,Math.sin(Math.PI*Math.min(1,(t-c.yawn)/1.9)))**.6*(t-c.yawn<1.9?1:0),stretch=Math.max(0,Math.sin(Math.PI*Math.min(1,(t-(c.stretchAt??-9))/1.5)))*(t-(c.stretchAt??-9)<1.5?1:0);
- const re=c.hover?Math.min(1,(t-c.react)*5):0,sh=Math.max(0,1-(t-c.shove)/.9),knead=Math.max(0,1-(t-c.land)/2.5)*(c.held?0:1),ov=c.over?1:0;
+ const re=c.hover?Math.min(1,(t-c.react)*5):0,sh=Math.max(0,1-(t-c.shove)/.9),flail=id===1?Math.max(0,1-(t-c.shove)/2.4):0,knead=Math.max(0,1-(t-c.land)/2.5)*(c.held?0:1),ov=c.over?1:0;
  // -- springs: pose, squash, press, puff, wobble
- if(c.spin){const d=Math.min(c.spin,dt*9);c.spin-=d;c.roll=(c.roll||0)+d;}
  // carried: the grip goes with the hand; everything else trails by how far it is from the grip, then springs back — it sloshes while moving and snaps home on a stop
  const rp=c.root.position,mx=rp.x-c.ox,my=rp.y-c.oy,mz=rp.z-c.oz,far=(x,z)=>Math.min(1,Math.hypot(x-c.gx,z-c.gz)/1.5);c.ox=rp.x;c.oy=rp.y;c.oz=rp.z;c.fl=Math.min(0,(env.floor??rp.y)-rp.y);
  if(c.held){const th=c.model.rotation.y,m=Math.hypot(mx,mz),k=m>.5?.5/m:1,lx=(mx*Math.cos(th)-mz*Math.sin(th))*k,lz=(mx*Math.sin(th)+mz*Math.cos(th))*k,trail=(i,w)=>{const f=w*far(S[i],S[i+1]);S[i]-=lx*f;S[i+1]-=lz*f;};
@@ -212,7 +213,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  spring(c,'puff','puffv',re*(id===2?-.7:id===1?.35:1)+sh*.5,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
  const br=Math.sin(t*(1.9-.9*c.sleep)+id*2),trem=(id===2?(re+c.startle*.6+(c.held?.5:0)):0)*Math.sin(t*47)*.012;
  c.hm=(1-.4*c.sq+.2*c.puff+.045*br)*(1-.1*stretch);c.wm=S[I.fat]*(1+.26*c.sq+.17*c.puff+.012*br);
- A.set(S);A[I.rl]+=c.roll||0;A[I.rl+1]+=c.roll||0;
+ A.set(S);
  // -- acting: head, legs, tail on top of the pose
  const hx=I.hd;let gx=S[hx],gz=S[hx+1];if(env.look){c.model.worldToLocal(_v.copy(env.look));gx=_v.x;gz=_v.z;}
  const hy0=S[hx+3],lkx=gx-S[hx],lkz=gz-S[hx+1],rgt=Math.tanh((lkx*Math.cos(hy0)+lkz*Math.sin(hy0))*.5),up=Math.tanh((lkx*Math.sin(hy0)-lkz*Math.cos(hy0))*.5);
@@ -226,8 +227,12 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   else{if(front&&knead)lf+=Math.max(0,Math.sin(t*9+i*Math.PI))*.35*knead;
    if(id===4||id===0)yaw+=Math.sin(t*(id===4?4.2:2.1)+i*2)*.14*(1-c.sleep);
    if(front&&re&&(id===3||id===0))lf+=.5*re; // paw raised, ready to swat
-   if(sh&&front){const k=Math.sin((1-sh)*Math.PI*(id===4?3:id===0?5:1));if(id===3&&i===1||id===4||id===0||id===1){yaw+=s*-k*.9;lf+=Math.abs(k)*.5;len+=Math.abs(k)*.35;}}}
+   if(sh&&front){const k=Math.sin((1-sh)*Math.PI*(id===4?3:id===0?5:1));if(id===3&&i===1||id===4||id===0){yaw+=s*-k*.9;lf+=Math.abs(k)*.5;len+=Math.abs(k)*.35;}}
+   if(flail){yaw+=Math.sin(t*15+i*1.9)*.45*flail;lf+=(.5+.5*Math.sin(t*12+i*2.3))*.45*flail;}} // 모카 kicks and paddles all four paws, short strokes back and forth
   A[j]+=yaw;A[j+1]+=lf;A[j+2]+=len;}
+ if(flail){A[I.rl]+=Math.sin(t*10)*.35*flail;A[I.rl+1]+=Math.sin(t*10-.8)*.3*flail;} // and squirms, rocking a little from side to side
+ // -- joints: each one moves only so far from its pose, whatever the acting above adds up to, so no leg, head or body can swing right round
+ for(const [k,r] of JOINTS)A[k]=Math.max(S[k]-r,Math.min(S[k]+r,A[k]));
  const thump=Math.max(0,Math.sin(t*1.15+id*1.3))**6*(c.held?0:1),lash=Math.sin(t*9)*.16*Math.max(re*(id===3||id===0?1:.2),c.held&&id===3?.8:0)+(id===4?Math.sin(t*3.2)*.1*(1-c.sleep):0)+(c.held?Math.sin(t*2.4)*.1:0);
  for(let i=2;i<5;i++){const j=I.tl+i*3,w=(i-1)/3,ux=A[I.tl+13]-A[I.tl+7],uz=A[I.tl+12]-A[I.tl+6],un=Math.hypot(ux,uz)||1;A[j]+=-ux/un*lash*w;A[j+1]+=uz/un*lash*w;A[j+2]+=thump*.22*w*w;}
  // -- the head never leaves the shoulders, whatever the springs and the acting did

@@ -23,8 +23,10 @@ let origin={x:-2.5,z:-2},cats=[],selected=null,drag=null,level=0,stage=0,run=[],
 let models=[],order=[],alts=[],flips=[];
 const key=(x,y)=>`${x},${y}`,ga=n=>n+((n.charCodeAt(n.length-1)-0xAC00)%28?'이':'가'); // 밤이 / 살구가
 const size=cs=>[Math.max(...cs.map(v=>v[0]))+1,Math.max(...cs.map(v=>v[1]))+1];
-// a cat waits on its blanket the way it was last turned there (homeTurns), so its blanket and its place in the line follow that shape
-const turned=(s,k)=>{let cs=shapes[s].map(a=>[...a]);while(k-->0)cs=rotate(cs);return cs;},homeSize=c=>size(turned(c.shape,c.homeTurns));
+// Each blanket is a square its cat fits on whichever way it is turned, laid once per rug: a cat sent home turned some other way
+// just lies on it that way (homeTurns), in the middle, and nothing else moves.
+const turned=(s,k)=>{let cs=shapes[s].map(a=>[...a]);while(k-->0)cs=rotate(cs);return cs;},homeSize=c=>{const m=Math.max(...size(shapes[c.shape]));return[m,m];};
+const homeAt=c=>{const s=slots[c.k],m=homeSize(c)[0],[w,h]=size(c.cells);return new T.Vector3(s[0]+(m-w)/2,SURFACE.floor,s[1]+(m-h)/2);};
 // Which rugs you have finished, kept in this browser only (a private window simply starts fresh).
 const STORE='mallang-cleared';let cleared=new Set();try{cleared=new Set(JSON.parse(localStorage.getItem(STORE)||'[]'));}catch{}
 
@@ -45,20 +47,18 @@ function arrange(extra){const l=levels[level],w=l.map[0].length/2,h=l.map.length
  return{slots:at,bounds:{x0:x0-.5,x1:x1+.5,z0:z0-1.1,z1:z1+.6}};} // a little more room at the top for what the cats say
 function layout(){const r=canvas.getBoundingClientRect(),aspect=r.width?r.width/r.height:1.5;portrait=aspect<.9;let best=null;
  for(const extra of [0,1.5,3,4.5,6,8,10]){const a=arrange(extra);a.reach=reach(a.bounds,aspect);if(!best||a.reach<best.reach-.01)best=a;}({slots,bounds}=best);}
-const plan=()=>slots.join(';')+'|'+cats.map(c=>c.homeTurns%2).join('');
+const plan=()=>slots.join(';');
 function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;const aspect=r.width/r.height,old=plan();layout();
  const b=bounds,span=reach(b,aspect)/view.k,cx=view.k===1?(b.x0+b.x1)/2:view.x,cz=view.k===1?(b.z0+b.z1)/2:view.z;
  Object.assign(camera,{left:-span,right:span,top:span/aspect,bottom:-span/aspect});camera.position.set(cx,24,cz+5.9);camera.lookAt(cx,0,cz);camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);
  room.place({x0:cx-span,x1:cx+span,z0:cz-span/aspect+.4,z1:cz+span/aspect+.6});
- if(ready&&plan()!==old){layMats();cats.forEach(c=>{if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
+ if(ready&&plan()!==old){layMats();cats.forEach(c=>{if(c.fly?.home)c.fly.to.copy(homeAt(c));else if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
 // a little blanket on the floor for each waiting cat, so nobody naps on bare boards
 function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:['#f1c6b4','#cfe0c2','#dccff0','#f3dc9c','#c2dcea'][c.k%5]},false);
   m.scale.set(w/2+.16,.03,h/2+.16);m.position.set(s[0]+w/2,-.065,s[1]+h/2);m.rotation.y=[.06,-.05,.04,-.07,.05][c.k%5];mats.add(m);});}
-function home(c){const s=slots[c.k];c.turns=c.homeTurns;c.cells=turned(c.shape,c.turns);orient(c);c.root.position.set(s[0],support(c),s[1]);}
-// Back to its blanket keeping the way it is turned now. If that changes the shape it waits in, the blankets are laid again
-// and the other waiting cats hop over to their new places instead of jumping there.
-function goHome(c,h){c.homeTurns=c.turns;const move=cats.filter(o=>o===c||!o.placed&&drag?.c!==o);move.forEach(o=>o.fly=true);resize(); // marked flying so resize() leaves them where they are (one already on its way home is sent on to its new place)
- move.forEach(o=>{const s=slots[o.k],to=new T.Vector3(s[0],SURFACE.floor,s[1]);if(o===c||o.root.position.distanceTo(to)>.01)fly(o,to,o===c?h:.4,o!==c);else o.fly=null;});}
+function home(c){c.turns=c.homeTurns;c.cells=turned(c.shape,c.turns);orient(c);c.root.position.copy(homeAt(c));}
+// Back to its own blanket, turned the way it is now. The blankets and the waiting line stay as they are.
+function goHome(c,h){c.homeTurns=c.turns;fly(c,homeAt(c),h);c.fly.home=true;}
 function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!cats.some(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>o.gx+u===x+a&&o.gz+v===y+b)));}
 function clearGroup(g){while(g.children.length){const m=g.children.pop();m.traverse(o=>{if(o.isMesh){if(o.geometry!==PUFF&&o.geometry!==RUG)o.geometry.dispose();o.material.dispose();}});m.parent=null;}}
 // The cats on this rug: one per piece. A shape that comes twice brings its cat twice, lying the other way it knows.
@@ -192,6 +192,6 @@ init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. 
 // targets(): the cells each cat takes in one way of filling the rug (from the same solver as scripts/check-levels.mjs).
 const targets=()=>{const left=solveRug(levels[level],1).first.slice();return cats.map(c=>left.splice(left.findIndex(p=>p.shape===c.shape),1)[0].cells);};
 window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0){const c=cats[i];c.turns=0;c.cells=shapes[c.shape].map(a=>[...a]);for(let k=0;k<turns;k++){c.cells=rotate(c.cells);c.turns++;}orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);land(c);update();},
- solve(){targets().forEach((t,i)=>{const c=cats[i],mx=Math.min(...t.map(v=>v[0])),mz=Math.min(...t.map(v=>v[1])),want=t.map(([x,z])=>key(x-mx,z-mz)).sort().join(';');let cells=shapes[c.shape],k=0;while(k<4&&cells.map(v=>key(...v)).sort().join(';')!==want){cells=rotate(cells);k++;}this.put(i,mx,mz,k);});},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get stage(){return stage},get run(){return run},get total(){return allowed.size},get portrait(){return portrait},get quality(){return quality},get bounds(){return bounds},targets,load,select,turn,fits,slot:k=>slots[k],openStages,
+ solve(){targets().forEach((t,i)=>{const c=cats[i],mx=Math.min(...t.map(v=>v[0])),mz=Math.min(...t.map(v=>v[1])),want=t.map(([x,z])=>key(x-mx,z-mz)).sort().join(';');let cells=shapes[c.shape],k=0;while(k<4&&cells.map(v=>key(...v)).sort().join(';')!==want){cells=rotate(cells);k++;}this.put(i,mx,mz,k);});},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get stage(){return stage},get run(){return run},get total(){return allowed.size},get portrait(){return portrait},get quality(){return quality},get bounds(){return bounds},targets,load,select,turn,fits,slot:k=>slots[k],blanket:c=>{const s=slots[c.k],m=homeSize(c)[0];return[s[0],s[1],s[0]+m,s[1]+m];},openStages,
  project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
  world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};

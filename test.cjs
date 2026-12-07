@@ -47,21 +47,30 @@ let ws;
   const r=await ev('game.project(0,.5,.3,1.5)');await mouse('mouseMoved',r);await mouse('mousePressed',r);for(let k=1;k<=10;k++){await mouse('mouseMoved',{x:r.x+(30-r.x)*k/10,y:r.y});await delay(30);}
   assert.equal(await ev('game.preview'),null,'off the rug nothing is outlined');assert.match(await ev('document.querySelector("#status").textContent'),/담요로 돌아가요/,'and it says where the cat will go');await mouse('mouseReleased',{x:30,y:r.y});
   assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly')&&await count()==='0 / 20','let go off the rug, it is no longer on it');await delay(900);
-  const home=k=>`(()=>{const c=game.cats[0],s=game.slot(0),o=game.cats.filter(o=>o!==c&&!o.placed);
-   const box=q=>{const t=game.slot(q.k),cs=q.cells;return[t[0],t[1],t[0]+Math.max(...cs.map(v=>v[0]))+1,t[1]+Math.max(...cs.map(v=>v[1]))+1]},a=box(c),b=game.bounds;
-   return !c.fly&&!c.placed&&c.turns===${k}&&c.homeTurns===${k}&&Math.abs(c.model.rotation.y+${k}*Math.PI/2)<1e-6&&Math.hypot(c.root.position.x-s[0],c.root.position.z-s[1])<1e-6
-    &&o.every(q=>{const e=box(q);return e[0]>=a[2]||e[2]<=a[0]||e[1]>=a[3]||e[3]<=a[1]})&&a[0]>=b.x0&&a[2]<=b.x1&&a[1]>=b.z0&&a[3]<=b.z1})()`; // turned as it was, not overlapping another blanket, inside what the camera shows
+  const slots0=await ev('JSON.stringify(game.cats.map(c=>game.slot(c.k)))');
+  const home=k=>`(()=>{const c=game.cats[0],a=game.blanket(c),o=game.cats.filter(o=>o!==c&&!o.placed),b=game.bounds,p=c.root.position,cs=c.cells,w=Math.max(...cs.map(v=>v[0]))+1,h=Math.max(...cs.map(v=>v[1]))+1;
+   return !c.fly&&!c.placed&&c.turns===${k}&&c.homeTurns===${k}&&Math.abs(c.model.rotation.y+${k}*Math.PI/2)<1e-6&&p.x>=a[0]-1e-6&&p.z>=a[1]-1e-6&&p.x+w<=a[2]+1e-6&&p.z+h<=a[3]+1e-6
+    &&JSON.stringify(game.cats.map(c=>game.slot(c.k)))===${JSON.stringify(slots0)}
+    &&o.every(q=>{const e=game.blanket(q);return e[0]>=a[2]||e[2]<=a[0]||e[1]>=a[3]||e[3]<=a[1]})&&a[0]>=b.x0&&a[2]<=b.x1&&a[1]>=b.z0&&a[3]<=b.z1})()`; // turned as it was, lying inside its own blanket, the blankets where they were, not overlapping, inside what the camera shows
   assert(await ev(home(0)),'and it is back on its own blanket');
   await send('Emulation.setTouchEmulationEnabled',{enabled:true});const touch=(type,pts)=>send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
   await ev('game.put(0,2,0,1)');await delay(700);const f=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[f.x,f.y]]);for(let k=1;k<=10;k++){await touch('touchMove',[[f.x+(30-f.x)*k/10,f.y]]);await delay(30);}await touch('touchEnd',[]);
   assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly'),'by finger too');await delay(900);assert(await ev(home(1)),'home, still turned a quarter');
   {const q=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[q.x,q.y]]);await touch('touchMove',[[q.x+20,q.y+20]]);await delay(150);assert(await ev('game.drag?.c===game.cats[0]&&game.cats[0].turns===1'),'picked up again, it is still turned');await touch('touchEnd',[]);await delay(900);}await send('Emulation.setTouchEmulationEnabled',{enabled:false});}
- // Two cats let go off the rug one right after the other, the second turned: the blankets are laid again for its new shape, and the first,
- // still in the air, lands on its new place too. Every waiting cat ends up on its own blanket, and no two blankets overlap.
- {await ev('document.querySelector("#reset").click()');await delay(700);await ev('game.hold(1,game.origin.x-6,game.origin.z);game.drop();game.hold(3,game.origin.x-6,game.origin.z+3);game.turn();game.drop()');await delay(1000);
-  const r=await ev(`(()=>{const box=q=>{const t=game.slot(q.k),cs=q.cells;return[t[0],t[1],t[0]+Math.max(...cs.map(v=>v[0]))+1,t[1]+Math.max(...cs.map(v=>v[1]))+1]},w=game.cats.filter(c=>!c.placed);
-   return{home:w.every(c=>!c.fly&&Math.hypot(c.root.position.x-game.slot(c.k)[0],c.root.position.z-game.slot(c.k)[1])<1e-6),turned:game.cats[3].turns===1,apart:w.every(a=>w.every(b=>{if(a===b)return true;const p=box(a),q=box(b);return p[0]>=q[2]||p[2]<=q[0]||p[1]>=q[3]||p[3]<=q[1]}))}})()`);
-  assert(r.home&&r.turned&&r.apart,'one after the other, both home, the turned one turned, no blankets overlapping: '+JSON.stringify(r));}
+ // Two cats let go off the rug one right after the other, the second turned, and a waiting cat turned on its blanket: the blankets and the
+ // waiting line stay exactly where they were, and each cat lies inside its own blanket the way it was turned.
+ {await ev('document.querySelector("#reset").click()');await delay(700);const before=await ev('JSON.stringify([game.cats.map(c=>game.slot(c.k)),game.cats.map(c=>game.blanket(c))])');
+  await ev('game.hold(1,game.origin.x-6,game.origin.z);game.drop();game.hold(3,game.origin.x-6,game.origin.z+3);game.turn();game.drop();game.select(game.cats[2]);game.turn()');await delay(1000);
+  const r=await ev(`(()=>{const w=game.cats.filter(c=>!c.placed),inside=c=>{const a=game.blanket(c),p=c.root.position,w=Math.max(...c.cells.map(v=>v[0]))+1,h=Math.max(...c.cells.map(v=>v[1]))+1;return p.x>=a[0]-1e-6&&p.z>=a[1]-1e-6&&p.x+w<=a[2]+1e-6&&p.z+h<=a[3]+1e-6};
+   return{home:w.every(c=>!c.fly&&inside(c)),turned:game.cats[3].turns===1&&game.cats[2].turns===1,still:JSON.stringify([game.cats.map(c=>game.slot(c.k)),game.cats.map(c=>game.blanket(c))])===${JSON.stringify(before)}}})()`);
+  assert(r.home&&r.turned&&r.still,'one after the other, both home, the turned ones turned, the blankets and the line unmoved: '+JSON.stringify(r));}
+ // 모카, pushed off by being lowered onto: she squirms with short kicks, never rolling right over; every joint stays within its range of her pose.
+ {await ev('document.querySelector("#reset").click()');await delay(700);await ev('game.put(1,0,0);game.hold(0,game.origin.x,game.origin.z)');await delay(300);await ev('game.drop()');
+  const j=await ev(`new Promise(r=>{const c=game.cats[1];let roll=0,leg=0,moved=0;const L0=Array.from(c.A.slice(16,36));const iv=setInterval(()=>{roll=Math.max(roll,Math.abs(c.A[51]-c.S[51]),Math.abs(c.A[52]-c.S[52]));for(let i=0;i<4;i++){leg=Math.max(leg,Math.abs(c.A[16+i*5]-c.S[16+i*5]));moved=Math.max(moved,Math.abs(c.A[16+i*5]-L0[i*5]));}},16);setTimeout(()=>{clearInterval(iv);r({roll,leg,moved})},900)})`);
+  assert(j.roll<=.6+1e-6&&j.roll>.1&&j.leg<=1+1e-6&&j.moved>.2,'모카 squirms and kicks, within her joints: '+JSON.stringify(j));}
+ // One cat speaks at a time: two cats complaining at once take turns (or the first is faded out first), and a third right then is dropped.
+ {const v=await ev(`(async()=>{const m=await import('./sound.js');m.sound('dislike',0);m.sound('dislike',3);m.sound('meow',4);const l=m.voiceLog.slice(-2);return{l,n:m.voiceLog.length}})()`);
+  const [a,b]=v.l;assert(b[0]>=a[1]-1e-6||b[0]>=a[0]+.149,'the second voice waits its turn or the first is faded: '+JSON.stringify(v));assert(!v.l.some(e=>e[2]==='tori-meow'),'and a third at once is dropped');}
  await ev('document.querySelector("#reset").click()');
  assert(await ev('audioStarts>0'),'sound');assert(await ev('voices>0'),'the cats speak in their recorded voices');const before=await ev('audioStarts');await ev('document.querySelector("#sound").click()');await ev('game.select(game.cats[0]);game.turn()');assert.equal(await ev('audioStarts'),before,'mute');await ev('document.querySelector("#sound").click();document.querySelector("#reset").click()');
  // Keyboard only: a spot half off the rug is rejected, and the cat goes back where it came from.
