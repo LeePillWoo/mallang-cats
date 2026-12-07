@@ -34,7 +34,9 @@ export function beach(k){const {thing,ext,paint,PUFF,BALL}=k,root=new T.Group(),
  const para=grp();{const g=new T.SphereGeometry(1,64,10,0,Math.PI*2,0,Math.PI/2),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),phi=Math.atan2(z,x),s=1-.1*(1-y)**3*(1-Math.abs(Math.sin(phi*4)));p.setXYZ(i,x*s,y,z*s);}g.computeVertexNormals();
   const top=new T.Group();top.position.set(0,2.05,0);top.rotation.set(.1,0,-.16);para.add(top);
-  thing(paint(g,(x,y,z)=>Math.floor(frac(Math.atan2(z,x)/(Math.PI/4)/8)*8)%2?'#fff0ca':'#f68e68'),'#ffffff',[0,0,0],[1.75,.55,1.75],top,.035,null,{vcol:true});
+  // an open shell: three.js draws only a mesh's back faces into the shadow map, and the sun looks in through the open underside to the far rim only,
+  // so the canopy left just a thin curved line. Both sides go into the shadow map and the whole canopy shades the sand.
+  thing(paint(g,(x,y,z)=>Math.floor(frac(Math.atan2(z,x)/(Math.PI/4)/8)*8)%2?'#fff0ca':'#f68e68'),'#ffffff',[0,0,0],[1.75,.55,1.75],top,.035,null,{vcol:true}).material.shadowSide=T.DoubleSide;
   thing(BALL,'#fff0ca',[0,.58,0],[.13,.1,.13],top,.02);thing(new T.CylinderGeometry(.055,.055,2.3,10),'#c08a52',[.18,1.1,0],[1,1,1],para,.025,[0,0,-.16]);}
  // the beach ball: coral, cream and sea-green panels round a cream cap
  const ball=grp(),bb=thing(paint(new T.SphereGeometry(1,36,24),(x,y,z)=>y>.88?'#fff0ca':['#f68e68','#fff0ca','#7fbf8e','#fff0ca','#f37b62','#fff0ca'][Math.floor(frac(Math.atan2(z,x)/(Math.PI*2))*6)]),'#ffffff',[0,.62,0],[.62,.62,.62],ball,.035,[-.6,0,.35],{vcol:true});
