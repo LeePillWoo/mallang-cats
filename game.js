@@ -23,6 +23,8 @@ let origin={x:-2.5,z:-2},cats=[],selected=null,drag=null,level=0,stage=0,run=[],
 let models=[],order=[],alts=[],flips=[];
 const key=(x,y)=>`${x},${y}`,ga=n=>n+((n.charCodeAt(n.length-1)-0xAC00)%28?'이':'가'); // 밤이 / 살구가
 const size=cs=>[Math.max(...cs.map(v=>v[0]))+1,Math.max(...cs.map(v=>v[1]))+1];
+// a cat waits on its blanket the way it was last turned there (homeTurns), so its blanket and its place in the line follow that shape
+const turned=(s,k)=>{let cs=shapes[s].map(a=>[...a]);while(k-->0)cs=rotate(cs);return cs;},homeSize=c=>size(turned(c.shape,c.homeTurns));
 // Which rugs you have finished, kept in this browser only (a private window simply starts fresh).
 const STORE='mallang-cleared';let cleared=new Set();try{cleared=new Set(JSON.parse(localStorage.getItem(STORE)||'[]'));}catch{}
 
@@ -30,7 +32,7 @@ const STORE='mallang-cleared';let cleared=new Set();try{cleared=new Set(JSON.par
 // in columns (rows) that grow outward from the rug. A few column lengths are tried and the one that lets the camera come closest wins.
 const reach=(b,aspect)=>Math.max(Math.max(b.x1-b.x0,7.5)/2,Math.max(b.z1-b.z0,portrait?0:8.5)/2*aspect); // half the width the camera must show
 function arrange(extra){const l=levels[level],w=l.map[0].length/2,h=l.map.length/2,G=.75,sides=[[],[]],area=[0,0],at=[];
- cats.forEach(c=>{const s=area[0]<=area[1]?0:1,[bw,bh]=size(shapes[c.shape]);sides[s].push({c,bw,bh});area[s]+=bw*bh;});
+ cats.forEach(c=>{const s=area[0]<=area[1]?0:1,[bw,bh]=homeSize(c);sides[s].push({c,bw,bh});area[s]+=bw*bh;});
  let x0=-w-1,x1=w+1,z0=-h-1,z1=h+1;
  sides.forEach((list,s)=>{const lim=(portrait?Math.max(2*w+1.5,6):Math.max(2*h+1.5,6.5))+extra,lines=[[]];let used=0;
   for(const p of list){const along=portrait?p.bw:p.bh;if(lines.at(-1).length&&used+along>lim){lines.push([]);used=0;}lines.at(-1).push(p);used+=along+G;}
@@ -43,22 +45,27 @@ function arrange(extra){const l=levels[level],w=l.map[0].length/2,h=l.map.length
  return{slots:at,bounds:{x0:x0-.5,x1:x1+.5,z0:z0-1.1,z1:z1+.6}};} // a little more room at the top for what the cats say
 function layout(){const r=canvas.getBoundingClientRect(),aspect=r.width?r.width/r.height:1.5;portrait=aspect<.9;let best=null;
  for(const extra of [0,1.5,3,4.5,6,8,10]){const a=arrange(extra);a.reach=reach(a.bounds,aspect);if(!best||a.reach<best.reach-.01)best=a;}({slots,bounds}=best);}
-function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;const aspect=r.width/r.height,old=slots.join(';');layout();
+const plan=()=>slots.join(';')+'|'+cats.map(c=>c.homeTurns%2).join('');
+function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;const aspect=r.width/r.height,old=plan();layout();
  const b=bounds,span=reach(b,aspect)/view.k,cx=view.k===1?(b.x0+b.x1)/2:view.x,cz=view.k===1?(b.z0+b.z1)/2:view.z;
  Object.assign(camera,{left:-span,right:span,top:span/aspect,bottom:-span/aspect});camera.position.set(cx,24,cz+5.9);camera.lookAt(cx,0,cz);camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);
  room.place({x0:cx-span,x1:cx+span,z0:cz-span/aspect+.4,z1:cz+span/aspect+.6});
- if(ready&&slots.join(';')!==old){layMats();cats.forEach(c=>{if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
+ if(ready&&plan()!==old){layMats();cats.forEach(c=>{if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
 // a little blanket on the floor for each waiting cat, so nobody naps on bare boards
-function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=size(shapes[c.shape]),m=mesh(RUG,{color:['#f1c6b4','#cfe0c2','#dccff0','#f3dc9c','#c2dcea'][c.k%5]},false);
+function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:['#f1c6b4','#cfe0c2','#dccff0','#f3dc9c','#c2dcea'][c.k%5]},false);
   m.scale.set(w/2+.16,.03,h/2+.16);m.position.set(s[0]+w/2,-.065,s[1]+h/2);m.rotation.y=[.06,-.05,.04,-.07,.05][c.k%5];mats.add(m);});}
-function home(c){const s=slots[c.k];c.turns=0;c.cells=shapes[c.shape].map(a=>[...a]);orient(c);c.root.position.set(s[0],support(c),s[1]);}
+function home(c){const s=slots[c.k];c.turns=c.homeTurns;c.cells=turned(c.shape,c.turns);orient(c);c.root.position.set(s[0],support(c),s[1]);}
+// Back to its blanket keeping the way it is turned now. If that changes the shape it waits in, the blankets are laid again
+// and the other waiting cats hop over to their new places instead of jumping there.
+function goHome(c,h){c.homeTurns=c.turns;const move=cats.filter(o=>o===c||!o.placed&&drag?.c!==o&&!o.fly);move.forEach(o=>o.fly=true);resize(); // marked flying so resize() leaves them where they are
+ move.forEach(o=>{const s=slots[o.k],to=new T.Vector3(s[0],SURFACE.floor,s[1]);if(o===c||o.root.position.distanceTo(to)>.01)fly(o,to,o===c?h:.4,o!==c);else o.fly=null;});}
 function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!cats.some(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>o.gx+u===x+a&&o.gz+v===y+b)));}
 function clearGroup(g){while(g.children.length){const m=g.children.pop();m.traverse(o=>{if(o.isMesh){if(o.geometry!==PUFF&&o.geometry!==RUG)o.geometry.dispose();o.material.dispose();}});m.parent=null;}}
 // The cats on this rug: one per piece. A shape that comes twice brings its cat twice, lying the other way it knows.
 function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{if(o.isMesh)o.geometry.dispose();if(o.material)o.material.dispose();});c.ftex.dispose();c.emote.material.map.dispose();}
  cats=[];const again=[0,0,0,0,0],list=$('#cat-buttons');list.replaceChildren();
  levels[level].pieces.forEach((s,k)=>{const id=order.indexOf(s),twice=again[s]++>0,c=makeCat({scene:models[id].scene.clone(true)},id,s,[1,2].includes(s)&&flips[id]!==twice,alts[id]!==twice); // the second one also lies the other way round where the shape allows
-  Object.assign(c,{k,cells:shapes[s].map(a=>[...a]),turns:0,placed:false,gx:0,gz:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
+  Object.assign(c,{k,cells:shapes[s].map(a=>[...a]),turns:0,homeTurns:0,placed:false,gx:0,gz:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
   const b=document.createElement('button');b.textContent=roster[id].name+(twice?' 2':'');b.style.borderColor=roster[id].color;b.onclick=()=>select(c);list.append(b);});}
 // A gap with rug cells on all four sides is a spot already taken (a cushion, a cup); a gap open to the edge is simply outside the rug.
 const holesOf=l=>l.map.flatMap((row,z)=>[...row].flatMap((ch,x)=>{const col=l.map.map(r=>r[x]);return ch!=='#'&&row.slice(0,x).includes('#')&&row.slice(x+1).includes('#')&&col.slice(0,z).includes('#')&&col.slice(z+1).includes('#')?[[x,z]]:[];}));
@@ -101,19 +108,18 @@ function ghost(){clearGroup(preview);if(!drag?.moved)return;const c=drag.c;drag.
  // A napping cat notices who is hovering over it, and the one being carried notices back.
  const o=valid?null:cats.find(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>c.cells.some(([x,z])=>o.gx+u===drag.gx+x&&o.gz+v===drag.gz+z)));
  if(o!==drag.over){if(drag.over)hover(drag.over,null);c.over=null;drag.over=o;if(o){hover(o,c);$('#status').textContent=roster[o.id].nag;}}}
-function fly(c,to,h){c.fly={from:c.root.position.clone(),to,t0:now(),h};}
+function fly(c,to,h,quiet){c.fly={from:c.root.position.clone(),to,t0:now(),h,quiet};}
 function finish(cancel=false){if(!drag)return;document.body.classList.remove("holding");const {c,old,moved,over,gx,gz}=drag;drag=null;clearGroup(preview);unpress(c);if(over)hover(over,null);c.over=null;
  if(moved&&!cancel&&fits(c,gx,gz)){c.placed=true;c.gx=gx;c.gz=gz;c.root.position.x=origin.x+c.gx;c.root.position.z=origin.z+c.gz;land(c);
   $('#status').textContent=roster[c.id].name+'의 낮잠 자리를 찾았어요.';sound('drop',c.id);for(const o of cats)if(o!==c&&o.placed){o.wob=.7;o.sqv=1.5;if(o.id===2)o.startle=.8;}}
- else if(moved&&!cancel&&!over&&offRug(c,gx,gz)){ // let go off the rug: back to its own blanket, the right way round, whether it came from there or from the rug
-  const s=slots[c.k],was=c.model.position.clone();Object.assign(c,{placed:false,turns:0,cells:shapes[c.shape].map(a=>[...a])});orient(c);c.root.position.add(was.sub(c.model.position)); // turned back in the air, without a jump
-  fly(c,new T.Vector3(s[0],SURFACE.floor,s[1]),.8);$('#status').textContent=`${ga(roster[c.id].name)} 자기 담요로 돌아갔어요.`;}
+ else if(moved&&!cancel&&!over&&offRug(c,gx,gz)){ // let go off the rug: back to its own blanket, turned as it is, whether it came from there or from the rug
+  c.placed=false;goHome(c,.8);$('#status').textContent=`${ga(roster[c.id].name)} 자기 담요로 돌아갔어요.`;}
  else if(moved){Object.assign(c,{cells:old.cells,turns:old.turns,placed:old.placed,gx:old.gx,gz:old.gz});
   if(over&&!cancel){shove(over,c);$('#status').textContent=roster[over.id].nag;say(c,'!',.8);}else if(!cancel)$('#status').textContent='빈칸에 맞춰 주세요. 겹치는 자리에는 누울 수 없어요.';
   fly(c,old.pos,over?1.6:.5);} // bounced (or carried) back to where it came from
  else if(!cancel){sound('meow',c.id);c.wob=1;c.sqv=-2.5;}
  update();}
-function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c,true);c.wob=.8;ghost();sound('press',c.id);}
+function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c,true);c.wob=.8;ghost();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
 // ---- input: one pointer drags (mouse or finger); a second finger tapping while you hold a cat turns it. A cat already on the rug is picked up the same way.
 const gaze=new T.Vector3(),ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.55);let pid=null,hasGaze=false;
 function pointer(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);}
@@ -169,7 +175,7 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
  last=ms;shared.uT.value=t;
  if(ready){if(!pinned&&++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
   for(const c of cats){turning(c);
-   if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;if(k>=1){c.fly=null;orient(c);land(c);sound('drop',c.id);}}
+   if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;if(k>=1){const q=c.fly.quiet;c.fly=null;orient(c);land(c);if(!q)sound('drop',c.id);}}
    else{const held=drag?.c===c&&drag.moved,ty=held?1.35:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
     if(held){let tx=0,tz=0;const o=drag.over;
      if(o){ // step aside just far enough that the cat underneath keeps its face in view, ending up nose to nose with it

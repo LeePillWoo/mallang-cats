@@ -1,5 +1,5 @@
 // Close-up motion clips from real Chrome, plus a contact sheet of frames to check each one frame by frame.
-//   node scripts/film.cjs <scene> [baseUrl] [outDir]     scenes: pick | overlap | idle | phone | tablet
+//   node scripts/film.cjs <scene> [baseUrl] [outDir]     scenes: pick | held | overlap | idle | home | carry | phone | tablet
 // Start the server first (PORT=8791 node serve.cjs). Needs ffmpeg on PATH for the .mp4 and the sheet.
 const {spawn,execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const [scene='pick',base='http://127.0.0.1:8791',out=path.join(__dirname,'..','screenshots')]=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -53,6 +53,21 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   await open('order=40312&pose=10010');await ev("game.solve();document.querySelector('#celebration').hidden=true;game.zoom(2,0,-.2);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();
   for(let k=0;k<=40;k++){await mouse('mouseMoved',640+360*Math.cos(k/9),420+200*Math.sin(k/9));await delay(450);}
   await save('motion-idle',6,4,1.3);
+ }else if(scene==='home'){ // turned in the air and let go off the rug: it goes home turned, its blanket follows the shape, and it is picked up again that way
+  await open('order=01234&pose=01010&stages=345012678');await delay(1500);await rec();await delay(500);
+  for(const [i,turns,tag] of [[3,1,'bam'],[0,2,'salgu']]){const a=await at(i),mid=await cell(2.5,1.5);await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await delay(300);await glide(a,mid,20);await delay(400);
+   for(let k=0;k<turns;k++){await send('Input.dispatchKeyEvent',{type:'keyDown',key:'r',code:'KeyR'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'r',code:'KeyR'});await delay(500);}
+   await glide(mid,[a[0],a[1]+30],20);await delay(200);await mouse('mouseReleased',a[0],a[1]+30);await delay(1600);await shot(`home-${tag}-turned.png`);
+   const b=await at(i);await mouse('mouseMoved',...b);await mouse('mousePressed',...b);await glide(b,[b[0]+10,b[1]-50],10);await delay(1100);await mouse('mouseReleased',b[0]+10,b[1]-50);await delay(1400);}
+  await save('return-turned',6,4,2);
+ }else if(scene==='carry'){ // 살구's yarn and 밤's book: lifted, carried over the rug, turned, let go off the rug, flown home, picked up again
+  await open('order=01234&pose=01010&stages=345012678');await ev("game.put(0,4,0,0);game.put(3,0,0,1);document.querySelector('#celebration').hidden=true;game.zoom(1.35,0,.3);1");await delay(1800);
+  for(const [i,tag] of [[0,'salgu'],[3,'bam']]){await rec();await delay(400);const a=await at(i),p=[a[0]+(i?140:-160),a[1]+90];
+   await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await delay(300);await glide(a,[a[0],a[1]-40],6);await delay(700);await glide([a[0],a[1]-40],p,22);await delay(300);
+   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'r',code:'KeyR'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'r',code:'KeyR'});await delay(900);await shot(`carry-${tag}-held.png`);
+   const off=i?[60,p[1]]:[1220,p[1]];await glide(p,off,22);await mouse('mouseReleased',...off);await delay(1500);
+   const b=await at(i);await mouse('mouseMoved',...b);await mouse('mousePressed',...b);await glide(b,[b[0],b[1]-50],10);await delay(1000);await mouse('mouseReleased',b[0],b[1]-50);await delay(1300);
+   await save('carry-'+tag,6,4,2.4);}
  }else{ // phone (portrait) and tablet (landscape): the layout, then a real touch drag with a second-finger turn
   await open('order=12340&pose=10100&quality=2');await delay(1800);await shot(scene+'-01-start.png');
   const a=await at(2);await touch('touchStart',[a]);await delay(500);for(let k=1;k<=10;k++){await touch('touchMove',[[a[0]+k*6,a[1]-k*7]]);await delay(40);}

@@ -37,7 +37,7 @@ let ws;
  assert.equal(await ev('game.preview'),'#58b946','a free spot is outlined in green');await mouse('mouseReleased',dest);assert.equal(await ev('game.cats[0].placed'),true,'dropped on the rug');
  const landing=await ev('new Promise(r=>{let m=0;const iv=setInterval(()=>m=Math.max(m,Math.abs(game.cats[0].sq)),16);setTimeout(()=>{clearInterval(iv);r(m)},500)})');assert(landing>.03,'landing wobbles: '+landing);await delay(1800);assert(Math.abs(await ev('game.cats[0].L')-lying)<.15,'and settles back into its lying pose');sound(await ev('bodies()'));
  // Picked up again from the rug with the real mouse: lifted, it frees its cells at once; let go on other free cells, it lies there instead;
- // let go off the rug, it goes back to its own blanket the right way round. Then the same by finger.
+ // let go off the rug, it goes back to its own blanket turned the way it was held, and lies there that way. Then the same by finger, turned a quarter.
  const count=()=>ev('document.querySelector("#count").textContent');
  {const q=await ev('game.project(0,.5,.3,1.5)');await mouse('mouseMoved',q);await mouse('mousePressed',q);assert.equal(await ev('game.drag?.c.id'),0,'a cat on the rug can be grabbed again');
   await mouse('mouseMoved',{x:q.x+20,y:q.y-20});await delay(200);assert(await ev('!game.cats[0].placed&&game.cats[0].held')&&await count()==='0 / 20','lifted off the rug, its cells are free again');
@@ -47,10 +47,15 @@ let ws;
   const r=await ev('game.project(0,.5,.3,1.5)');await mouse('mouseMoved',r);await mouse('mousePressed',r);for(let k=1;k<=10;k++){await mouse('mouseMoved',{x:r.x+(30-r.x)*k/10,y:r.y});await delay(30);}
   assert.equal(await ev('game.preview'),null,'off the rug nothing is outlined');assert.match(await ev('document.querySelector("#status").textContent'),/담요로 돌아가요/,'and it says where the cat will go');await mouse('mouseReleased',{x:30,y:r.y});
   assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly')&&await count()==='0 / 20','let go off the rug, it is no longer on it');await delay(900);
-  const home='(()=>{const c=game.cats[0],s=game.slot(0);return !c.fly&&!c.placed&&c.turns===0&&Math.hypot(c.root.position.x-s[0],c.root.position.z-s[1])<1e-6})()';assert(await ev(home),'and it is back on its own blanket');
+  const home=k=>`(()=>{const c=game.cats[0],s=game.slot(0),o=game.cats.filter(o=>o!==c&&!o.placed);
+   const box=q=>{const t=game.slot(q.k),cs=q.cells;return[t[0],t[1],t[0]+Math.max(...cs.map(v=>v[0]))+1,t[1]+Math.max(...cs.map(v=>v[1]))+1]},a=box(c),b=game.bounds;
+   return !c.fly&&!c.placed&&c.turns===${k}&&c.homeTurns===${k}&&Math.abs(c.model.rotation.y+${k}*Math.PI/2)<1e-6&&Math.hypot(c.root.position.x-s[0],c.root.position.z-s[1])<1e-6
+    &&o.every(q=>{const e=box(q);return e[0]>=a[2]||e[2]<=a[0]||e[1]>=a[3]||e[3]<=a[1]})&&a[0]>=b.x0&&a[2]<=b.x1&&a[1]>=b.z0&&a[3]<=b.z1})()`; // turned as it was, not overlapping another blanket, inside what the camera shows
+  assert(await ev(home(0)),'and it is back on its own blanket');
   await send('Emulation.setTouchEmulationEnabled',{enabled:true});const touch=(type,pts)=>send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
   await ev('game.put(0,2,0,1)');await delay(700);const f=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[f.x,f.y]]);for(let k=1;k<=10;k++){await touch('touchMove',[[f.x+(30-f.x)*k/10,f.y]]);await delay(30);}await touch('touchEnd',[]);
-  assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly'),'by finger too');await delay(900);assert(await ev(home),'turned back and home');await send('Emulation.setTouchEmulationEnabled',{enabled:false});}
+  assert(await ev('!game.cats[0].placed&&!!game.cats[0].fly'),'by finger too');await delay(900);assert(await ev(home(1)),'home, still turned a quarter');
+  {const q=await ev('game.project(0,.5,.3,1.5)');await touch('touchStart',[[q.x,q.y]]);await touch('touchMove',[[q.x+20,q.y+20]]);await delay(150);assert(await ev('game.drag?.c===game.cats[0]&&game.cats[0].turns===1'),'picked up again, it is still turned');await touch('touchEnd',[]);await delay(900);}await send('Emulation.setTouchEmulationEnabled',{enabled:false});}
  await ev('document.querySelector("#reset").click()');
  assert(await ev('audioStarts>0'),'synth sound');const before=await ev('audioStarts');await ev('document.querySelector("#sound").click()');await ev('game.select(game.cats[0]);game.turn()');assert.equal(await ev('audioStarts'),before,'mute');await ev('document.querySelector("#sound").click();document.querySelector("#reset").click()');
  // Keyboard only: a spot half off the rug is rejected, and the cat goes back where it came from.

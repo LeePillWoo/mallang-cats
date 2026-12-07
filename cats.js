@@ -133,7 +133,7 @@ export function makeCat(gltf,id,shape,flip,alt){
  for(const n of ['head','nose','whiskers','glasses'])if(parts[n])c.head.add(parts[n]);
  for(const n of ['ear_L','ear_R']){const e=parts[n],p=e.userData.piv,g=new T.Group();e.geometry.translate(-p[0],-p[1],-p[2]);g.position.set(p[0],p[1],p[2]);g.add(e);c.head.add(g);c.ears.push(g);}
  for(const [n,u,psi] of [['leg_F',.13,-1],['leg_F',.13,1],['leg_H',.82,-1.05],['leg_H',.82,1.05]]){const l=new T.Mesh(parts[n].geometry,parts[n].material);l.castShadow=l.receiveShadow=true;l.matrixAutoUpdate=false;c.outlines.push(addOutline(l));model.add(l);c.legs.push({o:l,u,sn:Math.sin(psi),cs:Math.cos(psi)});}
- c.prop=new T.Group();if(parts.prop)c.prop.add(parts.prop);model.add(c.prop);c.propAt=null;
+ c.prop=new T.Group();if(parts.prop)c.prop.add(parts.prop);model.add(c.prop);
  for(const n of ['body','clothes','tuft','tail'])if(parts[n]){const o=parts[n],par=o.geometry.attributes[Object.keys(o.geometry.attributes).find(a=>/param/i.test(a))].array,k=par.length/3,sn=new Float32Array(k),cs=new Float32Array(k);
   for(let i=0;i<k;i++){sn[i]=Math.sin(par[i*3+1]);cs[i]=Math.cos(par[i*3+1]);}o.frustumCulled=false;o.geometry.boundingBox=null;for(const ch of o.children)ch.frustumCulled=false;model.add(o);(n==='tail'?c:c.skins)[n==='tail'?'tail':c.skins.length]={mesh:o,par,sn,cs,cells:n==='clothes'||n==='tuft',body:n==='body',neck:n==='clothes'&&id>=2};}
  c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.py=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);
@@ -171,8 +171,8 @@ const nearest=(c,x,z)=>{let best=0,bd=1e9;for(let i=0;i<NS;i++){const d=Math.hyp
 // Gripped where it was pressed (by the scruff from the keyboard): that spot follows the hand, the rest hangs from it.
 export function lift(c,at){let b=5;if(at&&Math.hypot(at.x-c.A[I.hd],at.z-c.A[I.hd+1])<.5){b=0;c.gx=c.A[I.hd];c.gz=c.A[I.hd+1];}else{if(at)b=nearest(c,at.x,at.z);c.gx=c.px[b];c.gz=c.pz[b];}
  c.prL=c.L*b/(NS-1);c.held=true;c.G=hangPose(c.lie,c.gx,c.gz);if(c.id===2)for(const i of [I.lg+1,I.lg+6])c.G[i]=c.lie[i]; // 후추 does not let go of her scarf
- c.sqv=-2.5;c.alert=c.t+99;c.propFrom=null;c.propAt=c.id===0||c.id===3?c.prop.getWorldPosition(new T.Vector3()).setY(c.root.position.y):null;c.propYaw=c.prop.rotation.y+c.model.rotation.y;c.wob=1;if(c.id!==1)say(c,c.id===2?'!':c.id===4?'note':'?',1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
-export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.id===1?1.5:5);c.land=c.t;c.propBack=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
+ c.sqv=-2.5;c.alert=c.t+99;c.wob=1;if(c.id!==1)say(c,c.id===2?'!':c.id===4?'note':'?',1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
+export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.id===1?1.5:5);c.land=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
 export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(Math.hypot(local.x-h[I.hd],local.z-h[I.hd+1])<.5){c.hsqT=1;c.prT=0;}else{c.prL=c.L*nearest(c,local.x,local.z)/(NS-1);c.prT=1;}
  if(!c.poked){c.poked=true;c.alert=c.t+(c.id===1?1.2:4);c.startle=c.id===2?1:.5;if(c.id===2)say(c,'!',.9);}}
 export function unpress(c){c.prT=c.hsqT=0;c.poked=false;}
@@ -262,7 +262,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   c.head.matrix.makeBasis(_x.multiplyScalar(HS*(1+sq*.5)),_y.multiplyScalar(HS*(1-sq)),_z.multiplyScalar(-HS*(1+sq*.5))).setPosition(A[hx],A[hx+2]+c.hz*HS*(1-sq)+id*.012,A[hx+1]);
   const back=Math.max(re,sh,c.startle*(id===2?1:.5),c.held&&id!==1&&id!==4?.6:0),tw=Math.max(0,Math.sin(t*.7+id*2))**20*.25;
   c.ears.forEach((e,i)=>{const s=i?1:-1;if(id===2)e.rotation.set(0,s*(back*.3+tw*(1-i)),0);else e.rotation.set(-back*.55,0,s*(-back*.5+tw*(i===id%2?1:0)-(1-c.sleep)*.04));});}
- // -- plaything: hugged while napping, fiddled with when awake, clutched or left behind when lifted. It rests on whatever is under it (fur, clothes
+ // -- plaything: hugged while napping, fiddled with when awake, carried along when lifted: it lives in the cat's own frame, so it goes wherever the body goes. It rests on whatever is under it (fur, clothes
  //    or the floor), so it rides the breath, the squash and the puff instead of sinking into them. The yarn used to spin round the floor point under
  //    it (its origin) by t×rate: it swung down through her, and any change in how awake she was made that angle leap — the shaking.
  {const p=c.prop,kind=c.look.prop,a=1-c.sleep;c.prPh=(c.prPh||0)+dt*1.6*a; // summed, not t×rate, so waking up cannot make it jump
@@ -270,11 +270,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   if(kind==='yarn'){const d=Math.sin(c.prPh)*.07;x+=Math.cos(r)*d;z-=Math.sin(r)*d;r+=d*5;} // batted to and fro, turning under the paw (the loose end stays on the ground)
   else if(kind==='feather'){r+=Math.sin(t*7)*.5*a;bob=Math.abs(Math.sin(t*3.5))*.05*a;}
   else if(kind==='book'){r+=Math.sin(t*.6)*.05;}else bob=.01*br;
-  if(c.propAt){c.model.worldToLocal(_v.copy(c.propAt));x=_v.x;y=_v.y;z=_v.z;r=c.propYaw-c.model.rotation.y;bob=0;} // left lying on the rug where she was
-  else{y=Math.max(y,rest(c,x,z,r));const k=(t-(c.propBack??-9))/.5,f=c.propFrom;
-   if(k<1){if(f){const e=k*k*(3-2*k);x=f.x+(x-f.x)*e;z=f.z+(z-f.z)*e;y=f.y+(y-f.y)*e;}y+=Math.sin(k*Math.PI)*.4;}} // gathered up again on landing, with a hop
-  p.position.set(x,y+bob,z);p.rotation.set(0,r,0);
-  if(!c.held&&c.propAt&&t-c.land>.05){c.propFrom={x,y,z};c.propAt=null;c.propBack=t;}}
+  y=Math.max(y,rest(c,x,z,r));p.position.set(x,y+bob,z);p.rotation.set(0,r,0);}
  // -- face
  {const L_=c.look,f={open:L_.open,px:0,py:0,pupil:1,shut:'sleep',mouth:L_.mouth,brow:L_.worry?1:id===3?3:0,tear:0,blush:0};
   f.px=Math.round(rgt*4)/4;f.py=Math.round(up*4)/4;
