@@ -51,7 +51,7 @@ const plan=()=>slots.join(';');
 function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;const aspect=r.width/r.height,old=plan();layout();
  const b=bounds,span=reach(b,aspect)/view.k,cx=view.k===1?(b.x0+b.x1)/2:view.x,cz=view.k===1?(b.z0+b.z1)/2:view.z;
  Object.assign(camera,{left:-span,right:span,top:span/aspect,bottom:-span/aspect});camera.position.set(cx,24,cz+5.9);camera.lookAt(cx,0,cz);camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);
- room.place({x0:cx-span,x1:cx+span,z0:cz-span/aspect+.4,z1:cz+span/aspect+.6});
+ room.place({x0:cx-span,x1:cx+span,z0:cz-span/aspect+.4,z1:cz+span/aspect+.6},{x0:origin.x-.75,x1:-origin.x+.75,z0:origin.z-.75,z1:-origin.z+.75}); // what the camera shows, and the rug (things go round it, not over the cats)
  if(ready&&plan()!==old){layMats();cats.forEach(c=>{if(c.fly?.home)c.fly.to.copy(homeAt(c));else if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
 // a little blanket on the floor for each waiting cat, so nobody naps on bare boards
 function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:room.theme.mats[c.k%5]},false);

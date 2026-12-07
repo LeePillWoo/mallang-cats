@@ -40,3 +40,19 @@ for name, (key, a, b, rate, filt, db) in R.items():
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '48k',
                     os.path.join(OUT, name + '.mp3')], input=x.tobytes(), check=True)
     print(f'{name:14s} {n / SR:.2f}s peak {20 * np.log10(np.abs(x).max()):.1f} dB')
+
+# Room backgrounds: longer stretches that loop. The end is cross-faded into the start (2 s), so the seam cannot be heard.
+LOOP = {  # name: (id_user, start, end, filters, rms_db)
+ 'waves':    ('352356_2309965', 1.0, 25.0, 'lowpass=f=3500', -24),     # small waves lapping on sand, close by
+ 'crickets': ('129678_2362707', 0.0, 15.5, 'highpass=f=1500,lowpass=f=6000', -30),  # crickets outside a summer night window
+ 'musicbox': ('158206_94105', 0.0, 33.8, 'afftdn=nf=-40,lowpass=f=5000', -24),  # an old music box: Brahms' Lullaby (public domain)
+}
+for name, (key, a, b, filt, db) in LOOP.items():
+    chain = f'atrim={a}:{b},asetpts=N/SR/TB,aresample={SR},highpass=f=60,{filt}'
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', get(key), '-ac', '1', '-af', chain, '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).copy(); f = 2 * SR
+    x *= 10 ** (db / 20) / (np.sqrt((x ** 2).mean()) + 1e-9); x *= min(1, .5 / (np.abs(x).max() + 1e-9))
+    r = np.linspace(0, 1, f); x[:f] = x[:f] * r + x[-f:] * (1 - r); x = x[:-f]
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '40k',
+                    os.path.join(OUT, name + '.mp3')], input=x.tobytes(), check=True)
+    print(f'{name:14s} {len(x) / SR:.2f}s loop')

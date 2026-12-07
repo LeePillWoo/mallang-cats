@@ -39,8 +39,8 @@ export function rugGeo(cells,M=.75,top=.08,scallop=0){const S=.06,R=.15,xs=cells
  g.computeVertexNormals();g.userData.box=[x0,z0,x1,z1];return g;}
 // The rug's face, painted to match its sheet: paint(d,u) gives the colour at distance d from the nearest cell (0 on the cells) and u along the edge.
 export function rugTex(geo,cells,paint,P=40){const [x0,z0,x1,z1]=geo.userData.box,W=Math.ceil((x1-x0)*P),H=Math.ceil((z1-z0)*P),cv=document.createElement('canvas');cv.width=W;cv.height=H;
- const g=cv.getContext('2d'),img=g.createImageData(W,H),c=new T.Color();
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const wx=x0+(x+.5)*(x1-x0)/W,wz=z0+(y+.5)*(z1-z0)/H,[d,u]=near(cells,wx,wz);c.set(paint(d,u,wx,wz));const k=(y*W+x)*4;img.data[k]=c.r*255;img.data[k+1]=c.g*255;img.data[k+2]=c.b*255;img.data[k+3]=255;}
+ const g=cv.getContext('2d'),img=g.createImageData(W,H),memo={};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const wx=x0+(x+.5)*(x1-x0)/W,wz=z0+(y+.5)*(z1-z0)/H,[d,u]=near(cells,wx,wz);const h=paint(d,u,wx,wz),c=memo[h]??=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),k=(y*W+x)*4;img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=255;} // '#rrggbb' straight into the sRGB canvas
  g.putImageData(img,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 
 // ---- the sunny workshop: a warm wooden floor in late-afternoon window light, with soft things around the nap rug.
@@ -92,9 +92,9 @@ export function buildRoom(scene){const built={};let cur=null,view=null,quality=2
    if(!built[name]){const r=built[name]=make(k);r.name=name;r.kit=k;r.nook??=kind=>nook(k,kind);scene.add(r.root);}
    for(const r of Object.values(built))r.root.visible=r===built[name];cur=built[name];const L=cur.light,u=shared;
    scene.background=new T.Color(cur.bg);u.uAmb.value.set(...L.amb);u.uBeam.value.set(...L.beam);u.uSunAmt.value=L.sun;u.uHazeC.value.set(...L.haze);u.uLampC.value.set(...(L.lamp||[0,0,0]));u.uLampR.value=L.lampR||1;
-   haze.visible=L.sun>0;show();if(view)cur.place(view);return cur;},
+   haze.visible=L.sun>0;show();if(view)cur.place(...view);return cur;},
   setQuality(q){quality=q;if(cur)show();},
-  place(v){view=v;cur?.place(v);},
+  place(v,rug){view=[v,rug];cur?.place(v,rug);},
   update(t){cur.update?.(t);if(!dust.visible)return;const tint=cur.dust;
    for(let i=0;i<N;i++){const s=seed[i],x=s[0]+Math.sin(t*.11+s[3])*.8,y=s[1]+Math.sin(t*.17+s[3]*2)*.25,z=s[2]+Math.cos(t*.09+s[3])*.8,b=sunPatch(x,y,z,t)*(.35+.3*Math.sin(t*1.3+s[3]*5));pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;col[i*3]=b*tint[0];col[i*3+1]=b*tint[1];col[i*3+2]=b*tint[2];}
    dg.attributes.position.needsUpdate=dg.attributes.color.needsUpdate=true;}};
