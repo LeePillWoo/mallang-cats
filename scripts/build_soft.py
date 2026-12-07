@@ -141,8 +141,11 @@ def wear(name, B):
         W.grid(.10 + .95 * t + 0 * u, u * (.50 + .45 * sm(0, .3, t)) * np.sqrt(1 - .6 * sm(.7, 1, t) ** 2), .012, .06, h('#D2443A'))
         t = np.linspace(0, 1, 6)[:, None]; u = np.linspace(-1, 1, 9)[None, :]
         W.grid(.50 + .36 * t + 0 * u, u * .48 * np.sqrt(1 - .55 * sm(.5, 1, t) ** 2), .06, .03, h('#F8E6C6'))
-        for k in (-1, 1): W.ball(.95, np.pi + k * .30, .03, .11, h('#D2443A'), (1.0, 1.1, .6))
-        W.ball(.95, np.pi, .05, .055, h('#B8362E'))
+        t = np.linspace(0, 1, 7)[:, None]; u = np.linspace(1.0, 2 * np.pi - 1.0, 45)[None, :]      # the skirt goes on round her back below the tie (scalloped hem), so the apron shows when she lies as a loaf
+        W.grid(.95 + (.40 + .035 * np.abs(np.sin(u * 5))) * t, u + 0 * t, .012, .05, h('#D2443A'))
+        for k in (-1, 1):
+            W.ball(.95, np.pi + k * .38, .04, .15, h('#D2443A'), (1.0, 1.1, .6)); W.ball(1.12, np.pi + k * .22, .05, .075, h('#D2443A'), (.55, 1.7, .5))
+        W.ball(.95, np.pi, .07, .07, h('#B8362E'))
     elif name == 'huchu':      # one short fat scarf, its end lying on the chest where her paws can hold on to it
         W.ring(.03, .12, .065, .02, h('#C39BD3'), .02, .5)
         t = np.linspace(0, 1, 8)[:, None]; u = np.linspace(-1, 1, 7)[None, :]
@@ -184,7 +187,8 @@ def wear(name, B):
         W.grid(.29 + (.48 + .03 * np.abs(np.sin(u * np.pi * 9))) * t, u * np.pi * .99 + .01, .012, .012, h('#FFF6E2'))               # the cream edge showing under the hem
         W.grid(.29 + (.44 + .03 * np.abs(np.sin(u * np.pi * 9))) * t, u * np.pi * .99 + .01, .026, .05, h('#4E4284'))
         t = np.linspace(0, 1, 6)[:, None]; u = np.linspace(-1, 1, 11)[None, :]
-        W.grid(.39 + .24 * t + 0 * u, u * .50 * np.sqrt(1 - .5 * sm(.5, 1, t) ** 2), .075, .028, h('#FBEAD2'))
+        for p0 in (0, -2.3):                               # the pocket, and one more on the flank that faces up when she is curled with her back to us
+            W.grid((.52 if p0 else .39) + (.20 if p0 else .24) * t + 0 * u, p0 + u * .50 * np.sqrt(1 - .5 * sm(.5, 1, t) ** 2), .075, .028, h('#FBEAD2'))
     elif name == 'gyeoja':     # an olive waistcoat with lapels, two buttons and pocket flaps; a white chest blaze showing below it
         t = np.linspace(0, 1, 9)[:, None]; j = np.linspace(0, 1, 41)[None, :]; gap = .10 + .50 * (1 - t) ** 1.6
         W.grid(.12 + .70 * t + 0 * j, gap + (2 * np.pi - 2 * gap) * j, .012, .05, h('#6E7A32'))
@@ -217,8 +221,8 @@ def build_hat(name, H):
     mb = MB(); h = hexc; rx, rv = H.sp['rx'], H.sp['rv']
     on = lambda X, V, lift=0.: H.at(X, V)[0] + H.at(X, V)[1] * lift
     if name == 'mint':         # a peach nightcap: a fat crescent over the crown, its tail falling to one side with a cream pompom on the end
-        pts = cr3([on(-.80, .52, .02), on(-.52, .90, .03) + [0, .04, 0], on(-.06, 1.0, .05) + [0, .15, -.02], on(.42, .93, .04) + [0, .13, -.04], np.array([.41, .32, .13]), np.array([.50, .19, .11])], 7)
-        tk = np.linspace(0, 1, len(pts)); ra = np.interp(tk, [0, .2, .45, .7, .88, 1], [.07, .16, .195, .175, .12, .075])
+        pts = cr3([on(-.80, .52, .02), on(-.52, .90, .03) + [0, .02, 0], on(-.06, 1.0, .05) + [0, .07, -.02], on(.42, .93, .04) + [0, .06, -.04], np.array([.41, .32, .13]), np.array([.50, .19, .11])], 7)
+        tk = np.linspace(0, 1, len(pts)); ra = np.interp(tk, [0, .2, .45, .7, .88, 1], [.07, .14, .165, .15, .11, .075])
         ra = ra * np.sqrt(np.clip(1 - sm(.10, 0, tk) ** 2, .05, 1)); v, f, t, ph = sweep(pts, ra, ra * .62, 14, up=(0, 0, 1))
         mb.add(v, f, None, P.mix(np.broadcast_to(h('#F5A28C'), (len(v), 3)).copy(), h('#DF7F6C'), (np.abs(((t * 7 + .10 * np.cos(ph)) % 1) - .5) < .08) * 1.))
         v, f, _ = blob(np.array([.535, .12, .11]), (.115, .115, .10), nr=8, ns=12); mb.add(v, f, None, h('#FBE9D6'))
@@ -236,7 +240,7 @@ def build_hat(name, H):
         pts = cr3([on(X, V, .012) for X, V in ((-.90, .30), (-.62, .76), (0, .90), (.62, .76), (.90, .30))], 8); tk = np.linspace(0, 1, len(pts))
         v, f, t, ph = sweep(pts, .082 * np.sqrt(np.clip(1 - (2 * tk - 1) ** 6, .1, 1)), .05, 12, up=(0, 0, 1))
         mb.add(v, f, None, P.mix(np.broadcast_to(h('#F6EAD2'), (len(v), 3)).copy(), h('#DCC8A6'), (np.abs(((t * 15) % 1) - .5) < .12) * 1.))
-        c = on(.14, .92, .03) + [.03, .14, .0]; a_ = math.radians(-24); A = np.array([[math.cos(a_), math.sin(a_), 0], [-math.sin(a_), math.cos(a_), 0], [0, 0, 1.]])
+        c = on(.14, .92, .03) + [.03, .08, .0]; a_ = math.radians(-40); A = np.array([[math.cos(a_), math.sin(a_), 0], [-math.sin(a_), math.cos(a_), 0], [0, 0, 1.]])
         v, f, d = blob((0, 0, 0), (1, 1, 1), nr=9, ns=14); w = np.sqrt(np.clip(1 - d[:, 1] ** 2, 0, 1)) * (1 - .35 * d[:, 1])       # a leaf: broad near the stalk, drawn to a point
         v = np.stack([np.sign(d[:, 0]) * np.abs(d[:, 0]) * .075 * w / np.maximum(np.sqrt(1 - d[:, 1] ** 2), 1e-3), d[:, 1] * .135, d[:, 2] * .020 + .012 * np.abs(d[:, 0])], -1)
         mb.add(c + v @ A, f, None, np.where((np.abs(d[:, 0:1]) < .16) & (d[:, 2:3] > 0), h('#5FA83A'), h('#7CC83A')))
@@ -286,9 +290,19 @@ def build_prop(name):
             v, f, _ = blob((.185, k * .04, .162), (.012, .012, .008), nr=4, ns=6); mb.add(v, f, None, h('#5B2B3A'))
         v, f, _ = blob((.215, 0, .16), (.012, .014, .008), nr=4, ns=6); mb.add(v, f, None, pk)
         mb.v = [v * 1.6 for v in mb.v]                                    # big enough to fill the cell under her paws
+    elif name == 'kongi':      # her seedling box: a soft wooden tray of dark soil, three sprouts like the ones in her pocket
+        def pad(c, r, col, k=.5):
+            v, f, d = blob((0, 0, 0), (1, 1, 1), nr=8, ns=20); q = np.sign(d) * np.abs(d) ** k; mb.add(np.asarray(c) + q * np.asarray(r), f, None, col)
+        pad((0, 0, .10), (.37, .37, .10), h('#D9A066')); pad((0, 0, .185), (.30, .30, .035), h('#5E4034'))
+        for y in (-.2, 0, .2): v, f, _, _ = sweep([(-.375, y, .06), (-.375, y, .16)], .012, segs=5); mb.add(v, f, None, h('#B97A42'))
+        for x, y, a_ in ((-.14, -.13, .5), (.04, .15, 2.2), (.17, -.07, -.9)):
+            v, f, _, _ = sweep([(x, y, .20), (x, y, .27)], .016, segs=6); mb.add(v, f, None, h('#5FA83A'))
+            for k in (-1, 1):
+                ca, sa = math.cos(a_), math.sin(a_); v, f, d = blob((x + k * ca * .085, y + k * sa * .085, .275), (.085, .052, .018), np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1.]]), nr=6, ns=10)
+                mb.add(v, f, None, np.where(np.abs(d[:, 1:2]) < .25, h('#5FA83A'), h('#7CC83A')))
     else:                      # feather wand with a bell
         v, f, _, _ = sweep([(-.26, 0, .03), (-.05, .01, .03), (.10, 0, .035)], .016, segs=6); mb.add(v, f, None, h('#B07A4A'))
-        v, f, d = blob((.27, 0, .045), (.18, .075, .022), nr=8, ns=14); mb.add(v, f, None, np.where(d[:, 0:1] > .3, h('#3E9C8E'), h('#63C2B0')))
+        v, f, d = blob((.27, 0, .045), (.20, .13, .024), nr=8, ns=14); mb.add(v, f, None, np.where(d[:, 0:1] > .3, h('#3E9C8E'), h('#63C2B0')))
         v, f, _, _ = sweep([(.10, 0, .05), (.27, 0, .07), (.44, 0, .05)], .008, segs=4); mb.add(v, f, None, h('#F4F0E0'))
         v, f, _ = blob((.09, 0, .045), (.04, .04, .04)); mb.add(v, f, None, h('#F6C23A'))
     return mb
@@ -324,7 +338,7 @@ def build_cat(name):
     objs.append(build_tail(sp).obj('tail', mats['part'], grp='tail', ol=1))
     w, tuft = wear(name, B); objs.append(w.obj('clothes', mats['cloth'], grp='follow', ol=1))
     if tuft: objs.append(tuft.obj('tuft', mats['part'], grp='follow'))
-    if name in ('salgu', 'moka', 'bam', 'tori', 'mint'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (후추 holds her scarf end instead) and 민트's cuddle rabbit; the other newer ones wear theirs
+    if name in ('salgu', 'moka', 'bam', 'tori', 'mint', 'kongi'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (후추 holds her scarf end instead), 민트's cuddle rabbit and 콩이's seedling box; the other newer ones wear theirs
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'assets', f"cat-{sp['id']}.glb"), export_format='GLB', use_selection=True, export_yup=True,
