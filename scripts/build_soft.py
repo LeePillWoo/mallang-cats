@@ -274,6 +274,18 @@ def build_prop(name):
             pad(.135, .15, .19, .028, .03, k, h('#8E3B46')); pad(.125, .125, .168, .034, .062, k, h('#FBF1DC'))
             for y in (.09, .03, -.03):
                 v, f, _, _ = sweep([(k * .05, y, .108), (k * .21, y, .144)], .008, segs=5); mb.add(v, f, None, h('#B9A58C'))
+    elif name == 'mint':       # her cuddle rabbit: a little plush lying on its back, long ears out behind its head, in her nightcap's peach
+        pe, cr, pk = h('#F7C4AC'), h('#FFF3E2'), h('#F29A9A')
+        v, f, d = blob((0, 0, .075), (.14, .115, .075), nr=8, ns=14); mb.add(v, f, None, np.where(d[:, 2:3] > .45, cr, pe))
+        v, f, _ = blob((.175, 0, .085), (.105, .105, .085), nr=8, ns=14); mb.add(v, f, None, pe)
+        for k in (-1, 1):
+            v, f, d = blob((.325, k * .055, .05), (.11, .036, .028), np.array([[math.cos(k * .22), math.sin(k * .22), 0], [-math.sin(k * .22), math.cos(k * .22), 0], [0, 0, 1.]]), nr=6, ns=10)
+            mb.add(v, f, None, np.where(d[:, 2:3] > .5, pk, pe))
+            v, f, _ = blob((.06, k * .125, .05), (.045, .04, .04), nr=5, ns=8); mb.add(v, f, None, pe)
+            v, f, _ = blob((-.12, k * .075, .05), (.05, .042, .04), nr=5, ns=8); mb.add(v, f, None, pe)
+            v, f, _ = blob((.185, k * .04, .162), (.012, .012, .008), nr=4, ns=6); mb.add(v, f, None, h('#5B2B3A'))
+        v, f, _ = blob((.215, 0, .16), (.012, .014, .008), nr=4, ns=6); mb.add(v, f, None, pk)
+        mb.v = [v * 1.6 for v in mb.v]                                    # big enough to fill the cell under her paws
     else:                      # feather wand with a bell
         v, f, _, _ = sweep([(-.26, 0, .03), (-.05, .01, .03), (.10, 0, .035)], .016, segs=6); mb.add(v, f, None, h('#B07A4A'))
         v, f, d = blob((.27, 0, .045), (.18, .075, .022), nr=8, ns=14); mb.add(v, f, None, np.where(d[:, 0:1] > .3, h('#3E9C8E'), h('#63C2B0')))
@@ -312,7 +324,7 @@ def build_cat(name):
     objs.append(build_tail(sp).obj('tail', mats['part'], grp='tail', ol=1))
     w, tuft = wear(name, B); objs.append(w.obj('clothes', mats['cloth'], grp='follow', ol=1))
     if tuft: objs.append(tuft.obj('tuft', mats['part'], grp='follow'))
-    if name in ('salgu', 'moka', 'bam', 'tori'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (후추 holds her scarf end instead); the newer ones wear theirs
+    if name in ('salgu', 'moka', 'bam', 'tori', 'mint'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (후추 holds her scarf end instead) and 민트's cuddle rabbit; the other newer ones wear theirs
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'assets', f"cat-{sp['id']}.glb"), export_format='GLB', use_selection=True, export_yup=True,

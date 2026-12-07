@@ -48,10 +48,10 @@ const CATS=[
  {hs:1.24,b:4,nap:.06,paddle:1,w:3,at:[-.35,-.42,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
   lie:pose([[1.52,1.38],[1.70,1.02],[1.88,.66],[2.16,.46],[2.44,.44]],[1.25,1.28,0,30,0,0],[[176,0,1.4,0,-60],[190,0,1.4,0,-60],[-28,0,.8,0,120],[40,0,.8,0,-120]],
    [[0,0,0],[2.74,.30,.2],[2.84,.56,.2],[2.66,.78,.2],[2.42,.72,.16]],[180,180],1.2,[.36,1.50,0,10])},
- // 민트, T4: lying on her side along the top — head, body, tail curled up at the far end — with her belly and all four paws hanging down the stem
- {hs:1.22,b:5,nap:.9,paddle:0,w:3,at:[.14,.14,.8,.8],look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
-  lie:pose([[1.04,.50],[1.34,.62],[1.62,.70],[1.90,.62],[2.12,.50]],[.52,.48,0,-20,0,6],[[96,0,1.45,0,14],[80,0,1.45,0,-14],[108,0,1.5,0,14],[92,0,1.5,0,-14]],
-   [[0,0,0],[2.48,.36,.22],[2.72,.58,.22],[2.54,.78,.2],[2.36,.62,.16]],[-65,-80],1.3)},
+ // 민트, T4: asleep on her side along the top — head, body, tail curled up at the far end — her belly and all four paws hanging down the stem round her little cuddle rabbit
+ {hs:1.22,b:5,nap:.9,paddle:0,w:3,at:[.14,.14,.8,.8],look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85,prop:'doll'},
+  lie:pose([[1.04,.50],[1.34,.62],[1.62,.70],[1.90,.62],[2.12,.50]],[.52,.48,0,-20,0,6],[[100,0,1.45,0,14],[84,0,1.45,0,-14],[104,0,1.5,0,14],[88,0,1.5,0,-14]],
+   [[0,0,0],[2.48,.36,.22],[2.72,.58,.22],[2.54,.78,.2],[2.36,.62,.16]],[-65,-80],1.3,[1.34,1.72,0,-8])},
  // 소라, I2: a head and a round tummy, her tail tucked away under her
  {hs:1.14,b:2,nap:.35,paddle:.5,w:1,at:[.62,.62,.93,.93],look:{iris:'#6C8CE8',dk:'#1F2F7A',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',bs:2.2,ms:1.5},
   lie:up([[.50,.82],[.50,1.04],[.50,1.26],[.50,1.46],[.50,1.62]],[.50,.46,0,0,0,0],null,1.12,{s:1.5})},
@@ -59,10 +59,10 @@ const CATS=[
  {hs:1.08,b:0,nap:.35,paddle:.5,w:2,at:[.24,.34,.8,.9],look:{iris:'#5E9A2C',sz:1,w:1,h:.8,tilt:12,open:1,mouth:'w'},
   lie:pose([[.50,.82],[.45,1.06],[.45,1.30],[.49,1.50],[.54,1.66]],[.50,.46,0,-6,0,4],[[34,10,1.15,0,-6],[52,4,1.15,0,-30],[6,0,.9,0,-10],[24,0,.9,0,-32]],
    [[0,0,0],[1.06,1.86,.22],[1.60,1.72,.24],[1.58,1.30,.22],[1.20,1.22,.16]],[62,80],1.1)},
- // 로지, P5: on her side with her head across the top, both front paws reaching to hook onto the inside corner of the P as if she hung from it, hips, hind legs and tail down the foot
- {hs:1.6,b:1,nap:.8,paddle:.1,w:2,at:[.5,.42,.86,.86],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
-  lie:pose([[1.0,.98],[1.0,1.34],[.90,1.70],[.58,2.08],[.50,2.40]],[1.0,.54,0,6,0,-4],[[98,8,1.25,0,-4],[112,4,1.25,0,-30],[100,0,.9,0,-10],[118,0,.9,0,-34]],
-   [[0,0,0],[.50,2.72,.16],[.32,2.80,.16],[.26,2.58,.16],[.36,2.42,.14]],[60,78],1.7,[0,0,0,0],[1,0],.5)},
+ // 로지, P5: curled up in a ring with her back to us, face lifted a little and tilted, both front paws gathered by her cheek, her tail wound into a fat curl in the foot
+ {hs:1.44,b:1,nap:.8,paddle:.1,w:2,at:[.02,.12,.85,.85],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
+  lie:pose([[1.22,.70],[1.48,1.04],[1.32,1.46],[.88,1.54],[.52,1.36]],[.68,.56,.06,-14,2,-6],[[172,0,1.0,0,95],[150,0,1.0,0,60],[200,0,.6,0,140],[160,0,.6,0,-140]],
+   [[0,0,0],[.36,1.88,.22],[.38,2.38,.22],[.68,2.58,.22],[.72,2.30,.18]],[180,170],1.2,[0,0,0,0],[1,0],1,1.3)},
  // 겨자, L5: one long stretch on his tummy — arms out past his head into the top cell, toes pointed back, his tail curled into the foot
  {hs:1.18,b:3,nap:.4,paddle:.1,w:2,at:[-.72,-.72,.93,.93],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
   lie:pose([[.50,1.50],[.46,2.00],[.54,2.52],[.50,3.06],[.52,3.50]],[.50,1.14,0,2,-4,3],[[-106,0,1.5,0,-75],[-74,0,1.5,0,75],[102,0,1.1,180,125],[78,0,1.1,180,-125]],
@@ -71,9 +71,9 @@ const CATS=[
  {hs:1.3,b:4,nap:.1,paddle:.8,w:4,at:CHIN,loose:1,look:{iris:'#E8A21E',sz:.92,w:1,h:.8,tilt:16,open:1,mouth:'w',fang:1},
   lie:pose([[1.02,.58],[1.34,.60],[1.54,.86],[1.57,1.20],[1.55,1.46]],[.50,.50,0,-12,0,6],[[90,0,.55,0,90],[90,0,.55,0,90],[100,0,.8,0,120],[80,0,.8,0,-120]],
    [[0,0,0],[2.15,1.60,.2],[2.85,1.64,.2],[3.45,1.56,.18],[3.80,1.24,.12]],[180,180],1.25,[0,0,0,0],[.88,-90])},
- // 콩이, T5: on her side, draped down the long stem with her feet at its foot, chin on her paws at one end of the top and her tail curled at the other
- {hs:1.22,b:5,nap:.7,paddle:.1,w:3,at:[-.5,-.27,.93,.93],look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
-  lie:pose([[1.04,.50],[1.42,.48],[1.56,1.00],[1.50,1.90],[1.50,2.56]],[.52,.47,0,-24,0,6],[[90,0,.68,0,-30],[90,0,.68,0,-30],[84,0,.9,0,25],[68,0,.9,0,-25]],
+ // 콩이, T5: on her side hanging by her front paws — both hooked up over the inside corner where the top meets the stem — body and hind legs dangling down the stem, tail curled at the far end of the top
+ {hs:1.22,b:5,nap:.7,paddle:.1,w:3,at:[.86,1.02,.93,.93],look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
+  lie:pose([[1.04,.50],[1.42,.48],[1.56,1.00],[1.50,1.90],[1.50,2.56]],[.46,.43,0,-24,0,6],[[262,6,.82,0,0],[250,2,.82,0,-10],[96,0,.9,0,6],[84,0,.9,0,-18]],
    [[0,0,0],[2.10,.34,.22],[2.60,.36,.22],[2.72,.70,.2],[2.36,.78,.16]],[-60,-80],1.08,[0,0,0,0],[.22,160])}];
 // The same cat lying the other way on the mirrored shape: every x and every turn the other way round, left legs doing what the right ones did.
 function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[I.tl+i*3]=W-p[I.tl+i*3];}
@@ -206,7 +206,7 @@ export function shove(c,by){c.shove=c.t;c.alert=c.t+6;c.hover=null;by.over=null;
 
 // Where a plaything comes to rest when set down from above on the body and clothes under it. Each kind stands on a few round feet (x,z in its own
 // frame, radius); a foot over a skin point d away sits sqrt(R²−d²)−R above it, so the height glides as the body moves and never steps.
-const FOOT={yarn:[[0,0,.17]],bread:[[0,0,.16]],book:[[-.16,0,.13],[.16,0,.13]],feather:[[-.2,0,.05],[.05,0,.05],[.27,0,.09],[.42,0,.05]]};
+const FOOT={yarn:[[0,0,.17]],bread:[[0,0,.16]],doll:[[0,0,.19],[.28,0,.16]],book:[[-.16,0,.13],[.16,0,.13]],feather:[[-.2,0,.05],[.05,0,.05],[.27,0,.09],[.42,0,.05]]};
 function rest(c,x,z,r){const co=Math.cos(r),si=Math.sin(r);let y=c.fl;
  for(const [u,w,R] of FOOT[c.look.prop]||[]){const sx=x+u*co+w*si,sz=z-u*si+w*co,R2=R*R;
   for(const m of c.skins){const B=m.mesh.geometry.attributes.position.array;for(let i=0;i<B.length;i+=3){const dx=B[i]-sx;if(dx>R||dx<-R)continue;const dz=B[i+2]-sz,d2=dx*dx+dz*dz;if(d2<R2){const h=B[i+1]+Math.sqrt(R2-d2)-R;if(h>y)y=h;}}}}

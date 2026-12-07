@@ -46,7 +46,7 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   await open('stage='+arg);await ev("game.solve();game.zoom(1.5,0,0);1");await delay(2500);const n=await ev('game.cats.length');
   for(let i=0;i<n;i++){const u=(i+1)%n,nm=await ev(`game.cats[${u}].piece.id`);await rec();await delay(400);
    const p=await ev(`(()=>{const u=game.cats[${u}],c=game.cats[${i}];return[u.root.position.x,u.root.position.z,c.root.position.x,c.root.position.z]})()`);
-   await ev(`game.hold(${i},${p[2]},${p[3]});1`);await delay(600);for(let k=1;k<=12;k++){await ev(`game.carry(${p[2]}+(${p[0]}-${p[2]})*${k}/12,${p[3]}+(${p[1]}-${p[3]})*${k}/12);1`);await delay(45);}
+   await ev(`game.hold(${i},${p[2]},${p[3]});1`);await delay(600);for(let k=1;k<=12;k++){await ev(`game.carry((${p[2]})+((${p[0]})-(${p[2]}))*${k}/12,(${p[3]})+((${p[1]})-(${p[3]}))*${k}/12);1`);await delay(45);}
    await delay(2600);await ev('game.drop();1');await delay(2600);await ev('game.solve();1');await delay(900);await save(tag(nm),4,3,1.6);}
  }else if(scene==='idle'){ // nobody touches anything: breathing, blinking, yawns, tails, Zz
   await open('stage='+arg);await ev("game.solve();game.zoom(1.5,0,0);1");await mouse('mouseMoved',640,300);await delay(1500);await rec();

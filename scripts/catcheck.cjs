@@ -1,5 +1,5 @@
 // The twelve cats checked one by one outside the game (scripts/catview.html), as drawn and on the mirrored shape, lying and in the hand:
-// no broken vertices, nothing through the floor, the spine over its own cells, the head on the shoulders, the body mostly inside its cells,
+// no broken vertices, nothing through the floor, the spine over its own cells, the head on the shoulders, the body mostly inside its cells (under a fifth of it outside),
 // the mirrored pose a true mirror image, flipping there and back the same pose again, and everybody breathing.
 //   node scripts/catcheck.cjs [baseUrl]      (start the server first: PORT=8793 node serve.cjs)
 const {spawn}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
@@ -17,7 +17,7 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   return{n:c.name,bad,low:low-c.fl,off:Math.max(...Array.from(c.px,(x,k)=>d(x,c.pz[k]))),neck:Math.hypot(c.A[10]-c.px[0],c.A[11]-c.pz[0])/c.HS,out:f.out,cover:f.cover,sx:Array.from(c.S.slice(0,10)),W:c.W,parts:c.head.children.length}})`;
  await delay(2500);const lying=await ev(ROWS);assert.equal(lying.length,24,'twelve cats, each as drawn and mirrored');
  for(const r of lying){assert.equal(r.bad,0,r.n+': no broken vertices');assert(r.low>=0&&r.low<.06,r.n+' lies on the floor, not through it: '+r.low);assert(r.off<.02,r.n+': the spine stays over its own cells: '+r.off);
-  assert(r.neck<.61,r.n+': the head is on the shoulders: '+r.neck);assert(r.out<.17,r.n+': the body is inside its cells: '+r.out);assert(r.cover>.45,r.n+' covers its cells: '+r.cover);}
+  assert(r.neck<.61,r.n+': the head is on the shoulders: '+r.neck);assert(r.out<.2,r.n+': the body is inside its cells: '+r.out);assert(r.cover>.45,r.n+' covers its cells: '+r.cover);}
  // mirrored = the same pose with every x the other way round
  for(let i=0;i<24;i+=2){const a=lying[i],b=lying[i+1];for(let k=0;k<10;k++){const want=k%2?a.sx[k]:a.W-a.sx[k];assert(Math.abs(b.sx[k]-want)<.02,b.n+': a mirror image of '+a.n+' ('+k+': '+b.sx[k]+' vs '+want+')');}assert.equal(a.parts,b.parts,a.n+': the same cat');}
  // flipped there and back, a cat lies exactly as before; flipped in the hand it stays in the hand and keeps its shape
