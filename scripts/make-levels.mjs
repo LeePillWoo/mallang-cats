@@ -44,7 +44,7 @@ function carve(W,H,A,sym){const has=new Set();for(let x=0;x<W;x++)for(let y=0;y<
  const nb=(x,y)=>N4.filter(([a,b])=>has.has(key(x+a,y+b))).length,edge=(x,y)=>N4.some(([a,b])=>{const X=x+a,Y=y+b;return X<0||Y<0||X>=W||Y>=H||!has.has(key(X,Y));});
  const whole=()=>{const [s]=has,seen=new Set([s]),todo=[s];while(todo.length){const [x,y]=todo.pop().split(',').map(Number);for(const [a,b] of N4){const k=key(x+a,y+b);if(has.has(k)&&!seen.has(k)){seen.add(k);todo.push(k);}}}return seen.size===has.size;};
  for(let tries=0;has.size>A&&tries<300;tries++){const opts=[];
-  for(const k of has){const [x,y]=k.split(',').map(Number);if(!edge(x,y))continue;const pair=sym&&mx(x)!==x;if(pair&&mx(x)<x)continue;if(has.size-(pair?2:1)<A)continue;opts.push([x,y,pair,(5-nb(x,y))**3]);}
+  for(const k of has){const [x,y]=k.split(',').map(Number);if(!edge(x,y))continue;const pair=sym&&mx(x)!==x;if(pair&&mx(x)<x)continue;if(has.size-(pair?2:1)<A)continue;opts.push([x,y,pair,(5-nb(x,y))**2]);}
   if(!opts.length)break;let r=rnd()*opts.reduce((t,o)=>t+o[3],0),o=opts[0];for(const p of opts){r-=p[3];if(r<=0){o=p;break;}}
   has.delete(key(o[0],o[1]));if(o[2])has.delete(key(mx(o[0]),o[1]));
   if(!whole()){has.add(key(o[0],o[1]));if(o[2])has.add(key(mx(o[0]),o[1]));}}
@@ -56,9 +56,9 @@ const SIZES=PIECES.map(p=>p.cells.length),subsets=[];
 const byArea={};for(const s of subsets){const a=s.reduce((t,i)=>t+SIZES[i],0);(byArea[a]??=[]).push(s);}
 const shapes=new Map(); // canonical form -> {cells,template name}
 for(const [name,map] of TEMPLATES){const cells=fromMap(map);shapes.set(canon(cells),{cells,name,map});}
-const BOX={3:[[3,5],[3,4],[9,13]],4:[[4,6],[3,4],[12,17]],5:[[5,7],[3,5],[16,22]]},PER=700;
-for(const k of [3,4,5])for(let i=0,made=0;i<PER*6&&made<PER;i++){const [[w0,w1],[h0,h1],[a0,a1]]=BOX[k],W=w0+Math.floor(rnd()*(w1-w0+1)),H=h0+Math.floor(rnd()*(h1-h0+1)),A=a0+Math.floor(rnd()*(a1-a0+1));
- if(A>W*H-2||A<W*H*.6)continue;let cells=carve(W,H,A,rnd()<.6);if(!cells)continue;const L0=looks(cells);if(L0.h>L0.w)cells=normalize(cells.map(([x,y])=>[y,x])); // lying wide, like the screen
+const BOX={3:[[3,6],[3,4],[9,14]],4:[[4,6],[3,4],[12,17]],5:[[5,7],[3,5],[16,22]]},PER={3:1000,4:400,5:500};
+for(const k of [3,4,5])for(let i=0,made=0;i<PER[k]*20&&made<PER[k];i++){const [[w0,w1],[h0,h1],[a0,a1]]=BOX[k],W=w0+Math.floor(rnd()*(w1-w0+1)),H=h0+Math.floor(rnd()*(h1-h0+1)),A=a0+Math.floor(rnd()*(a1-a0+1));
+ if(A>W*H*.8||A<W*H*.58)continue;let cells=carve(W,H,A,rnd()<.6);if(!cells)continue;const L0=looks(cells);if(L0.h>L0.w)cells=normalize(cells.map(([x,y])=>[y,x])); // lying wide, like the screen
  const c=canon(cells);if(shapes.has(c)||!ok(looks(cells)))continue;shapes.set(c,{cells,map:toMap(cells)});made++;}
 console.log(`${shapes.size} shapes (${TEMPLATES.length} drawn by hand), solving…`);
 const t0=performance.now(),cands=[];let tried=0;
@@ -68,7 +68,8 @@ for(const sh of shapes.values()){const L=looks(sh.cells);sh.looks=L;sh.score=pre
 console.log(`${tried} piece sets tried on them, ${cands.length} fill their rug (${((performance.now()-t0)/1000).toFixed(1)} s)`);
 
 // ---- picking: round and round the tiers. A rug is good if it is pretty and fits its tier (hard: five cats and very few ways),
-// and it is passed over if its shape is close to one already picked; cats that have been picked a lot count against a set.
+// and it is passed over if its shape is nearly one already picked (IoU .85: two cells or so apart); cats that have been picked a lot
+// count against a set, and so does a box size already used a lot.
 function alike(a,b){if(Math.abs(a.length-b.length)>3)return 0;const B=new Set(b.map(c=>key(...c)));let best=0;
  for(const t of sym8(a)){const w=Math.max(...t.map(c=>c[0])),h=Math.max(...t.map(c=>c[1]));for(let dx=-w-1;dx<=7;dx++)for(let dy=-h-1;dy<=5;dy++){let n=0;for(const [x,y] of t)if(B.has(key(x+dx,y+dy)))n++;best=Math.max(best,n/(a.length+b.length-n));}}
  return best;}
@@ -78,9 +79,9 @@ const NAMES={sunny:['햇살 한 줌','창가 방석','오후의 담요','뜨개 
  beach:['모래성 그늘','조개 껍데기','파도 소리','비치 타월','소금 바람','불가사리','소라 고동','갈매기 쉼터','파라솔 아래','물결 무늬','해초 담요','등대 불빛','모래 언덕','수박 한 통','튜브 동동','썰물 자리','하얀 돛','게 발자국','진주 방석','바닷가 산책','밀물 쿠션','산호초 정원','여름 휴가','햇볕 모래','바다 유리','밀짚모자','물놀이 공','조약돌 길','바닷바람 이불','선크림 향기'],
  moon:['별 하나','꿈 조각','달빛 이불','반딧불','자장가','은하수 담요','초승달 베개','밤하늘 창가','별똥별','부엉이 시계','포근한 이불','꿈나라 열차','수면 양말','새벽 이슬','촛불 하나','북두칠성','보름달 쿠션','졸린 램프','별사탕','밤 산책','꿀잠 자리','잠옷 단추','달무리','고요한 밤','따뜻한 우유','양 세기','꿈꾸는 베개','별빛 커튼','이불 동굴','달님 인사'],
  toyshop:['나무 기차','태엽 인형','블록 성','곰 인형','팽이 돌리기','오르골','구슬 상자','종이 비행기','장난감 병정','퍼즐 상자','공기 놀이','풍선 다발','회전목마','실뜨기','딸랑이','비눗방울','장난감 피아노','나무 블록','꼭두각시','요요','주사위 탑','색종이 학','스노우볼','인형의 집','마법 상자','태엽 자동차','털실 공','나무 말','깡통 로봇','동화책 선반']},nameAt={sunny:0,beach:0,moon:0,toyshop:0};
-const near=new Map(),close=(a,b)=>{const k=a.map+'|'+b.map;if(!near.has(k))near.set(k,alike(a.cells,b.cells)>=.75);return near.get(k);};
+const near=new Map(),close=(a,b)=>{const k=a.map+'|'+b.map;if(!near.has(k))near.set(k,alike(a.cells,b.cells)>=.85);return near.get(k);};
 for(let r=0;picked.length<N;r++)for(const tier of [2,0,1]){if(got[tier].length>=want[tier])continue;
- const best=cands.filter(c=>c.tier===tier&&!c.taken).map(c=>[c.sh.score+fit(c)-c.set.reduce((t,i)=>t+used[i],0)*.12*(5/c.k),c]).sort((a,b)=>b[0]-a[0]).find(([,c])=>!picked.some(p=>close(p.sh,c.sh)))?.[1];
+ const best=cands.filter(c=>c.tier===tier&&!c.taken).map(c=>[c.sh.score+fit(c)-c.set.reduce((t,i)=>t+used[i],0)*.12*(5/c.k)-picked.filter(p=>p.sh.looks.w===c.sh.looks.w&&p.sh.looks.h===c.sh.looks.h).length*.15,c]).sort((a,b)=>b[0]-a[0]).find(([,c])=>!picked.some(p=>close(p.sh,c.sh)))?.[1];
  if(!best)throw Error(`not enough different ${TIERS[tier]} rugs for ${N}`);
  for(const c of cands)if(c.sh===best.sh)c.taken=true;best.set.forEach(i=>used[i]++);
  const room=ROOM[(r+tier)%4];best.room=room;best.name=best.sh.name||NAMES[room][nameAt[room]++];best.round=r;picked.push(best);got[tier].push(best);}
@@ -95,7 +96,7 @@ const MARK='ABCDE',md=['# 낮잠 자리 (우봉고 규칙)','',`\`node scripts/m
  '조각은 돌리고 **뒤집을 수 있으며**, 한 판에 같은 조각은 한 번만 나옵니다. 고양이 12마리 = 조각 12종(`pieces.js`).','',
  '## 생성기','',`- 후보 모양 **${shapes.size}개**: 손으로 그린 실루엣 ${TEMPLATES.length}개 + 칸을 하나씩 붙여 키운 무작위 모양(절반은 좌우 대칭으로 키움). 너무 길쭉하거나(가로세로 2배 초과), 빈 데가 많거나(상자 대비 60% 미만), 막힌 칸이 둘 이상이거나, 혼자 튀어나온 칸이 셋 이상인 모양은 버립니다.`,
  `- 모양마다 넓이가 맞는 서로 다른 조각 3~5개 묶음을 전부 대 보고(**${tried}번**), 채워지는 조합 **${cands.length}개**를 후보로 남겼습니다. 풀이는 ${LIMIT}개까지 셉니다.`,
- '- 고르기: 하드 → 이지 → 미듐 순서로 돌아가며 한 판씩. 점수 = 모양 점수(대칭 +2, 손그림 실루엣 +1.5, 꽉 찬 정도, 가로세로 비, 튀어나온 칸·들쭉날쭉함 감점) + 난이도 적합도 − 이미 많이 나온 고양이 감점. 이미 고른 판과 겹치는 정도(돌리고 뒤집어 가장 많이 겹칠 때 IoU)가 0.75 이상이면 건너뜁니다.',
+ '- 고르기: 하드 → 이지 → 미듐 순서로 돌아가며 한 판씩. 점수 = 모양 점수(대칭 +2, 손그림 실루엣 +1.5, 꽉 찬 정도, 가로세로 비, 튀어나온 칸·들쭉날쭉함 감점) + 난이도 적합도 − 이미 많이 나온 고양이 감점. 이미 고른 판과 겹치는 정도(돌리고 뒤집어 가장 많이 겹칠 때 IoU)가 0.85 이상(두어 칸 차이)이면 건너뛰고, 이미 많이 나온 판 크기(가로×세로)도 감점합니다.',
  '- 난이도: **이지 = 3조각, 미듐 = 4조각, 하드 = 5조각**. 하드는 고유 풀이(대칭으로 겹치는 풀이를 하나로 친 수)가 적을수록 점수가 높습니다. 판 안에서는 풀이가 많은(쉬운) 판부터 놓습니다.',
  `- 늘리기: \`node scripts/make-levels.mjs 100\`. 같은 씨앗·같은 후보에서 같은 순서로 고르므로, 25판은 100판의 앞 순번과 같은 판입니다(번호와 순서만 바뀜).`,'',
  '## 한눈에','','| # | 난이도 | 이름 | 방 | 크기 | 칸 | 조각 | 풀이 수 (고유) | 대칭 |','|---|---|---|---|---|---|---|---|---|',
