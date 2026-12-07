@@ -1,0 +1,28 @@
+// Made by scripts/make-levels.mjs (25 rugs). Do not edit by hand: change the generator and run it again.
+// map: '#' a cell to nap on; pieces: the cats that fill it (pieces.js), each once, turned and flipped as you like.
+export const levels=[
+ {name:'햇살 한 줌',tier:0,room:'sunny',map:['.##.','####','####'],pieces:['I2','L3','P5']},
+ {name:'별 하나',tier:0,room:'moon',map:['.###','####','.###'],pieces:['L4','T4','I2']},
+ {name:'모래성 그늘',tier:0,room:'beach',map:['####','####','####'],pieces:['L4','I3','P5']},
+ {name:'태엽 인형',tier:0,room:'toyshop',map:['.##.','.##.','####','####'],pieces:['O4','L3','P5']},
+ {name:'파도 소리',tier:0,room:'beach',map:['.###.','#####','##.##'],pieces:['O4','L3','P5']},
+ {name:'더하기',tier:0,room:'sunny',map:['.##.','####','####','.##.'],pieces:['S4','L3','P5']},
+ {name:'팽이 돌리기',tier:0,room:'toyshop',map:['..#..','#####','#####'],pieces:['T4','I2','L5']},
+ {name:'꿈 조각',tier:0,room:'moon',map:['######','######','..##..'],pieces:['O4','L5','N5']},
+ {name:'고양이 얼굴',tier:1,room:'sunny',map:['#...#','#####','#####','.###.'],pieces:['L4','T4','I2','T5']},
+ {name:'나무 기차',tier:1,room:'toyshop',map:['#####','#####','#####'],pieces:['I3','S4','L3','L5']},
+ {name:'버섯 쿠션',tier:1,room:'beach',map:['.####.','######','######','..##..'],pieces:['L4','O4','P5','L5']},
+ {name:'티셔츠',tier:1,room:'moon',map:['##.##','#####','.###.','.###.'],pieces:['O4','T4','I2','P5']},
+ {name:'조개 껍데기',tier:1,room:'beach',map:['####','####','####','####'],pieces:['I4','I2','L5','N5']},
+ {name:'구름 베개',tier:1,room:'moon',map:['.##.##.','#######','.#####.'],pieces:['L4','S4','L3','N5']},
+ {name:'오후의 담요',tier:1,room:'sunny',map:['...#...','..###..','#######','#######'],pieces:['I4','T4','P5','L5']},
+ {name:'곰 인형',tier:1,room:'toyshop',map:['.###.','#####','#####','.###.','.###.'],pieces:['L4','P5','N5','T5']},
+ {name:'쿠키',tier:2,room:'moon',map:['.###.','#####','#####','.###.'],pieces:['L4','I3','I4','I2','L3']},
+ {name:'창가 방석',tier:2,room:'sunny',map:['######','######','######'],pieces:['I3','I4','S4','I2','L5']},
+ {name:'곰 얼굴',tier:2,room:'toyshop',map:['##..##','######','######','.####.'],pieces:['O4','I4','I2','N5','T5']},
+ {name:'나비 리본',tier:2,room:'beach',map:['##..##','######','######','##..##'],pieces:['I3','T4','L3','L5','N5']},
+ {name:'고양이 문',tier:2,room:'moon',map:['######','######','##..##','##..##'],pieces:['L4','I3','I4','S4','T5']},
+ {name:'비치 타월',tier:2,room:'beach',map:['#####','#####','#####','#####'],pieces:['O4','I3','I4','S4','T5']},
+ {name:'블록 성',tier:2,room:'toyshop',map:['.####.','.####.','######','######','..##..'],pieces:['O4','I4','T4','N5','T5']},
+ {name:'달빛 이불',tier:2,room:'moon',map:['..###..','#######','#######','.#####.'],pieces:['L4','S4','T4','N5','T5']},
+ {name:'도넛 방석',tier:2,room:'sunny',map:['#####','#####','##.##','#####','#####'],pieces:['S4','P5','L5','N5','T5']}];
