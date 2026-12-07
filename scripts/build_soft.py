@@ -270,7 +270,7 @@ def build_prop(name):
         v, f, d = blob((0, 0, .11), (.22, .155, .11), nr=10, ns=16); mb.add(v, f, None, np.where(d[:, 2:3] > .35, h('#F2C57C'), h('#DFA256')))
         for x in (-.09, 0, .09):
             v, f, _, _ = sweep([(x - .02, -.07, .205), (x, 0, .222), (x + .02, .07, .205)], .012, segs=5); mb.add(v, f, None, h('#B9783A'))
-    elif name == 'bam':        # an open book
+    elif name == 'gyeoja':     # an open book (it was 밤's)
         def pad(cx, rx, ry, rz, z0, k, col):                      # one soft, thick leaf of a cloth picture book, sagging open
             v, f, d = blob((0, 0, 0), (1, 1, 1), nr=8, ns=18); q = np.sign(d) * np.abs(d) ** .6; x = k * cx + q[:, 0] * rx
             mb.add(np.stack([x, q[:, 1] * ry, z0 + q[:, 2] * rz + .22 * np.abs(x)], -1), f, None, col)
@@ -290,27 +290,6 @@ def build_prop(name):
             v, f, _ = blob((.185, k * .04, .162), (.012, .012, .008), nr=4, ns=6); mb.add(v, f, None, h('#5B2B3A'))
         v, f, _ = blob((.215, 0, .16), (.012, .014, .008), nr=4, ns=6); mb.add(v, f, None, pk)
         mb.v = [v * 1.6 for v in mb.v]                                    # big enough to fill the cell under her paws
-    elif name == 'kongi':      # her watering can, tipped over on its side so that its outline is plain from above: a tub, a long spout with a rose on the end, a loop of a handle, the water it spilt
-        blue, dk, wet = h('#7DB8E6'), h('#4F8FC8'), h('#A9DCF5')
-        def pad(c, r, col, k=.6):
-            v, f, d = blob((0, 0, 0), (1, 1, 1), nr=8, ns=20); q = np.sign(d) * np.abs(d) ** k; mb.add(np.asarray(c) + q * np.asarray(r), f, None, col)
-        pad((0, 0, .15), (.27, .29, .15), blue); pad((0, .295, .15), (.29, .034, .165), dk); pad((0, -.285, .15), (.275, .024, .155), dk)
-        pts = cr3([(.20, -.12, .13), (.36, .08, .12), (.52, .30, .10)], 6); v, f, _, _ = sweep(pts, np.linspace(.055, .034, len(pts)), segs=8); mb.add(v, f, None, blue)
-        a_ = math.atan2(.22, .16); ca, sa = math.cos(a_), math.sin(a_)
-        v, f, _ = blob((.55, .34, .10), (.034, .11, .085), np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1.]]), nr=6, ns=12); mb.add(v, f, None, dk)
-        v, f, _, _ = sweep(cr3([(-.22, .19, .13), (-.43, .17, .13), (-.51, 0, .13), (-.43, -.16, .13), (-.22, -.18, .13)], 6), .038, segs=8); mb.add(v, f, None, dk)
-        v, f, _ = blob((.44, .44, .012), (.24, .30, .012), np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1.]]), nr=5, ns=16); mb.add(v, f, None, h('#C9EAFA'))      # and the puddle it made
-        for x, y, r in ((.66, .46, .04), (.74, .36, .03), (.62, .58, .03)):
-            v, f, _ = blob((x, y, .02), (r, r * 1.35, .018), np.array([[ca, sa, 0], [-sa, ca, 0], [0, 0, 1.]]), nr=5, ns=8); mb.add(v, f, None, wet)
-    elif name == 'gyeoja':     # the painter's palette: a wooden kidney with a thumb hole and dabs of paint round its rim, his brush lying across it with a loaded tip
-        v, f, d = blob((0, 0, 0), (1, 1, 1), nr=8, ns=32); ph = np.arctan2(d[:, 1], d[:, 0]); k = 1 - .30 * np.exp(-(np.angle(np.exp(1j * (ph + 2.3))) / .42) ** 2)
-        mb.add(np.stack([d[:, 0] * .40 * k, d[:, 1] * .30 * k, .03 + d[:, 2] * .03], -1), f, None, np.where(d[:, 2:3] > .3, h('#E2B274'), h('#C08A4C')))
-        v, f, _ = blob((-.17, -.10, .052), (.06, .045, .014), nr=5, ns=10); mb.add(v, f, None, h('#7A5234'))
-        for (x, y), c_ in zip(((-.27, .08), (-.13, .19), (.04, .21), (.20, .15), (.29, .0), (.20, -.13)), ('#E0483C', '#F4BC2E', '#FFF8EA', '#5FA83A', '#3F7FD4', '#9A5FC8')):
-            v, f, _ = blob((x, y, .065), (.062, .056, .03), nr=5, ns=10); mb.add(v, f, None, h(c_))
-        v, f, _, _ = sweep([(-.02, -.02, .085), (.20, -.26, .07), (.34, -.42, .05)], .016, segs=6); mb.add(v, f, None, h('#5B2B3A'))
-        v, f, _, _ = sweep([(-.08, .045, .09), (-.02, -.02, .085)], .02, segs=6); mb.add(v, f, None, h('#C9A83A'))
-        v, f, _ = blob((-.115, .085, .092), (.05, .03, .028), np.array([[-.68, .73, 0], [-.73, -.68, 0], [0, 0, 1.]]), nr=5, ns=8); mb.add(v, f, None, h('#E0483C'))
     else:                      # feather wand with a bell
         v, f, _, _ = sweep([(-.26, 0, .03), (-.05, .01, .03), (.10, 0, .035)], .016, segs=6); mb.add(v, f, None, h('#B07A4A'))
         v, f, d = blob((.27, 0, .045), (.20, .13, .024), nr=8, ns=14); mb.add(v, f, None, np.where(d[:, 0:1] > .3, h('#3E9C8E'), h('#63C2B0')))
@@ -349,7 +328,7 @@ def build_cat(name):
     objs.append(build_tail(sp).obj('tail', mats['part'], grp='tail', ol=1))
     w, tuft = wear(name, B); objs.append(w.obj('clothes', mats['cloth'], grp='follow', ol=1))
     if tuft: objs.append(tuft.obj('tuft', mats['part'], grp='follow'))
-    if name in ('salgu', 'moka', 'bam', 'tori', 'mint', 'kongi', 'gyeoja'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (후추 holds her scarf end instead), 민트's cuddle rabbit, 콩이's watering can and 겨자's palette; the other newer ones wear theirs
+    if name in ('salgu', 'moka', 'gyeoja', 'tori', 'mint'): objs.append(build_prop(name).obj('prop', mats['part'], grp='prop', ol=1))      # the first cats' playthings (후추 holds her scarf end instead), 민트's cuddle rabbit and the book, which 겨자 reads now; the other newer ones wear theirs
     bpy.ops.object.select_all(action='DESELECT')
     for o in objs: o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'assets', f"cat-{sp['id']}.glb"), export_format='GLB', use_selection=True, export_yup=True,

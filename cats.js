@@ -40,10 +40,10 @@ const CATS=[
  {hs:1.14,b:2,nap:.6,paddle:.25,w:1,at:[.2,.2,.84,.84],look:{iris:'#A77BD0',dot:1,sz:.82,w:1,h:1.1,tilt:0,open:1,mouth:'peak',worry:1,bs:2.8,ms:1.5,prop:'scarf'},
   lie:pose([[.50,.84],[.45,1.34],[.45,1.86],[.49,2.38],[.52,2.86]],[.50,.46,0,10,8,-8],[[78,10,.75,0,-6],[92,6,.75,0,-30],[-72,0,.8,0,-8],[-58,0,.8,0,-30]],
    [[0,0,0],[.82,2.84,.12],[.86,2.46,.12],[.84,2.08,.12],[.78,1.74,.12]],[78,84],1.04)},
- // 밤, I4: on his tummy with his book open on the floor in front of him — rump and tail at the far end, head low over the page and looking down at it, a front paw on either side holding it flat
- {hs:1.2,b:3,nap:.5,paddle:.1,w:1,ps:1.6,lw:1.15,at:[-.5,-.5,.8,.8],look:{iris:'#E8B420',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
-  lie:pose([[.50,2.04],[.50,1.56],[.50,1.08],[.50,.60],[.50,.14]],[.50,2.40,0,0,8,0],[[72,16,2.0,0,-60],[108,16,2.0,0,60],[-83,0,.7,180,140],[-97,0,.7,180,-140]],
-   [[0,0,0],[.80,.22,.13],[.86,.54,.13],[.84,.88,.13],[.78,1.18,.13]],[180,180],1.10,[.50,3.52,0,0])},
+ // 밤, I4: on his back the whole length of his four cells, both arms thrown up past his head, hips rolled lazily to one side, feet together at the far end (glasses and bow tie; his book is 겨자's now)
+ {hs:1.2,b:3,nap:.5,paddle:.1,w:1,lw:1.15,at:[-.52,-.52,.86,.86],look:{iris:'#E8B420',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3},
+  lie:pose([[.50,1.30],[.47,1.92],[.52,2.56],[.50,3.20],[.50,3.84]],[.50,.92,0,4,0,-3],[[-98,12,1.4,180,-34],[-82,12,1.4,180,34],[84,49,.9,0,-40],[96,49,.9,0,40]],
+   [[0,0,0],[.50,3.70,.13],[.50,3.55,.13],[.50,3.40,.13],[.50,3.25,.13]],[0,36],1.10)},
  // 토리, S4: mid-pounce — rump and tail up in the far corner, body bent in an S down through the middle two cells, head on the border of the last cell, front paws and her big feather in it
  {hs:1.24,b:4,nap:.06,paddle:1,w:3,ps:1.7,lw:1.3,at:[-.02,.2,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
   lie:pose([[1.58,1.54],[1.52,1.08],[1.58,.60],[2.06,.48],[2.58,.50]],[1.04,1.50,0,24,0,0],[[156,0,2.5,0,-75],[170,0,2.3,0,-95],[-28,0,.8,0,120],[40,0,.8,0,-120]],
@@ -64,18 +64,19 @@ const CATS=[
  {hs:1.44,b:1,nap:.8,paddle:.1,w:2,tw:1.5,lw:1.25,at:[.2,.2,.9,.9],look:{iris:'#B5651F',w:.98,h:.74,tilt:-8,open:.5,mouth:'w'},
   lie:pose([[.98,.52],[.57,.62],[.48,1.06],[.68,1.43],[1.40,1.48]],[1.28,.68,.04,26,0,6],[[34,30,.7,0,-80],[30,30,.8,0,80],[0,40,1.3,0,-40],[12,40,1.3,0,40]],
    [[0,0,0],[.70,2.10,.22],[.42,2.44,.22],[.60,2.66,.22],[.72,2.44,.18]],[0,0],1.15,[0,0,0,0],[.86,-90],1.15,1.15)},
- // 겨자, L5: the painter, in one long stretch on his tummy — both front paws out past his head on the edge of his palette (dabs of paint, the brush across it) in the top cell, toes pointed back, his tail curled into the foot
- {hs:1.18,b:3,nap:.4,paddle:.1,w:2,lw:1.3,tw:1.12,ps:1.15,at:[-.72,-.72,.82,.82],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'palette'},
-  lie:pose([[.50,1.58],[.47,2.08],[.53,2.62],[.50,3.20],[.52,3.78]],[.50,1.20,0,2,-4,3],[[-99,0,1.2,0,-60],[-81,0,1.2,0,60],[97,0,.9,180,140],[83,0,.9,180,-140]],
-   [[0,0,0],[1.08,3.70,.2],[1.58,3.68,.2],[1.66,3.32,.18],[1.30,3.26,.14]],[180,180],1.10,[.48,.34,0,-70],[.93,-95])},
+ // 겨자, L5: flat on his back with a book open on his tummy, a front paw on either side of it (short arms, elbows in), hind legs stretched out to the end of the column, his tail curled into the foot; beret on
+ {hs:1.18,b:3,nap:.4,paddle:.1,w:2,lw:1.25,tw:1.12,ps:1.35,at:[.22,.22,.86,.86],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
+  lie:pose([[.50,1.04],[.48,1.64],[.52,2.24],[.50,2.86],[.52,3.44]],[.50,.66,0,3,0,-3],[[78,34,1.0,180,-34],[102,34,1.0,180,34],[96,10,1.4,180,-36],[84,10,1.4,180,36]],
+   [[0,0,0],[1.08,3.70,.2],[1.58,3.68,.2],[1.66,3.32,.18],[1.30,3.26,.14]],[0,10],1.10,[.50,1.74,0,0],[.93,-95])},
  // 다리, N5: draped over two corners — chin on her paws at the left, down, and along again with her rump in the third cell of the row — hind feet stretched back, her fat striped tail out to the far end
  {hs:1.3,b:4,nap:.1,paddle:.8,w:4,tw:1.42,at:CHIN,loose:1,look:{iris:'#E8A21E',sz:.92,w:1,h:.8,tilt:16,open:1,mouth:'w',fang:1},
   lie:pose([[1.00,.54],[1.42,.52],[1.52,1.00],[1.68,1.46],[2.30,1.52]],[.56,.54,0,-6,0,4],[[90,0,.55,0,90],[90,0,.55,0,90],[8,0,.9,0,100],[-8,0,.9,0,-100]],
    [[0,0,0],[2.70,1.54,.2],[3.16,1.54,.2],[3.56,1.52,.18],[3.84,1.48,.14]],[180,180],1.14)},
- // 콩이, T5: fast asleep on her back down the stem, head at the bottom and her face upside down to us, paws on her chest, hind feet up where the stem meets the top;
- // her tail (out of her rump) curls into one end of the top, her watering can lies tipped over in the other
- {hs:1.18,b:5,nap:.7,paddle:.1,w:3,lw:1.2,tw:1.15,ps:1,at:CHEST,look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85,prop:'can'},
-  lie:up([[1.50,1.92],[1.50,1.50],[1.50,1.08],[1.50,.68],[1.50,.34]],[1.50,2.38,0,172,0,-6],[[0,0,0],[2.06,.36,.22],[2.56,.30,.22],[2.74,.62,.2],[2.42,.76,.16]],1.08,{pr:[.61,.36,0,180]})}];
+ // 콩이, T5: fast asleep and folded like ㄱ — head at the bottom of the stem (her face upside down to us), body up the stem, hips bent over to one side at the top with both hind legs out along it,
+ // paws on her chest; her tail comes off her rump the other way and curls into the other end of the top
+ {hs:1.18,b:5,nap:.7,paddle:.1,w:3,lw:1.4,tw:1.35,at:[.2,.2,.9,.9],look:{iris:'#C8801E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85},
+  lie:pose([[1.50,1.92],[1.50,1.36],[1.42,.84],[1.08,.56],[.60,.54]],[1.50,2.38,0,172,0,-6],[[-101,43,.9,0,-28],[-79,43,.9,0,28],[168,8,1.2,0,-62],[192,8,1.2,0,62]],
+   [[0,0,0],[1.56,.32,.22],[2.12,.32,.22],[2.62,.52,.22],[2.34,.72,.18]],[0,0],1.08,[0,0,0,0],[.72,-90])}];
 // The same cat lying the other way on the mirrored shape: every x and every turn the other way round, left legs doing what the right ones did.
 function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[I.tl+i*3]=W-p[I.tl+i*3];}
  q[I.hd]=W-p[I.hd];q[I.hd+3]=-p[I.hd+3];q[I.hd+5]=-p[I.hd+5];q[I.rl]=-p[I.rl];q[I.rl+1]=-p[I.rl+1];q[I.pr]=W-p[I.pr];q[I.pr+3]=Math.PI-p[I.pr+3];q[I.tr+1]=-p[I.tr+1];
@@ -166,7 +167,7 @@ export function makeCat(gltf,id,mir=false){
  return c;}
 // Lay it the other way round, on its shape mirrored (or back). The pose changes at once — the cells it takes are the new ones from this moment — but for a quarter of a
 // second it is shown rolling over: the new pose swung over from where the old one lay (tick() does that), then a plop and a wobble. In the hand it stays in the hand.
-// Its plaything is turned to the mirrored spot and itself mirrored (a watering can has a left and a right), so the whole arrangement is a true mirror image.
+// Its plaything is turned to the mirrored spot and itself mirrored (a plaything can have a left and a right), so the whole arrangement is a true mirror image.
 // zc: the game turns the body as well as mirroring it, so that it is seen to go over left to right (or top to bottom) on the screen whichever way it lies; when that
 // is across the body's own z, zc is the line it goes over (half its depth in cells). Left out, it goes over its own x, about the middle of its width.
 const FLIP=.26;
