@@ -28,7 +28,7 @@ let ws;
  // ---- Only the rug's own cats wait beside it, one of each; the ones with a model are 3D, the others cushions in their colour.
  {const s=await ev(`({names:[...document.querySelectorAll('#cat-buttons button')].map(b=>b.textContent),cats:game.cats.map(c=>[c.name,c.piece.id,!!c.cushion,c.id]),models:game.models,stage:game.stage,title:document.querySelector('#level-number').textContent})`);
   assert.deepEqual(s.names,P.levels[0].pieces.map(name),'the waiting cats are exactly this rug\'s: '+JSON.stringify(s));assert.equal(s.stage,0,'a fresh browser opens on the first rug');assert.equal(s.title,`01 / ${N}`);
-  for(const [n,,cushion,id] of s.cats)assert.equal(cushion,!s.models.includes(id),`${n}: 3D when its model is there, a cushion otherwise`);assert.deepEqual(s.models.sort(),[0,1,2],'살구, 모카, 후추 have models so far');}
+  for(const [n,,cushion,id] of s.cats)assert.equal(cushion,!s.models.includes(id),`${n}: 3D when its model is there, a cushion otherwise`);assert.deepEqual(s.models.sort((a,b)=>a-b),[0,1,2,3,4,5,6,7,8,9,10,11],'all twelve cats have models');}
  await delay(500);bodiesOk(await ev(BODIES));
  // ---- Flipping. Desktop: F flips the chosen cat left to right as it lies, Shift+F top to bottom, the button flips it too; it lies on its blanket
  // flipped. Held, F flips it in the hand and the outline follows at once; let go, it lies in exactly those cells.
