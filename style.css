@@ -19,15 +19,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #status{text-align:center;margin:0;font-size:clamp(12px,1.9vmin,14px);min-height:1.5em}.help{text-align:center;font-size:11px;color:#918c7e;margin:0}
 #celebration{position:absolute;top:26%;left:50%;transform:translateX(-50%);width:min(80%,460px);padding:24px;text-align:center;border:1px solid #fff8df;border-radius:24px;background:#fff9e9ee;box-shadow:0 20px 80px #5e584555}#celebration[hidden]{display:none}h2{margin:6px 0 14px;font-size:clamp(17px,3vmin,24px)}p{margin:0}
 @media(max-width:760px),(max-height:620px){small,.help{display:none}main{padding:6px 8px}button{padding:6px 13px}}
-/* difficulty chip in the header and the stage list: sage for easy, honey for medium, rose for hard */
-.tier{border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:1px;background:#dfe6c2;color:#55673a}.tier[data-tier="1"]{background:#f3dc9c;color:#7a5a1c}.tier[data-tier="2"]{background:#f1c6b4;color:#8a3f2c}
+/* difficulty: sage for easy, honey for medium, rose for hard, warm cocoa with a cream star for very hard (the header chip and the stage list tabs) */
+[data-tier]{--tier:#dfe6c2;--tier-ink:#55673a;--tier-dot:#b9c796}[data-tier="1"]{--tier:#f3dc9c;--tier-ink:#7a5a1c;--tier-dot:#e9bf5c}[data-tier="2"]{--tier:#f1c6b4;--tier-ink:#8a3f2c;--tier-dot:#e79a86}[data-tier="3"]{--tier:#8e4a36;--tier-ink:#fff1dc;--tier-dot:#8e4a36}
+.tier{border-radius:12px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:1px;background:var(--tier);color:var(--tier-ink)}.tier[data-tier="3"]::before{content:"✦ ";color:#f7c45f}
 .tools{display:flex;gap:6px}
 /* ---- the stage list: a warm card over a dimmed room */
 #stages{width:min(760px,calc(100% - 16px));max-height:min(92dvh,900px);padding:0;border:1px solid #fff8df;border-radius:24px;background:#fff9e9;color:#51463a;box-shadow:0 24px 90px #5e584566}
 #stages:modal{overscroll-behavior:contain}#stages::backdrop{background:#5b4630a0;backdrop-filter:blur(2px);overflow:hidden;overscroll-behavior:contain}
 .sheet{padding:clamp(14px,3vmin,26px)}.sheet>header{flex-wrap:nowrap}.sheet h1{margin:0;font-size:clamp(18px,3.2vmin,24px)}.lead{margin:6px 0 14px;font-size:13px;color:#7d715f}
 #stage-list section{margin-top:14px}#stage-list h2{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;letter-spacing:2px}
-#stage-list h2::before{content:'';width:10px;height:10px;border-radius:50%;background:#b9c796}#stage-list [data-tier="1"] h2::before{background:#e9bf5c}#stage-list [data-tier="2"] h2::before{background:#e79a86}
+#stage-list h2::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--tier-dot)}.empty{padding:18px 0;text-align:center;font-size:13px;color:#918c7e}
+#tier-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}#tier-tabs button{min-height:46px;padding:4px 6px;display:grid;place-items:center;line-height:1.2;border-radius:14px;font-weight:700;font-size:13px}
+#tier-tabs button .n{font-size:11px;font-weight:600;color:#918c7e}#tier-tabs button[aria-selected=true]{background:var(--tier);color:var(--tier-ink);border-color:var(--tier-dot);box-shadow:0 0 0 2px var(--tier-dot)}#tier-tabs button[aria-selected=true] .n{color:inherit;opacity:.8}
+#tier-tabs button[data-tier="3"] span:first-child::before{content:"✦ ";color:#c9715f}#tier-tabs button[data-tier="3"][aria-selected=true] span:first-child::before{color:#f7c45f}
 #stages{scroll-padding-top:190px}#stages-done{margin-left:8px;font-size:13px;font-weight:700;letter-spacing:1px;color:#75937a}
 /* each room has its colour: on the chips that pick a room and along the top of its rugs */
 [data-room=sunny]{--room:#efc15e}[data-room=beach]{--room:#7fcbb3}[data-room=moon]{--room:#a596d8}[data-room=toyshop]{--room:#e79a86}[data-room=all]{--room:#b9c796}
@@ -37,11 +41,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #stage-list ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
 .stage{position:relative;width:100%;height:100%;display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 6px 8px;border-radius:16px;border-top:5px solid var(--room);background:#fffdf6;text-align:center}
 .stage[aria-current]{background:#e6ecc8;border-color:#75937a;border-top-color:var(--room);box-shadow:inset 0 0 0 2px #75937a}
-.stage .mini{display:grid;gap:2px;height:46px;width:auto;max-width:100%;padding:3px}.stage .mini i{border-radius:2px}.stage .mini i:is(.c,.h){background:#f3e6c6;box-shadow:0 0 0 2px #b9c796}.stage .mini i.h{background:radial-gradient(circle,#d98f6a 35%,#b9c796 40%)}
+.stage .mini{display:grid;gap:2px;height:46px;width:auto;max-width:100%;padding:3px}.stage .mini i{border-radius:2px}.stage .mini i:is(.c,.h){background:#f3e6c6;box-shadow:0 0 0 2px #b9c796}.stage .mini i.h{background:radial-gradient(circle,var(--room) 38%,#f3e6c6 44%)}
 .stage .no{font-size:11px;letter-spacing:2px;color:#a09a84}.stage strong{font-size:13px;line-height:1.2}.stage .cats{display:flex;gap:3px}.stage .cats i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px #0002}
 .stage .done{position:absolute;top:4px;right:4px;transform:rotate(-10deg);border:2px solid #c9715f;border-radius:10px;padding:0 5px;font-size:10px;font-weight:800;color:#c9715f;background:#fff9e9}
 /* phones held upright: three tiles a row, a little smaller */
-@media(max-width:520px){#stage-list ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stage{padding:8px 3px 6px}.stage .mini{height:34px;padding:2px}.stage strong{font-size:12px}.stage .done{top:2px;right:2px}#room-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#room-filter button{flex:none;padding:3px 9px;font-size:12px}.sheet .lead{display:none}#stages{scroll-padding-top:120px}.sheet h1{font-size:18px}.tools button{padding:6px 11px}}
+@media(max-width:520px){#stage-list ol{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stage{padding:8px 3px 6px}.stage .mini{height:34px;padding:2px}.stage strong{font-size:12px}.stage .done{top:2px;right:2px}#room-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#room-filter button{flex:none;padding:3px 9px;font-size:12px}.sheet .lead{display:none}#tier-tabs{gap:4px}#tier-tabs button{min-height:44px;padding:3px 2px;font-size:12px;letter-spacing:-.5px}#stages{scroll-padding-top:120px}.sheet h1{font-size:18px}.tools button{padding:6px 11px}}
 /* phones held upright: title and tools on one line, the chapter under them; the cats in one row that scrolls sideways, so the room keeps its height */
 @media(max-width:520px){header .chapter{order:3;width:100%;justify-content:center}#cat-buttons{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none;padding:2px}#cat-buttons button{flex:none}footer>div:last-child{width:100%}footer>div:last-child button{flex:1}}
 /* while a cat is held the turn and flip buttons light up: tap one, or tap (turn) or slide (flip) anywhere with another finger */

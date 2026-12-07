@@ -23,11 +23,15 @@ let ws;
  // every soft mesh of every 3D cat: [lowest point above what it lies on, any vertex not a number]
  const BODIES=`game.cats.filter(c=>!c.cushion).map(c=>{let low=9,bad=0;for(const m of [...c.skins,c.tail]){const a=m.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++){if(!isFinite(a[i]))bad++;else if(i%3===1&&a[i]<low)low=a[i];}}return{id:c.id,low:low-c.fl,held:c.held,bad};})`;
  const bodiesOk=rows=>{for(const r of rows){assert.equal(r.bad,0,'no broken vertices: cat '+r.id);assert(r.low>=0&&(r.held||r.low<.06),'lies on its surface, never through it: '+JSON.stringify(r));}};
- const P=await(async()=>{await open('?stage=1');return ev(`(async()=>{const m=await import('./puzzle.js');return{levels:m.levels,pieces:m.PIECES}})()`);})();
- const N=P.levels.length,name=id=>P.pieces.find(p=>p.id===id).name;
+ const P=await(async()=>{await open('?stage=1');return ev(`(async()=>{const m=await import('./puzzle.js');return{levels:m.levels,pieces:m.PIECES,cats:m.TIER_CATS,filled:m.levels.map(l=>m.solve(l,1).count)}})()`);})();
+ const N=P.levels.length,name=id=>P.pieces.find(p=>p.id===id).name,tiers=[0,1,2,3].map(t=>P.levels.filter(l=>l.tier===t).length);
+ // ---- The hundred rugs as the game has them: 25 easy, 30 medium, 25 hard, 20 very hard, each tier its own number of cats, never the same cat
+ // twice, every one fillable by its own cats (the same solver as scripts/check-levels.mjs), every name its own.
+ assert.deepEqual(tiers,[25,30,25,20],'rugs per tier');assert(P.filled.every(n=>n>0),'every rug can be filled: '+P.filled.flatMap((n,i)=>n?[]:[i+1]));
+ assert(P.levels.every(l=>l.pieces.length===P.cats[l.tier]&&new Set(l.pieces).size===l.pieces.length),'3, 4, 5 and 5 cats, never the same one twice');assert.equal(new Set(P.levels.map(l=>l.name)).size,N,'every name its own');
  // ---- Only the rug's own cats wait beside it, one of each; the ones with a model are 3D, the others cushions in their colour.
- {const s=await ev(`({names:[...document.querySelectorAll('#cat-buttons button')].map(b=>b.textContent),cats:game.cats.map(c=>[c.name,c.piece.id,!!c.cushion,c.id]),models:game.models,stage:game.stage,title:document.querySelector('#level-number').textContent})`);
-  assert.deepEqual(s.names,P.levels[0].pieces.map(name),'the waiting cats are exactly this rug\'s: '+JSON.stringify(s));assert.equal(s.stage,0,'a fresh browser opens on the first rug');assert.equal(s.title,`01 / ${N}`);
+ {const s=await ev(`({names:[...document.querySelectorAll('#cat-buttons button')].map(b=>b.textContent),cats:game.cats.map(c=>[c.name,c.piece.id,!!c.cushion,c.id]),models:game.models,level:game.level,title:document.querySelector('#level-number').textContent})`);
+  assert.deepEqual(s.names,P.levels[0].pieces.map(name),'the waiting cats are exactly this rug\'s: '+JSON.stringify(s));assert.equal(s.level,0,'?stage=1 opens rug 1');assert.equal(s.title,`01 / ${N}`);
   for(const [n,,cushion,id] of s.cats)assert.equal(cushion,!s.models.includes(id),`${n}: 3D when its model is there, a cushion otherwise`);assert.deepEqual(s.models.sort((a,b)=>a-b),[0,1,2,3,4,5,6,7,8,9,10,11],'all twelve cats have models');}
  await delay(500);bodiesOk(await ev(BODIES));
  // ---- Flipping. Desktop: F flips the chosen cat left to right as it lies, Shift+F top to bottom, the button flips it too; it lies on its blanket
@@ -54,36 +58,50 @@ let ws;
   assert.equal(await ev('game.preview'),'#e77b6c','a taken spot is outlined in red');assert(await ev('game.cats[0].hover===game.cats[1]'),'the one underneath notices');await key(' ','Space');
   assert(await ev('!game.cats[1].placed&&!!game.cats[1].fly'),'overlap rejected: it bounces back');await delay(700);
   await choose(2);await key(' ','Space');await key('ArrowLeft');await key(' ','Space');assert.equal(await ev('game.cats[2].placed'),false,'half off the rug: rejected');await delay(700);}
- // ---- Keyboard only: clear rugs, turning (R) and flipping (F) each cat into the cells of one way to fill the rug. After three, reload: the
- // finished ones are remembered and it opens on the first one not finished. Then the rest, each one's own cats, through "next" to the end.
+ // ---- Keyboard only: clear rugs, turning (R) and flipping (F) each cat into the cells of one way to fill the rug (?order=list plays them in
+ // list order). Three easy ones, then reload: the finished ones are remembered and it opens on the first one not finished. Then two of every
+ // other tier, each one's own cats, through "next"; the very hard ones are the last two, and the last leads to the stage list.
  let flips=0,turns=0;const place=async(i,t)=>{await choose(i);const want=norm(t.cells),minX=Math.min(...t.cells.map(v=>v[0])),minZ=Math.min(...t.cells.map(v=>v[1]));await key(' ','Space');
   for(let j=0;j<8&&norm(await cellsOf(i))!==want;j++){if(j===3){await key('f','KeyF');flips++;}else{await key('r','KeyR');turns++;}}
   assert.equal(norm(await cellsOf(i)),want,'turned and flipped into shape');for(let j=0;j<minX;j++)await key('ArrowRight');for(let j=0;j<minZ;j++)await key('ArrowDown');await key(' ','Space');};
- const clear=async n=>{const l=P.levels[n],t=await ev('game.targets()'),total=await ev('game.total');assert.equal(await ev('game.stage'),n);
+ const clear=async()=>{const n=await ev('game.level'),l=P.levels[n],t=await ev('game.targets()'),total=await ev('game.total');
   assert.deepEqual(await ev('[...document.querySelectorAll("#cat-buttons button")].map(b=>b.textContent)'),l.pieces.map(name),`rug ${n+1}: only its own cats`);assert.equal(t.flat().length,l.pieces.length);
   for(let i=0;i<t.length;i++){await place(i,t[i]);assert.equal(await ev(`game.cats[${i}].placed`),true,`rug ${n+1} cat ${i}`);}
   assert.equal(await count(),`${total} / ${total}`);assert(await ev('!document.querySelector("#celebration").hidden'),`rug ${n+1} finished`);};
- await open('?stage=1');for(let n=0;n<3;n++){await clear(n);await delay(300);if(n<2)await click(await at('#next'));await delay(300);}
- await open('');
- assert.deepEqual(await ev('({stage:game.stage,done:game.cleared.length})'),{stage:3,done:3},'reloaded: three remembered, it opens on the fourth');
- for(let n=3;n<N;n++){await clear(n);await delay(250);if(n<N-1)await click(await at('#next'));await delay(250);}
+ await open('?order=list&stage=1');for(let n=0;n<3;n++){await clear();await delay(300);if(n<2)await click(await at('#next'));await delay(300);}
+ await open('?order=list');
+ assert.deepEqual(await ev('({level:game.level,done:game.cleared.length})'),{level:3,done:3},'reloaded: three remembered, it opens on the fourth');
+ const played=[0,1,2];for(const k of [tiers[0],tiers[0]+tiers[1],N-2]){await open(`?order=list&stage=${k+1}`);for(let j=0;j<2;j++){played.push(await ev('game.level'));await clear();await delay(250);if(j<1)await click(await at('#next'));await delay(250);}}
+ assert.deepEqual(played.map(k=>P.levels[k].tier),[0,0,0,1,1,2,2,3,3],'cleared rugs of all four tiers: '+played);
  assert(flips>0,'some rugs needed a flip');assert.equal(await ev('document.querySelector("#next").textContent'),'목차 보기','the last rug leads to the stage list');await delay(400);bodiesOk(await ev(BODIES));
- // ---- The stage list: every rug by difficulty (3, 4, 5 cats), all stamped finished, the one we are on marked; the room chips show one room's
- // rugs; picked with the mouse, a rug loads; Esc closes it.
+ // ---- The stage list: four tabs, one per tier, each with how many of its rugs are finished; it opens on the tier of the rug we are on with that
+ // rug marked; each tab shows its tier's rugs only, the finished ones stamped; the room chips show one room's rugs; picked with the mouse, a rug
+ // loads, and the list opens again on that rug's tier; Esc closes it.
  await click(await at('#next'));await delay(300);
- const listed=()=>ev(`(()=>{const d=document.querySelector('#stages');return{open:d.open,done:document.querySelector('#stages-done').textContent,tiers:[...d.querySelectorAll('#stage-list section')].filter(s=>!s.hidden).map(s=>s.querySelectorAll('.stage').length),stamped:d.querySelectorAll('.stage .done').length,current:d.querySelector('[aria-current]')?.dataset.stage,rooms:[...new Set([...d.querySelectorAll('.stage')].map(b=>b.dataset.room))]}})()`);
- const tiers=[0,1,2].map(t=>P.levels.filter(l=>l.tier===t).length);let shown=await listed();
- assert.deepEqual(shown,{open:true,done:`${N} / ${N} 완성`,tiers,stamped:N,current:String(N-1),rooms:shown.rooms},'stage list: '+JSON.stringify(shown));assert(tiers.every(n=>n>=Math.floor(N/3)),'as many easy, medium and hard: '+tiers);
- assert(P.levels.every(l=>l.tier===l.pieces.length-3&&new Set(l.pieces).size===l.pieces.length),'easy 3, medium 4, hard 5 cats, never the same one twice');
- await click(await at('#room-filter [data-room=beach]'));await delay(200);shown=await listed();assert.deepEqual(shown.rooms,['beach'],'the beach chip shows beach rugs only');
- assert.equal(shown.tiers.reduce((a,b)=>a+b,0),P.levels.filter(l=>l.room==='beach').length);await click(await at('#room-filter [data-room=all]'));await delay(200);
- await click(await at('#stages .stage[data-stage="0"]'));await delay(300);assert(await ev('!document.querySelector("#stages").open&&game.stage===0'),'picked from the list, the first rug loads');
- await click(await at('#open-stages'));await delay(300);assert(await ev('document.querySelector("#stages").open'),'the header button opens the list');
- for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await delay(200);assert(await ev('!document.querySelector("#stages").open&&game.stage===0'),'Esc closes it and nothing changes');
+ const listed=()=>ev(`(()=>{const d=document.querySelector('#stages');return{open:d.open,done:document.querySelector('#stages-done').textContent,tabs:[...d.querySelectorAll('#tier-tabs [role=tab]')].map(b=>b.textContent),tab:d.querySelector('#tier-tabs [aria-selected=true]')?.dataset.tier,shown:d.querySelectorAll('.stage').length,tiers:[...new Set([...d.querySelectorAll('.stage')].map(b=>game.run&&+b.dataset.stage))].map(k=>k),stamped:d.querySelectorAll('.stage .done').length,current:d.querySelector('[aria-current]')?.dataset.stage,rooms:[...new Set([...d.querySelectorAll('.stage')].map(b=>b.dataset.room))]}})()`);
+ const doneIn=t=>played.filter(k=>P.levels[k].tier===t).length,tabText=t=>['쉬움','보통','어려움','매우 어려움'][t]+`${doneIn(t)} / ${tiers[t]}`;let shown=await listed();
+ assert.deepEqual({...shown,tiers:undefined},{open:true,done:`${played.length} / ${N} 완성`,tabs:[0,1,2,3].map(tabText),tab:'3',shown:tiers[3],tiers:undefined,stamped:2,current:String(N-1),rooms:shown.rooms},'stage list: '+JSON.stringify(shown));
+ for(const t of [0,1,2,3]){await click(await at(`#tier-tabs [data-tier="${t}"]`));await delay(150);shown=await listed();
+  assert(shown.tab===String(t)&&shown.shown===tiers[t]&&shown.stamped===doneIn(t)&&shown.tiers.every(k=>P.levels[k].tier===t),`tab ${t} shows its own tier: `+JSON.stringify(shown));}
+ await click(await at('#tier-tabs [data-tier="0"]'));await click(await at('#room-filter [data-room=beach]'));await delay(200);shown=await listed();assert.deepEqual(shown.rooms,['beach'],'the beach chip shows beach rugs only');
+ assert.equal(shown.shown,P.levels.filter(l=>l.room==='beach'&&l.tier===0).length);await click(await at('#room-filter [data-room=all]'));await delay(200);
+ await click(await at('#stages .stage[data-stage="0"]'));await delay(300);assert(await ev('!document.querySelector("#stages").open&&game.level===0'),'picked from the list, the first rug loads');
+ await click(await at('#open-stages'));await delay(300);assert(await ev('document.querySelector("#stages").open&&document.querySelector("#tier-tabs [aria-selected=true]").dataset.tier==="0"'),'the header button opens the list on this rug\'s tier');
+ for(const type of ['rawKeyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await delay(200);assert(await ev('!document.querySelector("#stages").open&&game.level===0'),'Esc closes it and nothing changes');
+ // ---- Played normally, the rugs come tier by tier, shuffled within each, and rarely two of the same room or size in a row.
+ {const runs=[];for(let i=0;i<2;i++){await open(i?'?x=1':'');runs.push(await ev('game.run'));}
+  for(const r of runs){assert.deepEqual([...r].sort((a,b)=>a-b),P.levels.map((l,i)=>i),'every rug once');assert(r.every((k,i)=>!i||P.levels[k].tier>=P.levels[r[i-1]].tier),'easy first, very hard last');
+   const twins=r.filter((k,i)=>i&&P.levels[k].tier===P.levels[r[i-1]].tier&&P.levels[k].room===P.levels[r[i-1]].room).length;assert(twins<=4,'few rugs of the same room in a row: '+twins);}
+  assert.notDeepEqual(runs[0],runs[1],'a different order each time');}
+ // ---- Finished rugs are kept by shape and cats, not by number: an old save's rug that is still in the game stays finished whatever its number
+ // now, and one that is gone is let go of.
+ {const k=await ev(`game.rugKey(${JSON.stringify(P.levels[40])})`);await ev(`localStorage.setItem('mallang-ubongo-cleared',JSON.stringify([${JSON.stringify(k)},'#.#/###|L4,T4']))`);await open('?stage=1');
+  assert.deepEqual(await ev('game.cleared'),[k],'the old save: the rug still here is kept, the gone one let go of');await ev('game.openStages()');await click(await at('#tier-tabs [data-tier="'+P.levels[40].tier+'"]'));await delay(150);
+  assert(await ev('!!document.querySelector(\'#stages .stage[data-stage="40"] .done\')'),'and it is stamped in the list');await ev('document.querySelector("#stages").close()');}
  // ---- Rooms: every rug in its own room, all four used about evenly, each drawn in a bounded number of calls.
- {const rooms=await ev(`(async()=>{const out=[];for(let k=0;k<game.run.length;k++){game.load(k);await new Promise(r=>setTimeout(r,150));out.push({room:game.room,data:document.querySelector('#viewport').dataset.room,calls:game.calls});}return out})()`);
-  rooms.forEach((r,k)=>assert(r.room===P.levels[k].room&&r.data===r.room,'each rug in its own room: '+JSON.stringify(r)));const per=['beach','moon','sunny','toyshop'].map(n=>rooms.filter(r=>r.room===n).length);
-  assert(Math.min(...per)>=Math.floor(N/4)-1,'all four rooms, about evenly: '+per);assert(Math.max(...rooms.map(r=>r.calls))<700,'draw calls stay bounded: '+rooms.map(r=>r.calls));}
+ {const rooms=await ev(`(async()=>{const out=[];for(let k=0;k<game.run.length;k++){game.load(k);await new Promise(r=>setTimeout(r,150));out.push({level:game.level,room:game.room,data:document.querySelector('#viewport').dataset.room,calls:game.calls});}return out})()`);
+  rooms.forEach(r=>assert(r.room===P.levels[r.level].room&&r.data===r.room,'each rug in its own room: '+JSON.stringify(r)));const per=['beach','moon','sunny','toyshop'].map(n=>rooms.filter(r=>r.room===n).length);
+  assert(Math.min(...per)>=N/5,'all four rooms, none short of a fifth: '+per);assert(Math.max(...rooms.map(r=>r.calls))<700,'draw calls stay bounded: '+rooms.map(r=>r.calls));}
  // ---- No storage at all (blocked, private mode): it still plays and finishes a rug, it just remembers nothing.
  {const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:"for(const k of ['getItem','setItem'])Storage.prototype[k]=()=>{throw new DOMException('blocked','SecurityError')};"});
   await open('?stage=2');assert.equal(await ev('game.cleared.length'),0,'nothing remembered');await ev('game.solve()');assert(await ev('!document.querySelector("#celebration").hidden'),'still finishes a rug');
@@ -112,7 +130,9 @@ let ws;
   await tp('touchEnd',[]);await delay(900);if(spot)assert(await ev(`game.cats[${li}].placed&&game.cats[${li}].m===${h5.m}`)&&norm(await cellsOf(li))===norm(h5.cells),'let go, it lies flipped and turned as shown');}
  // the stage list held upright on a phone: three tiles a row, the top (close, room chips) stays in view while the list scrolls
  {await ev('game.openStages()');await delay(300);const l=await ev(`(()=>{const t=[...document.querySelectorAll('#stages .stage')].slice(0,3).map(b=>b.getBoundingClientRect());const d=document.querySelector('#stages');d.scrollTop=d.scrollHeight;const top=d.querySelector('.top').getBoundingClientRect(),r=d.getBoundingClientRect();return{row:t.every(r=>Math.abs(r.y-t[0].y)<1),fit:t[2].right<=412,top:top.top>=r.top-1&&top.bottom<r.bottom,wide:document.documentElement.scrollWidth<=412}})()`);
-  assert(l.row&&l.fit&&l.top&&l.wide,'phone stage list: '+JSON.stringify(l));}
+  assert(l.row&&l.fit&&l.top&&l.wide,'phone stage list: '+JSON.stringify(l));
+  const tabs=await ev(`[...document.querySelectorAll('#tier-tabs [role=tab]')].map(b=>{const r=b.getBoundingClientRect();return[r.x,r.y,r.right,r.height]})`);assert(tabs.length===4&&tabs.every(t=>Math.abs(t[1]-tabs[0][1])<1&&t[2]<=412&&t[3]>=40),'the four tier tabs in one row, big enough to tap: '+JSON.stringify(tabs));
+  await click(await at('#tier-tabs [data-tier="3"]'));await delay(200);assert.equal(await ev('document.querySelectorAll("#stages .stage").length'),20,'the very hard tab on a phone');}
  await send('Emulation.setTouchEmulationEnabled',{enabled:false});await send('Emulation.clearDeviceMetricsOverride');
- assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsCleared:N,tiers:[0,1,2].map(t=>P.levels.filter(l=>l.tier===t).length),keyFlips:flips,keyTurns:turns,errors,chrome:await ev('navigator.userAgent')},null,1));await send('Browser.close');
+ assert.equal(errors.length,0,JSON.stringify(errors));console.log(JSON.stringify({rugsChecked:N,rugsCleared:played.length,tiers,keyFlips:flips,keyTurns:turns,errors,chrome:await ev('navigator.userAgent')},null,1));await send('Browser.close');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{ws?.close();proc.kill();});

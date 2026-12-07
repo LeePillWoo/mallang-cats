@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {PIECES,pieceById,levels,TIERS,ROOMS,NAGS,rotate,mirror,orient as lay,cellsOf,solve as solveRug} from './puzzle.js';
+import {PIECES,pieceById,levels,TIERS,TIER_CATS,ROOMS,NAGS,rotate,mirror,orient as lay,cellsOf,holesOf,solve as solveRug} from './puzzle.js';
 import {sound,toggleSound,setRoom} from './sound.js';
 import {shared,SUN,mesh} from './look.js';
 import * as Cats from './cats.js';
@@ -40,8 +40,10 @@ const size=cs=>[Math.max(...cs.map(v=>v[0]))+1,Math.max(...cs.map(v=>v[1]))+1];
 const homeSize=c=>{const m=Math.max(...size(c.base));return[m,m];};
 const homeAt=c=>{const s=slots[c.k],m=homeSize(c)[0],[w,h]=size(c.cells);return new T.Vector3(s[0]+(m-w)/2,SURFACE.floor,s[1]+(m-h)/2);};
 // Which rugs you have finished, kept in this browser only (a private window, or storage turned off, simply starts fresh and still plays).
-// A rug is known by its shape and its cats, not its number or name, so making more rugs later keeps what was finished.
-const STORE='mallang-ubongo-cleared',rugKey=l=>l.map.join('/')+'|'+l.pieces.join();let cleared=new Set();try{cleared=new Set(JSON.parse(localStorage.getItem(STORE)||'[]'));}catch{}
+// A rug is known by its shape and its cats, not its number or name, so making more rugs later keeps what was finished; a finished rug that is
+// no longer in the game is let go of.
+const STORE='mallang-ubongo-cleared',rugKey=l=>l.map.join('/')+'|'+l.pieces.join();let cleared=new Set();
+try{const known=new Set(levels.map(rugKey));cleared=new Set(JSON.parse(localStorage.getItem(STORE)||'[]').filter(k=>known.has(k)));}catch{}
 const isDone=l=>cleared.has(rugKey(l));
 
 // ---- layout: the rug sits in the middle; waiting cats lie on their own blankets beside it (landscape) or above and below it (portrait),
@@ -81,21 +83,19 @@ function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{i
  levels[level].pieces.forEach((id,k)=>{const p=pieceById[id],c=makeBody(p);
   Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,shiftX:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
   const b=document.createElement('button');b.textContent=p.name;b.style.setProperty('--cat',p.color);b.onclick=()=>select(c);list.append(b);});}
-// A gap with rug cells on all four sides is a spot already taken (a cushion, a cup); a gap open to the edge is simply outside the rug.
-const holesOf=l=>l.map.flatMap((row,z)=>[...row].flatMap((ch,x)=>{const col=l.map.map(r=>r[x]);return ch!=='#'&&row.slice(0,x).includes('#')&&row.slice(x+1).includes('#')&&col.slice(0,z).includes('#')&&col.slice(z+1).includes('#')?[[x,z]]:[];}));
 function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#celebration').hidden=true;const l=levels[level];
- $('#level-number').textContent=`${String(n+1).padStart(2,'0')} / ${String(run.length).padStart(2,'0')}`;$('#level-number').dataset.done=isDone(l);$('#level-tier').textContent=TIERS[l.tier];$('#level-tier').dataset.tier=l.tier;$('#level-title').textContent=l.name;
+ $('#level-number').textContent=`${String(level+1).padStart(2,'0')} / ${levels.length}`;$('#level-number').dataset.done=isDone(l);$('#level-tier').textContent=TIERS[l.tier];$('#level-tier').dataset.tier=l.tier;$('#level-title').textContent=l.name;
  // the room this rug is laid in (?room=beach shows any rug in any room)
  const th=room.use(new URLSearchParams(location.search).get('room')||l.room||'sunny');setRoom(th.name);$('#room-label').textContent=th.label;$('#viewport').dataset.room=th.name;$('#viewport').style.background=th.bg;
  clearGroup(board);clearGroup(preview);const W=l.map[0].length,H=l.map.length,at=(x,z)=>l.map[z]?.[x]==='#';origin={x:-W/2,z:-H/2};allowed=new Set(cellsOf(l).map(v=>key(...v)));
- const holes=holesOf(l);
+ const holes=holesOf(l); // the spots the rug closes round, each taken by one of the room's things (the rug's own kind, else a mix)
  rug=new Set([...allowed,...holes.map(v=>key(...v))]);
  // the nap rug, cut to the board's shape (fringed down both outer sides in the workshop, painted in the other rooms), with soft squares to lie on
  const M=.75,cl=[...rug].map(k=>k.split(',').map(Number)),R=th.rug,rg=rugGeo(cl,M,.08,R.scallop||0),r=mesh(rg,R.paint?{color:'#ffffff',map:rugTex(rg,cl,R.paint)}:{color:R.color},false);r.position.set(origin.x,0,origin.z);board.add(r);
  const edge=(z,s)=>{let e=null;for(const [a,b] of cl){const dz=Math.max(b-z,0,z-b-1);if(dz>=M)continue;const v=s<0?a-(M**4-dz**4)**.25:a+1+(M**4-dz**4)**.25;if(e===null||(s<0?v<e:v>e))e=v;}return e;}; // where the rug ends, seen from that side
  if(R.fringe)for(let z=-M+.125;z<H+M;z+=.25)for(const s of [-1,1]){const e=edge(z,s);if(e===null)continue;const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:R.fringe},false);f.position.set(origin.x+e+s*.1,0,origin.z+z);board.add(f);}
  for(const k of allowed){const [x,z]=k.split(',').map(Number),t=mesh(PUFF,{color:R.tiles[(x+z)%2]},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
- holes.forEach(([x,z],i)=>{const n=th.nook((x*7+z*3+i)%3);n.scale.setScalar(1.25);n.position.set(origin.x+x+.5,SURFACE.board-.03,origin.z+z+.5);board.add(n);});
+ holes.forEach(([x,z],i)=>{const n=th.nook(l.nook??(x*7+z*3+i)%3);n.scale.setScalar(1.25);n.position.set(origin.x+x+.5,SURFACE.board-.03,origin.z+z+.5);board.add(n);});
  spawn();layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent=`이 깔개는 ${cats.map(c=>c.name).join('·')} 자리예요. 끌어서 빈틈없이 눕혀 주세요.`;}
 // Turn the body with its cells. A cell is a square, not a point: turned, its corner ends up on the far side of the pivot, so it is the
 // cell centres that are turned and the body is pushed back until the first of them sits at (.5,.5) again — the same thing rotate() does to c.cells.
@@ -172,32 +172,42 @@ document.addEventListener('keydown',e=>{if($('#stages').open)return;if(e.key==='
 // (a second-finger tap on the turn button has already turned the cat; its click is not counted again)
 $('#rotate').onclick=()=>{if(performance.now()-tapTurn>700)turn();};$('#flip').onclick=()=>{if(performance.now()-tapTurn>700)flip();};$('#reset').onclick=()=>load(stage);$('#next').onclick=()=>stage<run.length-1?load(stage+1):openStages();$('#sound').onclick=()=>{$('#sound').textContent=toggleSound()?'소리 꺼짐':'소리 켜짐';};
 
-// ---- the stage list, made for a hundred rugs: by difficulty, each tier with how many are finished, small tiles (number, the rug's shape,
-// its cats' colours, its room's colour along the top) that wrap to the screen's width, the finished ones stamped. The room chips at the top
-// show one room's rugs only. Opens scrolled to the rug you are on.
-const stages=$('#stages');let only='all';
-function openStages(){if(drag)finish(true);const done=levels.filter(isDone).length;$('#stages-done').textContent=`${done} / ${levels.length} 완성`;
- $('#room-filter').replaceChildren(...['all',...Object.keys(ROOMS)].map(r=>{const b=document.createElement('button');b.dataset.room=r;b.textContent=r==='all'?'모든 방':ROOMS[r];b.setAttribute('aria-pressed',String(only===r));b.onclick=()=>{only=r;openStages();};return b;}));
- $('#stage-list').replaceChildren(...TIERS.map((name,t)=>{const sec=document.createElement('section'),h=document.createElement('h2'),ol=document.createElement('ol'),mine=run.filter(k=>levels[k].tier===t);
-  sec.dataset.tier=t;h.innerHTML=`<span></span><span class="n">고양이 ${t+3}마리 · ${mine.filter(k=>isDone(levels[k])).length} / ${mine.length}</span>`;h.firstChild.textContent=name;sec.append(h,ol);
+// ---- the stage list, made for a hundred rugs: one tab per tier (each with how many are finished), the tier's rugs as small tiles (number,
+// the rug's shape, its cats' colours, its room's colour along the top) that wrap to the screen's width, the finished ones stamped. The room
+// chips show one room's rugs only. Opens on the tier of the rug you are on, scrolled to it.
+const stages=$('#stages');let only='all',tab=0;
+function openStages(){if(drag)finish(true);tab=levels[level].tier;showStages();}
+function showStages(){const done=levels.filter(isDone).length;$('#stages-done').textContent=`${done} / ${levels.length} 완성`;
+ $('#tier-tabs').replaceChildren(...TIERS.map((name,t)=>{const b=document.createElement('button'),mine=levels.filter(l=>l.tier===t);b.dataset.tier=t;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(t===tab));
+  b.innerHTML=`<span></span><span class="n">${mine.filter(isDone).length} / ${mine.length}</span>`;b.firstChild.textContent=name;b.onclick=()=>{tab=t;showStages();stages.scrollTop=0;};return b;}));
+ $('#room-filter').replaceChildren(...['all',...Object.keys(ROOMS)].map(r=>{const b=document.createElement('button');b.dataset.room=r;b.textContent=r==='all'?'모든 방':ROOMS[r];b.setAttribute('aria-pressed',String(only===r));b.onclick=()=>{only=r;showStages();};return b;}));
+ $('#stage-list').replaceChildren(...[tab].map(t=>{const name=TIERS[t],sec=document.createElement('section'),h=document.createElement('h2'),ol=document.createElement('ol'),mine=levels.flatMap((l,k)=>l.tier===t?[k]:[]);
+  sec.dataset.tier=t;sec.setAttribute('role','tabpanel');h.innerHTML=`<span></span><span class="n">고양이 ${TIER_CATS[t]}마리${t===3?' · 채우는 길은 하나뿐':''} · ${mine.filter(k=>isDone(levels[k])).length} / ${mine.length}</span>`;h.firstChild.textContent=name;sec.append(h,ol);
   for(const k of mine){const l=levels[k];if(only!=='all'&&l.room!==only)continue;const item=document.createElement('li'),b=document.createElement('button'),mini=document.createElement('span'),W=l.map[0].length,ok=isDone(l);
-   b.className='stage';b.dataset.stage=k;b.dataset.room=l.room;if(k===stage)b.setAttribute('aria-current','true');mini.className='mini';mini.style.gridTemplateColumns=`repeat(${W},1fr)`;mini.style.aspectRatio=`${W}/${l.map.length}`;mini.setAttribute('aria-hidden','true');
+   b.className='stage';b.dataset.stage=k;b.dataset.room=l.room;if(k===level)b.setAttribute('aria-current','true');mini.className='mini';mini.style.gridTemplateColumns=`repeat(${W},1fr)`;mini.style.aspectRatio=`${W}/${l.map.length}`;mini.setAttribute('aria-hidden','true');
    const hs=new Set(holesOf(l).map(v=>key(...v)));l.map.forEach((row,z)=>[...row].forEach((ch,x)=>mini.append(Object.assign(document.createElement('i'),{className:ch==='#'?'c':hs.has(key(x,z))?'h':''}))));
    b.innerHTML=`<span class="no">${String(k+1).padStart(2,'0')}</span><strong></strong><span class="cats" aria-hidden="true">${l.pieces.map(id=>`<i style="background:${pieceById[id].color}"></i>`).join('')}</span>${ok?'<span class="done">완성</span>':''}`;
-   b.querySelector('strong').textContent=l.name;b.prepend(mini);b.setAttribute('aria-label',`${k+1}번 ${l.name}, ${name}, ${ROOMS[l.room]}, ${l.pieces.map(id=>pieceById[id].name).join(' ')}${ok?', 완성':''}${k===stage?', 지금 판':''}`);
-   b.onclick=()=>{stages.close();load(k);};item.append(b);ol.append(item);}
-  if(!ol.children.length)sec.hidden=true;return sec;}));
+   b.querySelector('strong').textContent=l.name;b.prepend(mini);b.setAttribute('aria-label',`${k+1}번 ${l.name}, ${name}, ${ROOMS[l.room]}, ${l.pieces.map(id=>pieceById[id].name).join(' ')}${ok?', 완성':''}${k===level?', 지금 판':''}`);
+   b.onclick=()=>{stages.close();load(run.indexOf(k));};item.append(b);ol.append(item);}
+  if(!ol.children.length)ol.replaceWith(Object.assign(document.createElement('p'),{className:'empty',textContent:'이 방에는 이 단계 깔개가 없어요.'}));return sec;}));
  if(!stages.open)stages.showModal();stages.querySelector('[aria-current]')?.scrollIntoView({block:'center'});}
 $('#open-stages').onclick=openStages;
 // light dismiss where <dialog closedby> is not supported yet (Safari): a press and a release both outside the panel close it
 if(!('closedBy' in HTMLDialogElement.prototype)){const out=e=>{const r=stages.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;};let down=false;
  stages.addEventListener('pointerdown',e=>{down=out(e);});stages.addEventListener('pointerup',e=>{if(down&&out(e))stages.close();});}
 
+// The rugs come easy, then medium, hard and very hard, shuffled within each tier, and no two of the same room or the same size in a row where
+// that can be helped (?order=list keeps levels.js order).
+const shuffle=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const alike=(a,b)=>a.room===b.room||a.map.length===b.map.length&&a.map[0].length===b.map[0].length;
+function playOrder(){const out=[];for(let t=0;t<TIERS.length;t++){const ks=shuffle(levels.flatMap((l,i)=>l.tier===t?[i]:[]));
+  while(ks.length){const last=out.at(-1),i=Math.max(0,ks.findIndex(k=>last===undefined||!alike(levels[k],levels[last])));out.push(...ks.splice(i,1));}}return out;}
 async function init(){const loader=new GLTFLoader(),q=new URLSearchParams(location.search);
  // every model there is; a cat whose file is missing is a cushion for now
  await Promise.all((TWELVE?PIECES.map(p=>p.cat):[0,1,2]).map(id=>loader.loadAsync(`./assets/cat-${id}.glb`).then(g=>{models[id]=g;},()=>{})));
- // The rugs in levels.js order (easy to hard). It opens on ?stage=n (from 1), else the first one not finished yet.
- run=levels.map((l,i)=>i);const first=run.findIndex(k=>!isDone(levels[k]));load(q.has('stage')?Math.max(0,Math.min(run.length-1,+q.get('stage')-1)):Math.max(0,first));ready=true;}
+ // It opens on rug ?stage=n (its number in the list, from 1), else the first one in the run not finished yet.
+ run=q.get('order')==='list'?levels.map((l,i)=>i):playOrder();
+ const first=run.findIndex(k=>!isDone(levels[k]));load(q.has('stage')?run.indexOf(Math.max(0,Math.min(levels.length-1,+q.get('stage')-1))):Math.max(0,first));ready=true;}
 new ResizeObserver(resize).observe(canvas);
 let last=performance.now(),frames=0,slow=0;const env={gaze:null,look:null},_p=new T.Vector3(),_q=new T.Vector3();
 // The cats' clock runs three times wall time: their springs were tuned at a fixed .05 a frame on a 60 Hz screen. Capped so a slow frame cannot blow a spring up.
