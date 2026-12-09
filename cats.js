@@ -89,7 +89,7 @@ function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[
 //    under its chin, and the hind legs lie where they were, flat on the floor;
 //  · a plaything held on the tummy is put away (propOff), except for a reader (read: the book goes down in front of his chin, his body drawn in a little to make room).
 // A cat lying on its side needs none of it: the mirror already turns it over onto its other side (null).
-const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TUCK=.28,BOW=42*D;
 function rolled(p,W,K){const r=(p[I.rl]+p[I.rl+1])/2;if(Math.abs(Math.cos(r))<.7)return null;const up=Math.cos(r)<0,q=mirrored(p,W); // up: it lay on its tummy, it goes on its back
  q[I.rl]=wrap(p[I.rl]+Math.PI);q[I.rl+1]=wrap(p[I.rl+1]+Math.PI);
  if(K.read&&!up){const e=[q[8],q[9]],k=.92,pull=(i)=>{q[i]=e[0]+(q[i]-e[0])*k;q[i+1]=e[1]+(q[i+1]-e[1])*k;};for(let i=0;i<4;i++)pull(i*2);pull(I.hd);}
@@ -98,8 +98,11 @@ function rolled(p,W,K){const r=(p[I.rl]+p[I.rl+1])/2;if(Math.abs(Math.cos(r))<.7
  // the head turns round with the body: the way it lies along the neck is reversed, and a cat that holds its head a little to one side (up to 60°) still does;
  // one whose head lies well across its body (다리, chin on her paws beside her shoulders) simply lines it up with the neck — a quarter turn, not a half
  {const was=wrap(q[I.hd+3]-(up?out+Math.PI:out));q[I.hd+3]=wrap((up?out:out+Math.PI)+(Math.abs(was)<60*D?was:0));}
+ const cx=Math.sin(out),cz=-Math.cos(out),book=K.read&&!up; // which way its chin points (out, away from the body)
+ // tummy down, it tucks its head in: the shoulders come up under the head by TUCK (the head itself sits back only a third of that), bowed (BOW) so we see
+ // more of its crown and only its brow and eyes peek up at us; the body is stretched that much longer (the back less), so it still fills the cells
+ if(!up){q[I.hd]-=cx*TUCK*.35;q[I.hd+1]-=cz*TUCK*.35;for(let i=0;i<4;i++){const k=TUCK*[1,.6,.3,.1][i];q[i*2]+=cx*k;q[i*2+1]+=cz*k;}q[I.hd+4]+=BOW;sp[0]=[q[0],q[1]];sp[1]=[q[2],q[3]];}
  // tummy down, the front paws come out under its chin (or either side of the book it reads), wherever its head lies: aimed from the shoulder at that spot
- const cx=Math.sin(out),cz=-Math.cos(out),book=K.read&&!up
  const C=book?[q[I.hd]+cx*.5,q[I.hd+1]+cz*.5]:[q[I.hd]+cx*(.22*K.hs),q[I.hd+1]+cz*(.22*K.hs)],side=book?.12:.18;
  // (k: the side the leg grows from, the body being turned over)
  const paw=k=>{const px=C[0]+cz*side*k-sp[0][0],pz=C[1]-cx*side*k-sp[0][1];return[Math.atan2(pz,px)/D,0,Math.min(1.6,Math.max(.7,Math.hypot(px,pz)*1.45)),0,k*60];};
