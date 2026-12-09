@@ -8,6 +8,8 @@ import * as Cushion from './cushion.js';
 import {buildRoom,puffGeo,rugGeo,rugTex} from './room.js';
 
 const SURFACE={floor:-.05,board:.1225};
+// Held, a cat rides low over the rug (HOLD), and the camera's slant (CAM: up, back) is undone so it is seen right over the cells it would take.
+const HOLD=.42,UNDER=.58,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
 const support=c=>c.placed?SURFACE.board:SURFACE.floor;
 const $=s=>document.querySelector(s),canvas=$('#scene'),now=()=>performance.now()/1000;
 const phone=matchMedia('(pointer:coarse)').matches;
@@ -66,13 +68,13 @@ function layout(){const r=canvas.getBoundingClientRect(),aspect=r.width?r.width/
 const plan=()=>slots.join(';');
 function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;const aspect=r.width/r.height,old=plan();layout();
  const b=bounds,span=reach(b,aspect)/view.k,cx=view.k===1?(b.x0+b.x1)/2:view.x,cz=view.k===1?(b.z0+b.z1)/2:view.z;
- Object.assign(camera,{left:-span,right:span,top:span/aspect,bottom:-span/aspect});camera.position.set(cx,24,cz+5.9);camera.lookAt(cx,0,cz);camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);
+ Object.assign(camera,{left:-span,right:span,top:span/aspect,bottom:-span/aspect});camera.position.set(cx,CAM[0],cz+CAM[1]);camera.lookAt(cx,0,cz);camera.updateProjectionMatrix();renderer.setSize(r.width,r.height,false);
  room.place({x0:cx-span,x1:cx+span,z0:cz-span/aspect+.4,z1:cz+span/aspect+.6},{x0:origin.x-.75,x1:-origin.x+.75,z0:origin.z-.75,z1:-origin.z+.75}); // what the camera shows, and the rug (things go round it, not over the cats)
  if(ready&&plan()!==old){layMats();cats.forEach(c=>{if(c.fly?.home)c.fly.to.copy(homeAt(c));else if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
 // a little blanket on the floor for each waiting cat, so nobody naps on bare boards
 function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:room.theme.mats[c.k%5]},false);
   m.scale.set(w/2+.16,.03,h/2+.16);m.position.set(s[0]+w/2,-.065,s[1]+h/2);m.rotation.y=[.06,-.05,.04,-.07,.05][c.k%5];mats.add(m);});}
-function home(c){c.turns=c.homeTurns;if(c.m!==c.homeM)setMirror(c,c.homeM);c.cells=lay(c.base,c.m,c.turns);orient(c);c.root.position.copy(homeAt(c));}
+function home(c){c.turns=c.homeTurns;if(c.m!==c.homeM)setMirror(c,c.homeM);c.cells=lay(c.base,c.m,c.turns);orient(c);c.root.position.copy(homeAt(c));c.lean=0;}
 // Back to its own blanket, turned (and flipped) the way it is now. The blankets and the waiting line stay as they are.
 function goHome(c,h){c.homeTurns=c.turns;c.homeM=c.m;fly(c,homeAt(c),h);c.fly.home=true;}
 function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!cats.some(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>o.gx+u===x+a&&o.gz+v===y+b)));}
@@ -81,7 +83,7 @@ function clearGroup(g){while(g.children.length){const m=g.children.pop();m.trave
 function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{if(o.isMesh&&!c.cushion)o.geometry.dispose();if(o.material)o.material.dispose();});c.ftex?.dispose();c.emote?.material.map.dispose();}
  cats=[];const list=$('#cat-buttons');list.replaceChildren();
  levels[level].pieces.forEach((id,k)=>{const p=pieceById[id],c=makeBody(p);
-  Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,shiftX:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
+  Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,shiftX:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0,lean:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
   const b=document.createElement('button');b.textContent=p.name;b.style.setProperty('--cat',p.color);b.onclick=()=>select(c);list.append(b);});}
 function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#celebration').hidden=true;const l=levels[level];
  $('#level-number').textContent=`${String(level+1).padStart(2,'0')} / ${levels.length}`;$('#level-number').dataset.done=isDone(l);$('#level-tier').textContent=TIERS[l.tier];$('#level-tier').dataset.tier=l.tier;$('#level-title').textContent=l.name;
@@ -116,19 +118,31 @@ function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.lengt
   $('#celebration h2').textContent=last?'오늘의 낮잠 자리를 모두 채웠어요!':'모두의 낮잠 자리 완성!';$('#next').textContent=last?'목차 보기':'다음 낮잠 자리 →';$('#celebration').hidden=false;sound('clear');}
  else if(!done)$('#celebration').hidden=true;}
 function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.clone());drag={c,start,local,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,m:c.m,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position),px:c.root.position.x,pz:c.root.position.z,rx:0,rz:0};press(c,local);sound('press',c.id);}
-function raise(){if(!drag.moved){drag.moved=true;document.body.classList.add("holding");drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);sound('pick',drag.c.id);update();}}
+function raise(){if(!drag.moved){drag.moved=true;if(drag.up){drag.offset.z+=drag.up;drag.pz-=drag.up;drag.rz+=drag.up;} // a finger: the cat slides up out from under it
+ document.body.classList.add("holding");drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);sound('pick',drag.c.id);update();}}
+// Under the outline, the cells it would take glow on the rug itself: one soft shape with a halo spilling out past it, so it shows all round the cat held
+// over it (and round a finger). Painted again only when the shape or the colour changes; it breathes a little (frame()).
+const glow=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));glow.visible=false;scene.add(glow);
+function paintGlow(cells,valid){const k=cells.join(';')+valid;if(glow.userData.k===k)return;glow.userData.k=k;
+ const S=48,P=.95,[w,h]=size(cells),cv=document.createElement('canvas'),g=cv.getContext('2d'),col=valid?'60,214,40':'255,70,50',far=1e4,shape=dx=>{g.beginPath();for(const [x,z] of cells)g.rect((x+P)*S+dx,(z+P)*S,S,S);};
+ cv.width=(w+2*P)*S;cv.height=(h+2*P)*S;g.shadowColor=`rgb(${col})`;g.shadowBlur=S*.55;g.shadowOffsetX=far;g.fillStyle='#000';for(let n=0;n<5;n++){shape(-far);g.fill();} // drawn off the canvas: only its blurred shadow lands, a halo
+ g.shadowColor='transparent';g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.4)';shape(0);g.fill(); // the cells themselves a little lighter than the edge, the rug showing through
+ g.globalCompositeOperation='source-over';g.strokeStyle=valid?'#eaffd0':'#ffe2d8';g.lineWidth=S*.07;g.lineJoin='round';const has=new Set(cells.map(v=>v.join()));g.beginPath(); // and a bright line round the edge, a lit tube
+ for(const [x,z] of cells)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(!has.has([x+dx,z+dz].join())){const cx=(x+P+.5+dx*.5)*S,cz=(z+P+.5+dz*.5)*S,hx=dz?S*.5:0,hz=dx?S*.5:0;g.moveTo(cx-hx,cz-hz);g.lineTo(cx+hx,cz+hz);}g.stroke();
+ glow.material.map?.dispose();glow.material.map=new T.CanvasTexture(cv);glow.material.map.colorSpace=T.SRGBColorSpace;glow.material.needsUpdate=true;glow.scale.set(w+2*P,1,h+2*P);}
 const offRug=(c,gx,gz)=>c.cells.every(([a,b])=>!rug.has(key(gx+a,gz+b)));
 // Outline of the cells the held cat would take: green when it fits there. Off the rug altogether there is nothing to outline: letting go sends it home.
-function ghost(){clearGroup(preview);if(!drag?.moved)return;const c=drag.c;drag.gx=Math.round(drag.px-origin.x);drag.gz=Math.round(drag.pz-origin.z);const valid=fits(c,drag.gx,drag.gz),has=new Set(c.cells.map(v=>key(...v))),off=offRug(c,drag.gx,drag.gz);
+function ghost(){clearGroup(preview);glow.visible=false;if(!drag?.moved)return;const c=drag.c;drag.gx=Math.round(drag.px-origin.x);drag.gz=Math.round(drag.pz-origin.z);const valid=fits(c,drag.gx,drag.gz),has=new Set(c.cells.map(v=>key(...v))),off=offRug(c,drag.gx,drag.gz);
  if(off!==!!drag.off){drag.off=off;$('#status').textContent=off?`여기서 놓으면 ${ga(c.name)} 자기 담요로 돌아가요.`:(phone?'든 채로 다른 손가락으로 톡: 돌리기 · 쓱 밀기: 뒤집기':'든 채로 R: 돌리기 · F 또는 오른쪽 클릭: 뒤집기');}
  const mat=new T.MeshBasicMaterial({color:valid?'#58b946':'#e77b6c',toneMapped:false});
- if(!off)for(const [x,z] of c.cells)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(!has.has(key(x+dx,z+dz))){const e=new T.Mesh(new T.BoxGeometry(dx?.09:1.06,.03,dz?.09:1.06),mat);e.position.set(origin.x+drag.gx+x+.5+dx*.5,.2,origin.z+drag.gz+z+.5+dz*.5);preview.add(e);}
+ if(!off){for(const [x,z] of c.cells)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(!has.has(key(x+dx,z+dz))){const e=new T.Mesh(new T.BoxGeometry(dx?.11:1.11,.03,dz?.11:1.11),mat);e.position.set(origin.x+drag.gx+x+.5+dx*.5,SURFACE.board+.02,origin.z+drag.gz+z+.5+dz*.5);preview.add(e);}
+  paintGlow(c.cells,valid);const [w,h]=size(c.cells);glow.position.set(origin.x+drag.gx+w/2,SURFACE.board+.01,origin.z+drag.gz+h/2);glow.visible=true;}
  // A napping cat notices who is hovering over it, and the one being carried notices back.
  const o=valid?null:cats.find(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>c.cells.some(([x,z])=>o.gx+u===drag.gx+x&&o.gz+v===drag.gz+z)));
  if(o!==drag.over){if(drag.over)hover(drag.over,null);c.over=null;drag.over=o;if(o){hover(o,c);$('#status').textContent=NAGS[o.id];}}}
 function fly(c,to,h,quiet){c.fly={from:c.root.position.clone(),to,t0:now(),h,quiet};}
-function finish(cancel=false){if(!drag)return;document.body.classList.remove("holding");const {c,old,moved,over,gx,gz}=drag;drag=null;clearGroup(preview);unpress(c);if(over)hover(over,null);c.over=null;
- if(moved&&!cancel&&fits(c,gx,gz)){c.placed=true;c.gx=gx;c.gz=gz;c.root.position.x=origin.x+c.gx;c.root.position.z=origin.z+c.gz;land(c);
+function finish(cancel=false){if(!drag)return;document.body.classList.remove("holding");const {c,old,moved,over,gx,gz}=drag;drag=null;clearGroup(preview);glow.visible=false;c.bump=null;unpress(c);if(over)hover(over,null);c.over=null;
+ if(moved&&!cancel&&fits(c,gx,gz)){c.placed=true;c.gx=gx;c.gz=gz;c.root.position.x=origin.x+c.gx;c.root.position.z=origin.z+c.gz+c.lean;land(c);
   $('#status').textContent=c.name+'의 낮잠 자리를 찾았어요.';sound('place',c.id);for(const o of cats)if(o!==c&&o.placed){o.wob=.7;o.sqv=1.5;if(o.id===2)o.startle=.8;}}
  else if(moved&&!cancel&&!over&&offRug(c,gx,gz)){ // let go off the rug: back to its own blanket, turned as it is, whether it came from there or from the rug
   c.placed=false;goHome(c,.8);$('#status').textContent=`${ga(c.name)} 자기 담요로 돌아갔어요.`;}
@@ -144,6 +158,7 @@ function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c
 function flip(vertical=false){if(!selected||selected.fly)return;const c=selected,old=c.cells,m=1-c.m,k=((vertical?6:4)-c.turns)%4;c.cells=lay(c.base,m,k);
  if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=k;setMirror(c,m,(k&1)!==+vertical?size(c.base)[1]/2:null);orient(c);if(!c.selfMirror){c.wob=1.3;c.sqv=-3;}ghost();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
 // ---- input: one pointer drags (mouse or finger); a second finger tapping while you hold a cat turns it. A cat already on the rug is picked up the same way.
+const LIFT_PX=64; // how far above a finger the held cat rides, in CSS pixels, so the finger does not hide it or its outline
 const gaze=new T.Vector3(),ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.55);let pid=null,hasGaze=false;
 function pointer(e){const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,camera);}
 // Two hands on a phone: while one finger holds a cat, another finger anywhere (the room, the header, the buttons) does one thing per touch:
@@ -159,7 +174,8 @@ window.addEventListener('pointerup',lift2,true);window.addEventListener('pointer
 document.addEventListener('touchstart',e=>{if(drag&&e.touches.length>1)e.preventDefault();},{passive:false});
 canvas.onpointerdown=e=>{if(!ready||drag||(e.pointerType==='mouse'&&e.button!==0))return;pointer(e);
  const hit=ray.intersectObjects(cats.filter(c=>!c.fly).map(c=>c.model),true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.cat)o=o.parent;const c=o.userData.cat;
- pid=e.pointerId;begin(c,hit.point,{x:e.clientX,y:e.clientY});const p=ray.ray.intersectPlane(plane,new T.Vector3());drag.offset=p.clone().sub(c.root.position);canvas.setPointerCapture(e.pointerId);};
+ pid=e.pointerId;begin(c,hit.point,{x:e.clientX,y:e.clientY});const p=ray.ray.intersectPlane(plane,new T.Vector3());drag.offset=p.clone().sub(c.root.position);
+ if(e.pointerType!=='mouse')drag.up=LIFT_PX*(camera.right-camera.left)/canvas.getBoundingClientRect().width*Math.hypot(...CAM)/CAM[0];canvas.setPointerCapture(e.pointerId);};
 window.addEventListener('pointermove',e=>{if(drag&&e.pointerId!==pid)return;pointer(e);ray.ray.intersectPlane(plane,gaze);hasGaze=true;if(!drag?.start)return;
  if(drag.moved||Math.hypot(e.clientX-drag.start.x,e.clientY-drag.start.y)>(e.pointerType==='mouse'?7:12)){raise();const p=ray.ray.intersectPlane(plane,new T.Vector3());drag.px=p.x-drag.offset.x;drag.pz=p.z-drag.offset.z;ghost();}});
 // moves and the release are heard on the window, so a cat carried past the edge of the room and let go there still lands
@@ -215,23 +231,24 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
  last=ms;shared.uT.value=t;
  if(ready){if(!pinned&&++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
   for(const c of cats){turning(c);
-   if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;if(k>=1){const q=c.fly.quiet;c.fly=null;orient(c);land(c);if(!q)sound('drop',c.id);}}
-   else{const held=drag?.c===c&&drag.moved,ty=held?1.35:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
-    if(held){let tx=0,tz=0;const o=drag.over;
-     if(o){ // step aside just far enough that the cat underneath keeps its face in view, ending up nose to nose with it
-      o.model.localToWorld(_p.set(o.A[10],0,o.A[11]));const pts=[[c.A[10],c.A[11]],[c.A[4],c.A[5]],[c.A[8],c.A[9]]].map(([x,z])=>{const w=c.model.localToWorld(_q.set(x,0,z));return[w.x-drag.rx,w.z-drag.rz];}),faces=cats.filter(q=>q!==c&&q.placed).map(q=>{const w=q.model.localToWorld(_q.set(q.A[10],0,q.A[11]));return[w.x,w.z,q===o?4:2];});let best=1e9; // its face above all, but not by hiding a neighbour's
-      for(let k=0;k<12;k++)for(const m of [0,.7,1.1,1.5,2]){const sx=Math.cos(k*.5236)*m,sz=Math.sin(k*.5236)*m;let cost=m*.35+.3*Math.hypot(pts[0][0]+sx-_p.x,pts[0][1]+sz-_p.z)+Math.max(0,-sz)*.5;for(const p of pts)for(const f of faces)cost+=f[2]*Math.max(0,1.05-Math.hypot(p[0]+sx-f[0],p[1]+sz-f[1]));if(cost<best-1e-6){best=cost;tx=sx;tz=sz;}}}
-     drag.rx+=(tx-drag.rx)*Math.min(1,dt*9);drag.rz+=(tz-drag.rz)*Math.min(1,dt*9);c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz;}}
+   if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;c.lean=0;if(k>=1){const q=c.fly.quiet;c.fly=null;orient(c);land(c);if(!q)sound('drop',c.id);}}
+   else{const held=drag?.c===c&&drag.moved,ty=held?SURFACE.board+HOLD:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
+    const lean=Math.max(0,c.ry-(held?SURFACE.board:support(c)))*SLANT; // pushed back by as much as it is raised, so from the slanted camera it is seen right over its cells
+    if(held){ // it stays right over the cells it would take; where they are taken, it rides up over whoever lies there
+     if(!c.cushion){const pts=[];for(const o of cats)if(o!==c&&o.placed)for(const [u,v] of o.cells){c.model.worldToLocal(_q.set(origin.x+o.gx+u+.5,0,origin.z+o.gz+v+.5));pts.push(_q.x,_q.z);}
+      c.bump={pts,h:SURFACE.board+UNDER-c.ry};} // the cells others lie on, in its own frame: the part of it over them rides up over their backs (cats.js)
+     drag.rx-=drag.rx*Math.min(1,dt*9);drag.rz-=drag.rz*Math.min(1,dt*9); // (a finger's slide up out from under it, eased)
+     c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz+lean;}else c.root.position.z+=lean-c.lean;c.lean=lean;}
    env.gaze=hasGaze?gaze:null;env.look=drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null;
    env.floor=support(c);tick(c,t,dt,env);}
-  room.update(t);}
+  if(glow.visible)glow.material.opacity=.8+.2*Math.sin(t*5.5);room.update(t);}
  renderer.render(scene,camera);requestAnimationFrame(frame);}
 applyQuality();requestAnimationFrame(frame);
 init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. node serve.cjs로 실행해 주세요.';console.error(e);});
 // Read-only QA measurements and projections; input tests still use real mouse/keyboard events.
 // targets(): how each cat lies in one way of filling the rug — {cells, m: flipped, k: quarter turns} (the same solver as scripts/check-levels.mjs).
 const targets=()=>{const sol=solveRug(levels[level],1).first;return cats.map(c=>sol.find(p=>p.piece===c.piece.id));};
-window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0,m=0){const c=cats[i];c.turns=turns;setMirror(c,m);c.cells=lay(c.base,m,turns);orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);land(c);update();},
+window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0,m=0){const c=cats[i];c.turns=turns;setMirror(c,m);c.cells=lay(c.base,m,turns);orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);c.lean=0;land(c);update();},
  solve(){targets().forEach((t,i)=>this.put(i,Math.min(...t.cells.map(v=>v[0])),Math.min(...t.cells.map(v=>v[1])),t.k,t.m));},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get stage(){return stage},get run(){return run},get total(){return allowed.size},get portrait(){return portrait},get quality(){return quality},get models(){return Object.keys(models).map(Number)},get room(){return room.theme.name},get calls(){return renderer.info.render.calls},get bounds(){return bounds},targets,load,select,turn,flip,fits,get cleared(){return [...cleared]},rugKey,slot:k=>slots[k],blanket:c=>{const s=slots[c.k],m=homeSize(c)[0];return[s[0],s[1],s[0]+m,s[1]+m];},openStages,
  project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
  world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};

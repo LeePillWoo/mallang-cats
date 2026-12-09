@@ -161,7 +161,7 @@ export function makeCat(gltf,id,mir=false){
  for(const n of ['body','clothes','tuft','tail'])if(parts[n]){const o=parts[n],par=o.geometry.attributes[Object.keys(o.geometry.attributes).find(a=>/param/i.test(a))].array,k=par.length/3,sn=new Float32Array(k),cs=new Float32Array(k);
   for(let i=0;i<k;i++){sn[i]=Math.sin(par[i*3+1]);cs[i]=Math.cos(par[i*3+1]);}o.frustumCulled=false;o.geometry.boundingBox=null;for(const ch of o.children)ch.frustumCulled=false;model.add(o);(n==='tail'?c:c.skins)[n==='tail'?'tail':c.skins.length]={mesh:o,par,sn,cs,cells:n==='clothes'||n==='tuft',body:n==='body',neck:n==='clothes'&&id>=2&&!K.loose};}
  c.tr0=(parts.body.userData.tail_r||.1)*(K.tw||1);
- c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.py=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);
+ c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.py=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);c.hb=new Float32Array(NS);
  c.lie0=K.lie;c.lieM=mirrored(K.lie,K.w);c.lie=c.lie0;c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);K.at.forEach((v,i)=>c.legs[i][i<2?'cl':'u']=v);if(mir)mirror(c,true);
  c.whisk=parts.whiskers;c.body=new T.Group();c.body.matrixAutoUpdate=false;for(const o of [...model.children])c.body.add(o);model.add(c.body); // everything it is made of hangs in one frame, which mirror() swings over
  const ec=document.createElement('canvas');ec.width=ec.height=128;c.ectx=ec.getContext('2d');c.emote=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(ec),transparent:true,depthTest:false,toneMapped:false}));c.emote.renderOrder=9;c.emote.visible=false;root.add(c.emote);
@@ -177,7 +177,7 @@ export function mirror(c,on,zc){on=!!on;if(on===!!c.mir)return;c.mir=on;c.lie=on
 
 // Body surface point at spine distance l (cells), angle (sin,cos) around, `off` above the skin. Mirrors Soft.sec in build_soft.py.
 function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=uu<0?0:uu>1?1:uu;const f=uu*(NS-1),i=Math.min(NS-2,f|0),r=f-i,pf=c.prof,e=uu>=1?i+1:i;
- const tx=c.tx[i]+(c.tx[i+1]-c.tx[i])*r,tz=c.tz[i]+(c.tz[i+1]-c.tz[i])*r,g=c.pr*Math.exp(-(((l-c.prL)/.42)**2)),hm=c.hm*(1-.42*g),wm=c.wm*(1+.2*g)*(1+(c.fb-1)*uu*uu*(3-2*uu));
+ const tx=c.tx[i]+(c.tx[i+1]-c.tx[i])*r,tz=c.tz[i]+(c.tz[i+1]-c.tz[i])*r,g=c.pr*Math.exp(-(((l-c.prL)/.42)**2)),hb=c.hb[i]+(c.hb[i+1]-c.hb[i])*r,hm=c.hm*(1-.42*g)*(1+.3*hb),wm=c.wm*(1+.2*g)*(1+.16*hb)*(1+(c.fb-1)*uu*uu*(3-2*uu));
  // the rounded shoulders and rump keep their own length however long or short the body is, so the ends stay round instead of squashing flat
  const ll=uu*L,cf=c.capF,cb=c.capB,pu=(ll<cf?.12*ll/cf:ll>L-cb?.84+.16*(ll-L+cb)/cb:.12+.72*(ll-cf)/(L-cf-cb))*(c.PN-1),j=Math.min(c.PN-2,pu|0),q=pu-j;
  const a=(pf[j*3]+(pf[j*3+3]-pf[j*3])*q)*wm,h=(pf[j*3+1]+(pf[j*3+4]-pf[j*3+1])*q)*hm,lift=(pf[j*3+2]+(pf[j*3+5]-pf[j*3+2])*q)*hm;
@@ -203,7 +203,7 @@ const nearest=(c,x,z)=>{let best=0,bd=1e9;for(let i=0;i<NS;i++){const d=Math.hyp
 export function lift(c,at){let b=5;if(at&&Math.hypot(at.x-c.A[I.hd],at.z-c.A[I.hd+1])<.5){b=0;c.gx=c.A[I.hd];c.gz=c.A[I.hd+1];}else{if(at)b=nearest(c,at.x,at.z);c.gx=c.px[b];c.gz=c.pz[b];}
  c.prL=(c.L||0)*b/(NS-1);c.held=true;c.G=hang(c);
  c.sqv=-2.5;c.alert=c.t+99;c.wob=1;if(c.b!==1)say(c,['?','','!','?','note','zzz'][c.b],1.2);for(const o of c.outlines)o.material.uniforms.uFlat.value.set(1,1,1);}
-export function land(c,hard=true){c.held=false;c.G=c.lie;c.alert=c.t+(c.b===1?1.5:c.b===5?2.5:5);c.land=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
+export function land(c,hard=true){c.held=false;c.bump=null;c.G=c.lie;c.alert=c.t+(c.b===1?1.5:c.b===5?2.5:5);c.land=c.t;if(hard){c.sqv=6.5;c.hsqv=4;c.wob=1.6;}for(const o of c.outlines)o.material.uniforms.uFlat.value.set(INKL.r,INKL.g,INKL.b);}
 export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(Math.hypot(local.x-h[I.hd],local.z-h[I.hd+1])<.5){c.hsqT=1;c.prT=0;}else{c.prL=c.L*nearest(c,local.x,local.z)/(NS-1);c.prT=1;}
  if(!c.poked){c.poked=true;c.alert=c.t+(c.b===1?1.2:c.b===5?2:4);c.startle=c.b===2?1:.5;if(c.b===2)say(c,'!',.9);}}
 export function unpress(c){c.prT=c.hsqT=0;c.poked=false;}
@@ -284,8 +284,12 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  // -- the head never leaves the shoulders, whatever the springs and the acting did
  {const dx=A[hx]-A[0],dz=A[hx+1]-A[1],d=Math.hypot(dx,dz),m=.6*HS;if(d>m){A[hx]=A[0]+dx*m/d;A[hx+1]=A[1]+dz*m/d;}}
  // -- rebuild body, clothes, tail from the spine. In the hand the grip is drawn up a little and the rest sags from it by its weight.
- const L=c.L=spine(c,A),pinch=Math.max(0,-c.pr)*.3,yo=(x,z)=>{const d=Math.hypot(x-c.gx,z-c.gz);return pinch*Math.exp(-d*d*4)-c.sag*Math.min(1,d/1.5)**1.5;};
- for(let i=0;i<NS;i++)c.py[i]=yo(c.px[i],c.pz[i]);A[hx+2]+=yo(A[hx],A[hx+1]);A[I.pr+2]+=yo(A[I.pr],A[I.pr+1])+pinch*.6;for(let i=1;i<5;i++)A[I.tl+i*3+2]+=yo(A[I.tl+i*3],A[I.tl+i*3+1]);c.capF=Math.min(.25*L,.24*c.wm);c.capB=Math.min(.45*L,.44*c.wm*c.fb);const ck=Math.min(1,Math.max(.5,L/1.6)); // clothes shrink along a short (loafed) body instead of swallowing it
+ // Held over cats lying on the rug (c.bump: their cells' centres in its own frame, and how high their backs come), the part of it over them is raised onto them,
+ // smoothly — a soft hump that slides along as it is carried — and the rest still hangs low.
+ const bm=c.held&&c.bump,hump=(x,z)=>{let f=0;const P=bm.pts;for(let i=0;i<P.length;i+=2){const e=Math.max(Math.abs(x-P[i]),Math.abs(z-P[i+1]));if(e<.95){const s=Math.min(1,(.95-e)/.6);f=Math.max(f,s*s*(3-2*s));}}return f;};
+ const L=c.L=spine(c,A),pinch=Math.max(0,-c.pr)*.3,yo=(x,z)=>{const d=Math.hypot(x-c.gx,z-c.gz),y=pinch*Math.exp(-d*d*4)-c.sag*Math.min(1,d/1.5)**1.5;return bm?y+Math.max(0,bm.h-y)*hump(x,z):y;};
+ for(let i=0;i<NS;i++){c.py[i]=yo(c.px[i],c.pz[i]);c.hb[i]=bm?hump(c.px[i],c.pz[i]):0;} // and plumps up there, rounder, so the hump reads from above too
+ A[hx+2]+=yo(A[hx],A[hx+1]);A[I.pr+2]+=yo(A[I.pr],A[I.pr+1])+pinch*.6;for(let i=1;i<5;i++)A[I.tl+i*3+2]+=yo(A[I.tl+i*3],A[I.tl+i*3+1]);c.capF=Math.min(.25*L,.24*c.wm);c.capB=Math.min(.45*L,.44*c.wm*c.fb);const ck=Math.min(1,Math.max(.5,L/1.6)); // clothes shrink along a short (loafed) body instead of swallowing it
  for(const m of c.skins){const P=m.par,pos=m.mesh.geometry.attributes.position,B=pos.array,k=P.length/3;for(let i=0;i<k;i++){sk(c,m.cells?P[i*3]*ck:P[i*3]*L,L,m.sn[i],m.cs[i],P[i*3+2],_o,m.neck);B[i*3]=_o[0];B[i*3+1]=_o[1];B[i*3+2]=_o[2];}
   if(m.body&&Math.abs(L-c.lastL)>.02){const uv=m.mesh.geometry.attributes.uv;for(let i=0;i<k;i++)uv.array[i*2]=P[i*3]*L/2;uv.needsUpdate=true;c.lastL=L;}
   if(m.body){ // the neck: the front ring of the body is carried up into the head, so there is always fur between head and shoulders
