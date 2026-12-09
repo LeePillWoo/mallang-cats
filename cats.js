@@ -134,6 +134,7 @@ function drawEmote(g,kind){g.clearRect(0,0,128,128);g.lineCap=g.lineJoin='round'
  else if(kind==='!'||kind==='?'){g.font='900 96px sans-serif';g.lineWidth=10;g.strokeStyle='#fff';g.fillStyle=kind==='!'?'#e8563f':'#e8a03f';g.strokeText(kind,44,100);g.fillText(kind,44,100);}
  else if(kind==='anger'){g.strokeStyle='#fff';g.lineWidth=20;for(const col of ['#fff','#e8463f']){g.strokeStyle=col;g.lineWidth=col==='#fff'?22:11;for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1]]){g.beginPath();g.arc(64+a*40,64+b*40,26,Math.atan2(-b,-a)-.85,Math.atan2(-b,-a)+.85);g.stroke();}}}
  else if(kind==='sweat'||kind==='tear'){g.fillStyle=kind==='tear'?'#6fbdf0':'#9fd6f5';g.strokeStyle='#fff';g.lineWidth=6;g.beginPath();g.moveTo(64,22);g.quadraticCurveTo(100,78,64,104);g.quadraticCurveTo(28,78,64,22);g.stroke();g.fill();}
+ else if(kind==='heart'){g.lineWidth=9;g.strokeStyle='#fff';g.fillStyle='#ef6f8e';g.beginPath();g.moveTo(64,108);g.bezierCurveTo(10,70,22,22,64,44);g.bezierCurveTo(106,22,118,70,64,108);g.closePath();g.stroke();g.fill();}
  else if(kind==='note'){g.font='900 84px sans-serif';g.lineWidth=9;g.strokeStyle='#fff';g.fillStyle='#e58fb0';g.strokeText('♪',34,96);g.fillText('♪',34,96);}}
 
 const cr=(a,b,c,d,u)=>.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u);
@@ -208,8 +209,11 @@ export function press(c,local){if(!local){c.prT=c.hsqT=0;return;}const h=c.A;if(
  if(!c.poked){c.poked=true;c.alert=c.t+(c.b===1?1.2:c.b===5?2:4);c.startle=c.b===2?1:.5;if(c.b===2)say(c,'!',.9);}}
 export function unpress(c){c.prT=c.hsqT=0;c.poked=false;}
 // A held cat hovers over this one: look up, ears back, puff or shrink — each in character.
-export function hover(c,by){if(c.hover===by)return;c.hover=by;if(!by)return;c.react=c.t;c.alert=c.t+6;c.startle=c.b===2?1:.4;by.over=c;by.overAt=c.t;
+// fond (social.js: they are friends): no ears back, a heart each instead.
+export function hover(c,by,fond){if(c.hover===by)return;c.hover=by;c.hoverFond=!!fond;if(!by)return;c.alert=c.t+6;by.over=c;by.overAt=c.t;if(fond){say(c,'heart',2);say(by,'heart',1.6);sound('happy',c.id);return;}c.react=c.t;c.startle=c.b===2?1:.4;
  say(c,['anger','sweat','tear','anger','note','?'][c.b],2.2);sound('dislike',c.id);say(by,by.b===4?'note':by.b===1||by.b===5?'zzz':'sweat',1.6);}
+// Watching two others play, it yawns and nods off (social.js).
+export function doze(c){c.yawn=c.t;c.yawnAt=c.t+20;sound('yawn',c.id);c.alert=0;c.asleep=true;c.next=c.t+9+Math.random()*6;NAPS.push(c.next);}
 // Someone was dropped on this cat: push them off.
 export function shove(c,by){c.shove=c.t;c.alert=c.t+6;c.hover=null;by.over=null;say(c,['anger','zzz','tear','anger','note','sweat'][c.b],1.8);sound('pop',c.id);c.wob=1.2;c.sqv=-3;}
 
@@ -239,7 +243,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  if(wasAsleep&&c.sleep<=.6&&b!==1&&b!==5&&!c.held)c.stretchAt=t;if(!awake&&t>c.yawnAt&&!c.held){c.yawn=t;c.yawnAt=t+14+Math.random()*16;sound('yawn',id);}
  if(t>c.blinkAt+.3)c.blinkAt=t+2.5+Math.random()*4;c.startle*=Math.exp(-dt*2.2);
  const yawn=Math.max(0,Math.sin(Math.PI*Math.min(1,(t-c.yawn)/1.9)))**.6*(t-c.yawn<1.9?1:0),stretch=Math.max(0,Math.sin(Math.PI*Math.min(1,(t-(c.stretchAt??-9))/1.5)))*(t-(c.stretchAt??-9)<1.5?1:0);
- const re=c.hover?Math.min(1,(t-c.react)*5):0,sh=Math.max(0,1-(t-c.shove)/.9),flail=b===1?Math.max(0,1-(t-c.shove)/2.4):0,knead=Math.max(0,1-(t-c.land)/2.5)*(c.held?0:1),ov=c.over?1:0;
+ const so=c.soc,re=c.hover&&!c.hoverFond?Math.min(1,(t-c.react)*5):0,sh=Math.max(0,1-(t-c.shove)/.9),flail=b===1?Math.max(0,1-(t-c.shove)/2.4):0,knead=Math.max(0,1-(t-c.land)/2.5)*(c.held?0:1),ov=c.over?1:0;
  // -- little signs of life, one at a time and never two cats at once: an ear flicks, the whiskers twitch, the tail tip swishes, paws paddle the air asking to be played with
  //    (more often with the pointer near; a tummy-down cat kneads instead), and a sleeping cat now and then gives one soft shudder (half a second, a couple of slow sways of the whole body, the fur up a little). In the hand, on the rug, on its blanket alike.
  const life=LIFE[b];if(t>c.actAt){if(t-lifeAt<.45)c.actAt=t+.45;else{lifeAt=t;const z=c.sleep>.6,r=Math.random()*(z?5.5:near?13:9);c.act=z?(r<2?'ear':r<3.5?'shiver':r<4.5?'whisk':'paw'):(r<2.5?'ear':r<4.5?'whisk':r<6.5?'tail':'paw');
@@ -253,7 +257,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  const K=c.held?45:150,Kd=c.held?3.8:16; // looser and bouncier in the hand, firm on the rug
  for(let i=0;i<I.N;i++){V[i]+=(K*(G[i]-S[i])-Kd*V[i])*dt;S[i]+=V[i]*dt;}
  spring(c,'sq','sqv',0,130,5,dt);spring(c,'pr','prv',c.held?-.5:c.prT,220,13,dt);spring(c,'sag','sagv',c.held?.25:0,50,4.5,dt);spring(c,'hsq','hsqv',c.hsqT,200,11,dt); // held: pinched up at the grip instead of pressed in
- spring(c,'puff','puffv',re*(b===2?-.7:b===1?.35:b===5?.2:1)+sh*.5+c.shiv*.18,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
+ spring(c,'puff','puffv',re*(b===2?-.7:b===1?.35:b===5?.2:1)+sh*.5+c.shiv*.18+(so?.squirm||0)*.3,120,12,dt);c.wob*=Math.exp(-dt*2.6);c.sq=Math.max(-.5,Math.min(.6,c.sq));
  const br=Math.sin(t*(1.9-.9*c.sleep)+id*2),trem=(b===2?(re+c.startle*.6+(c.held?.5:0)):0)*Math.sin(t*47)*.012;
  c.hm=(1-.4*c.sq+.2*c.puff+.045*br)*(1-.1*stretch)*S[I.tall];c.wm=S[I.fat]*(1+.26*c.sq+.17*c.puff+.012*br);c.fb=S[I.fb];
  A.set(S);
@@ -262,7 +266,7 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  const hy0=S[hx+3],lkx=gx-S[hx],lkz=gz-S[hx+1],rgt=Math.tanh((lkx*Math.cos(hy0)+lkz*Math.sin(hy0))*.5),up=Math.tanh((lkx*Math.sin(hy0)-lkz*Math.cos(hy0))*.5);
  const curious=(1-c.sleep)*(b===0?1:b===4?.8:b===2?.35:.15)*(c.held?0:1);
  A[hx]+=trem;A[hx+2]+=.012*br+re*.16+sh*.1+c.startle*.05*(b===2?2:1)+yawn*.03;A[hx+3]+=(b===4?Math.sin(t*1.3)*.1*(1-c.sleep):0)+(b===0&&sh?Math.sin(t*30)*.08:0);
- {const la=Math.max(curious*.8,re,ov)*.3;A[hx+4]-=up*la;A[hx+5]-=rgt*la;}
+ {const la=Math.max(curious*.8,re,ov,so?.look?1.5:0)*.3;A[hx+4]-=up*la;A[hx+5]-=rgt*la;}
  A[hx+4]+=-yawn*.28+stretch*.15-c.sleep*.05;A[hx+5]+=(b===4?Math.sin(t*.9+1)*.12:Math.sin(t*.5+id)*.03)*(1-c.sleep);
  for(let i=0;i<4;i++){const j=I.lg+i*5,front=i<2,s=i%2?1:-1;let yaw=0,lf=0,len=stretch*.3;
   if(b===2&&front){const k=Math.max(c.startle,re,c.held?.7:0);yaw+=s*k*.22;len-=k*.06;} // clutching the end of her scarf tighter when frightened
@@ -275,6 +279,16 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
    if(sh&&front){const k=Math.sin((1-sh)*Math.PI*(b===4?3:b===0?5:1));if(b===3&&i===1||b===4||b===0){yaw+=s*-k*.9;lf+=Math.abs(k)*.5;len+=Math.abs(k)*.35;}}
    if(flail){yaw+=Math.sin(t*15+i*1.9)*.45*flail;lf+=(.5+.5*Math.sin(t*12+i*2.3))*.45*flail;}} // 모카 kicks and paddles all four paws, short strokes back and forth
   A[j]+=yaw;A[j+1]+=lf;A[j+2]+=len;}
+ // -- reaching for a neighbour (social.js: c.soc.paw, a point in the world, and how): the front paw nearer it turns that way, the other one less (a hug or a dangle: both)
+ if(so?.paw&&so.mode){c.model.worldToLocal(_v.copy(so.paw));const m=so.mode,r=[0,1].map(i=>{const d=Math.atan2(_v.z-c.pz[3],_v.x-c.px[3])-A[I.lg+i*5];return Math.atan2(Math.sin(d),Math.cos(d));}),near=Math.abs(r[0])<Math.abs(r[1])?0:1;
+  for(let i=0;i<2;i++){const j=I.lg+i*5,w=i===near?.9:m==='hug'||m==='dangle'?.8:.35;let lf=0,len=0,yw=0;
+   if(m==='tickle'){lf=.25+.2*Math.sin(t*20+i);yw=Math.sin(t*17+i)*.14;len=.22;}            // quick little wiggles
+   else if(m==='swat'){const k=Math.max(0,Math.sin(t*8+i*1.7))**4;lf=.12+.65*k;len=.38*k;}    // up and a smack
+   else if(m==='hug'){lf=.15+Math.sin(t*2+i)*.04;len=.3;}                                     // reached round and held
+   else if(m==='dangle'){lf=.05+.22*(.5+.5*Math.sin(t*4.5+i*2));len=.3;yw=Math.sin(t*4+i)*.18;} // reaching after, limp
+   else if(m==='bat'){lf=.2+.3*Math.max(0,Math.sin(t*9+i*Math.PI));len=.2;}                  // patting a toy
+   A[j]+=(r[i]+yw)*w;A[j+1]+=lf*w;A[j+2]+=len*w;}}
+ if(so?.squirm){A[I.rl]+=Math.sin(t*13)*.2*so.squirm;A[I.rl+1]+=Math.sin(t*13-.7)*.16*so.squirm;} // tickled and loving it: wriggling
  if(flail){A[I.rl]+=Math.sin(t*10)*.35*flail;A[I.rl+1]+=Math.sin(t*10-.8)*.3*flail;} // and squirms, rocking a little from side to side
  // -- joints: each one moves only so far from its pose, whatever the acting above adds up to, so no leg, head or body can swing right round
  for(const [k,r] of JOINTS)A[k]=Math.max(S[k]-r,Math.min(S[k]+r,A[k]));
@@ -335,12 +349,16 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   if(yawn>.15){f.open=0;f.shut='tight';f.mouth='yawn';}
   if(c.startle>.35){f.open=1.2;f.pupil=.6;f.mouth='o';}
   if(c.held){if(b===0){f.open=1.15;f.mouth='o';}else if(b===1){f.open=.3;f.mouth='flat';}else if(b===2){f.open=1.2;f.pupil=.7;f.tear=1;f.mouth='wavy';}else if(b===3){f.open=.36;f.brow=2;f.mouth='flat';}else if(b===5){f.open=0;f.mouth='wavy';}else{f.open=0;f.shut='happy';f.mouth='grin';}} // 민트 sleeps on in the hand, mumbling
-  if(ov){f.open=b===1||b===5?.3:1.15;f.pupil=.75;f.mouth=b===4?'grin':b===2?'wavy':'o';f.tear=b===2?1:0;f.brow=b===3?0:1;}
+  const fk=so?.face||(c.hover&&c.hoverFond?'content':c.over?.hoverFond?'happy':null); // with a neighbour (social.js), or held over a friend
+  if(fk==='grin'){f.open=1;f.mouth='grin';f.brow=0;}else if(fk==='happy'){f.open=0;f.shut='happy';f.mouth='grin';f.blush=1;}else if(fk==='content'){f.open=0;f.shut='happy';f.mouth='w';f.blush=1;}
+  else if(fk==='sulk'){f.open=.35;f.brow=1;f.mouth='frown';f.tear=b===2?1:0;}else if(fk==='sad'){f.open=1;f.pupil=.8;f.brow=1;f.mouth='wavy';f.tear=1;}else if(fk==='angry'){f.open=1;f.brow=2;f.mouth=Math.sin(t*14)>0?'hiss':'o';}
+  else if(fk==='oops'){f.open=1.15;f.brow=1;f.mouth='o';}else if(fk==='watch'){f.open=Math.max(f.open,1);f.pupil=.9;}
+  if(ov&&!c.over.hoverFond){f.open=b===1||b===5?.3:1.15;f.pupil=.75;f.mouth=b===4?'grin':b===2?'wavy':'o';f.tear=b===2?1:0;f.brow=b===3?0:1;}
   if(re||sh){if(b===0){f.open=1;f.brow=2;f.mouth=Math.sin(t*22)>0?'hiss':'o';}else if(b===1){f.open=.3;f.brow=2;f.mouth='frown';}else if(b===2){f.open=1.2;f.pupil=.7;f.tear=1;f.brow=1;f.mouth='wavy';}
    else if(b===3){f.open=.34;f.brow=2;f.mouth=sh?'hiss':'flat';}else if(b===5){f.open=.3;f.brow=1;f.mouth='wavy';}else{f.open=1;f.mouth='grin';f.brow=0;}}
-  const key=`${f.open}|${f.px}|${f.py}|${f.pupil}|${f.shut}|${f.mouth}|${f.brow}|${f.tear}`;if(key!==c.fkey){c.fkey=key;drawFace(c,f);}c.face=f;}
+  const key=`${f.open}|${f.px}|${f.py}|${f.pupil}|${f.shut}|${f.mouth}|${f.brow}|${f.tear}|${f.blush}`;if(key!==c.fkey){c.fkey=key;drawFace(c,f);}c.face=f;}
  // -- emote: Zz while asleep, otherwise whatever was last said
  {const want=t<(c.emoUntil??0)?c.emo:c.sleep>.85&&!c.held?'zzz':'';if(want!==c.emoShown){c.emoShown=want;if(want){drawEmote(c.ectx,want);c.emote.material.map.needsUpdate=true;}}
-  c.emote.visible=!!want;if(want){c.model.localToWorld(_v.set(A[hx],0,A[hx+1]));c.root.worldToLocal(_v);const z=want==='zzz',k=(t*.45+id*.3)%1;c.emote.position.set(_v.x+.42+(z?k*.12:0),1.3+(z?k*.25:Math.abs(Math.sin(t*9))*.06),_v.z-.42-(z?k*.2:0));
+  c.emote.visible=!!want;if(want){c.model.localToWorld(_v.set(A[hx],0,A[hx+1]));c.root.worldToLocal(_v);const z=want==='zzz'||want==='heart',k=(t*.45+id*.3)%1; /* Zz and hearts float up and fade, over and over */c.emote.position.set(_v.x+.42+(z?k*.12:0),1.3+(z?k*.25:Math.abs(Math.sin(t*9))*.06),_v.z-.42-(z?k*.2:0));
    c.emote.scale.setScalar(z?.5+k*.12:.5);c.emote.material.opacity=z?Math.sin(k*Math.PI)**.5:1;}}
 }

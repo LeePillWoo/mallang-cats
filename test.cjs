@@ -58,6 +58,21 @@ let ws;
   assert.equal(await ev('game.preview'),'#e77b6c','a taken spot is outlined in red');assert(await ev('game.cats[0].hover===game.cats[1]'),'the one underneath notices');await key(' ','Space');
   assert(await ev('!game.cats[1].placed&&!!game.cats[1].fly'),'overlap rejected: it bounces back');await delay(700);
   await choose(2);await key(' ','Space');await key('ArrowLeft');await key(' ','Space');assert.equal(await ev('game.cats[2].placed'),false,'half off the rug: rejected');await delay(700);}
+ // ---- Neighbours (social.js): on a filled rug the cats lying edge to edge are found. A tickle that is liked: happy faces and hearts. A toy is
+ // passed to a neighbour and comes home to its owner. Lifted out of a hug, the one left behind reaches after it, sad. Held over a friend:
+ // hearts, no ears back. (game.social.quiet keeps anything from starting by itself meanwhile.)
+ {await open('?order=list&stage=29');await ev('game.solve();game.social.quiet(true)');await delay(300);const T='performance.now()/1000';
+  const pairs=await ev('game.social.pairsNow()');assert(pairs.length>=3,'neighbours found: '+JSON.stringify(pairs));
+  assert(await ev(`game.social.play('tickle',game.cats[0],game.cats[3],${T},'like')`),'살구 and 소라 lie side by side');await delay(2400);
+  const liked=await ev('({s:game.social.state(),f:[game.cats[0].soc?.face,game.cats[3].soc?.face],e:game.cats[3].emoShown})');assert(liked.s.like&&liked.f[1]==='happy'&&liked.e==='heart','a liked tickle: '+JSON.stringify(liked));
+  await ev(`game.social.play('pass',game.cats[0],game.cats[3],${T})`);await delay(1000);assert(await ev('game.social.state().toyOut&&!game.cats[0].prop.visible'),'the yarn is out with the neighbour');
+  await delay(6200);assert(await ev('!game.social.state()&&game.cats[0].prop.visible'),'and back home with 살구 at the end');
+  await ev(`game.social.play('hug',game.cats[0],game.cats[3],${T})`);await delay(1200);await choose(3);await key(' ','Space');await delay(300);
+  const miss=await ev('({m:game.cats[0].soc?.mode,f:game.cats[0].soc?.face,held:game.cats[3].held})');assert(miss.held&&miss.m==='dangle'&&miss.f==='sad','lifted out of a hug, missed: '+JSON.stringify(miss));
+  await key('Escape');await delay(900);await choose(3);await key(' ','Space');
+  await ev('(()=>{const a=game.cats[0],b=game.cats[3],[x,z]=a.cells[0];game.carry(game.origin.x+a.gx+x-b.cells[0][0],game.origin.z+a.gz+z-b.cells[0][1]);})()');await delay(300);
+  const fond=await ev('({h:game.cats[0].hover===game.cats[3],fond:game.cats[0].hoverFond,e:game.cats[0].emoShown})');assert(fond.h&&fond.fond&&fond.e==='heart','held over a friend: '+JSON.stringify(fond));
+  await key('Escape');await delay(800);bodiesOk(await ev(BODIES));await ev('localStorage.clear()');} // (the rug filled here is not one of the finished ones counted below)
  // ---- Keyboard only: clear rugs, turning (R) and flipping (F) each cat into the cells of one way to fill the rug (?order=list plays them in
  // list order). Three easy ones, then reload: the finished ones are remembered and it opens on the first one not finished. Then two of every
  // other tier, each one's own cats, through "next"; the very hard ones are the last two, and the last leads to the stage list.

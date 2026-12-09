@@ -43,4 +43,5 @@ export function sound(type,i=0){if(muted)return;if(!ctx){ctx=new (window.AudioCo
  else if(type==='meow')voice(who+'-meow',.6,r);
  else if(type==='dislike')voice(who+'-'+DISLIKE[v],.5,(v===3?.94:1)*r);
  else if(type==='pop')play('bump',.5);
+ else if(type==='happy'){voice('trill',.4,PICK[i]*1.12,true);play('purr',.9,1,.1,false,low);} // pleased with a neighbour: a high little mrrp and a purr
  else if(type==='yawn')voice('yawn',.22,PICK[i]*.95,true);}

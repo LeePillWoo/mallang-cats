@@ -5,6 +5,7 @@ import {sound,toggleSound,setRoom} from './sound.js';
 import {shared,SUN,mesh} from './look.js';
 import * as Cats from './cats.js';
 import * as Cushion from './cushion.js';
+import * as Social from './social.js';
 import {buildRoom,puffGeo,rugGeo,rugTex} from './room.js';
 
 const SURFACE={floor:-.05,board:.1225};
@@ -26,7 +27,7 @@ let origin={x:-2.5,z:-2},cats=[],selected=null,drag=null,level=0,stage=0,run=[],
 const models={};
 // Cats with a model are drawn by cats.js, the others as cushions (cushion.js); both answer to the same calls.
 const act=c=>c.cushion?Cushion:Cats,tick=(c,...a)=>act(c).tick(c,...a),lift=(c,...a)=>act(c).lift(c,...a),land=(c,...a)=>act(c).land(c,...a),press=(c,...a)=>act(c).press(c,...a),
- unpress=c=>act(c).unpress(c),hover=(c,by)=>act(c).hover(c,by),shove=(c,by)=>act(c).shove(c,by),say=(c,...a)=>act(c).say(c,...a);
+ unpress=c=>act(c).unpress(c),hover=(c,by,fond)=>act(c).hover(c,by,fond),shove=(c,by)=>act(c).shove(c,by),say=(c,...a)=>act(c).say(c,...a);
 // The twelve-cat cats.js (makeCat(gltf,id,mirror) and mirror(c,on)) draws any cat with an assets/cat-<id>.glb. The five-cat one before it still fits
 // 살구, 모카 and 후추 (their old shapes are their pieces), lying on their cells turned and, flipped, mirrored by scale like the cushions.
 const TWELVE=typeof Cats.mirror==='function';
@@ -98,7 +99,7 @@ function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#cel
  if(R.fringe)for(let z=-M+.125;z<H+M;z+=.25)for(const s of [-1,1]){const e=edge(z,s);if(e===null)continue;const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:R.fringe},false);f.position.set(origin.x+e+s*.1,0,origin.z+z);board.add(f);}
  for(const k of allowed){const [x,z]=k.split(',').map(Number),t=mesh(PUFF,{color:R.tiles[(x+z)%2]},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
  holes.forEach(([x,z],i)=>{const n=th.nook(l.nook??(x*7+z*3+i)%3);n.scale.setScalar(1.25);n.position.set(origin.x+x+.5,SURFACE.board-.03,origin.z+z+.5);board.add(n);});
- spawn();layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent=`이 깔개는 ${cats.map(c=>c.name).join('·')} 자리예요. 끌어서 빈틈없이 눕혀 주세요.`;}
+ spawn();Social.reset(now(),{scene,status:m=>{if(!drag)$('#status').textContent=m;}});layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent=`이 깔개는 ${cats.map(c=>c.name).join('·')} 자리예요. 끌어서 빈틈없이 눕혀 주세요.`;}
 // Turn the body with its cells. A cell is a square, not a point: turned, its corner ends up on the far side of the pivot, so it is the
 // cell centres that are turned and the body is pushed back until the first of them sits at (.5,.5) again — the same thing rotate() does to c.cells.
 // smooth: the cells (and so the outline) turn at once, the body follows in a fifth of a second, swinging round the middle of its cells.
@@ -118,8 +119,9 @@ function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.lengt
   $('#celebration h2').textContent=last?'오늘의 낮잠 자리를 모두 채웠어요!':'모두의 낮잠 자리 완성!';$('#next').textContent=last?'목차 보기':'다음 낮잠 자리 →';$('#celebration').hidden=false;sound('clear');}
  else if(!done)$('#celebration').hidden=true;}
 function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.clone());drag={c,start,local,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,m:c.m,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position),px:c.root.position.x,pz:c.root.position.z,rx:0,rz:0};press(c,local);sound('press',c.id);}
-function raise(){if(!drag.moved){drag.moved=true;if(drag.up){drag.offset.z+=drag.up;drag.pz-=drag.up;drag.rz+=drag.up;} // a finger: the cat slides up out from under it
- document.body.classList.add("holding");drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);sound('pick',drag.c.id);update();}}
+function raise(){if(!drag.moved){drag.moved=true;const was=drag.c.placed;if(drag.up){drag.offset.z+=drag.up;drag.pz-=drag.up;drag.rz+=drag.up;} // a finger: the cat slides up out from under it
+ document.body.classList.add("holding");drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);if(was)Social.lifted(drag.c,now()); // its neighbours miss it, or go for it
+ sound('pick',drag.c.id);update();}}
 // Under the outline, the cells it would take glow on the rug itself: one soft shape with a halo spilling out past it, so it shows all round the cat held
 // over it (and round a finger). Painted again only when the shape or the colour changes; it breathes a little (frame()).
 const glow=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));glow.visible=false;scene.add(glow);
@@ -139,7 +141,7 @@ function ghost(){clearGroup(preview);glow.visible=false;if(!drag?.moved)return;c
   paintGlow(c.cells,valid);const [w,h]=size(c.cells);glow.position.set(origin.x+drag.gx+w/2,SURFACE.board+.01,origin.z+drag.gz+h/2);glow.visible=true;}
  // A napping cat notices who is hovering over it, and the one being carried notices back.
  const o=valid?null:cats.find(o=>o!==c&&o.placed&&o.cells.some(([u,v])=>c.cells.some(([x,z])=>o.gx+u===drag.gx+x&&o.gz+v===drag.gz+z)));
- if(o!==drag.over){if(drag.over)hover(drag.over,null);c.over=null;drag.over=o;if(o){hover(o,c);$('#status').textContent=NAGS[o.id];}}}
+ if(o!==drag.over){if(drag.over)hover(drag.over,null);c.over=null;drag.over=o;if(o){const fond=Social.friends(o,c);hover(o,c,fond);if(!fond)Social.minded(o,c,.3);$('#status').textContent=fond?`${o.name}: "어, 너구나! 그래도 여긴 내 자리야~"`:NAGS[o.id];}}}
 function fly(c,to,h,quiet){c.fly={from:c.root.position.clone(),to,t0:now(),h,quiet};}
 function finish(cancel=false){if(!drag)return;document.body.classList.remove("holding");const {c,old,moved,over,gx,gz}=drag;drag=null;clearGroup(preview);glow.visible=false;c.bump=null;unpress(c);if(over)hover(over,null);c.over=null;
  if(moved&&!cancel&&fits(c,gx,gz)){c.placed=true;c.gx=gx;c.gz=gz;c.root.position.x=origin.x+c.gx;c.root.position.z=origin.z+c.gz+c.lean;land(c);
@@ -147,7 +149,7 @@ function finish(cancel=false){if(!drag)return;document.body.classList.remove("ho
  else if(moved&&!cancel&&!over&&offRug(c,gx,gz)){ // let go off the rug: back to its own blanket, turned as it is, whether it came from there or from the rug
   c.placed=false;goHome(c,.8);$('#status').textContent=`${ga(c.name)} 자기 담요로 돌아갔어요.`;}
  else if(moved){Object.assign(c,{cells:old.cells,turns:old.turns,placed:old.placed,gx:old.gx,gz:old.gz});if(c.m!==old.m)setMirror(c,old.m);
-  if(over&&!cancel){shove(over,c);$('#status').textContent=NAGS[over.id];say(c,'!',.8);}else if(!cancel)$('#status').textContent='빈칸에 맞춰 주세요. 겹치는 자리에는 누울 수 없어요.';
+  if(over&&!cancel){shove(over,c);if(!Social.friends(over,c))Social.minded(over,c,.6);$('#status').textContent=NAGS[over.id];say(c,'!',.8);}else if(!cancel)$('#status').textContent='빈칸에 맞춰 주세요. 겹치는 자리에는 누울 수 없어요.';
   fly(c,old.pos,over?1.6:.5);} // bounced (or carried) back to where it came from
  else if(!cancel){sound('meow',c.id);c.wob=1;c.sqv=-2.5;}
  update();}
@@ -230,6 +232,7 @@ let last=performance.now(),frames=0,slow=0;const env={gaze:null,look:null},_p=ne
 function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; // never negative: a frame stamped earlier than the last one would run every spring backwards
  last=ms;shared.uT.value=t;
  if(ready){if(!pinned&&++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
+  Social.update(cats,t,drag?.moved?drag.c:null,origin); // who is getting on with whom next door (c.soc for each)
   for(const c of cats){turning(c);
    if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;c.lean=0;if(k>=1){const q=c.fly.quiet;c.fly=null;orient(c);land(c);if(!q)sound('drop',c.id);}}
    else{const held=drag?.c===c&&drag.moved,ty=held?SURFACE.board+HOLD:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
@@ -239,7 +242,7 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
       c.bump={pts,h:SURFACE.board+UNDER-c.ry};} // the cells others lie on, in its own frame: the part of it over them rides up over their backs (cats.js)
      drag.rx-=drag.rx*Math.min(1,dt*9);drag.rz-=drag.rz*Math.min(1,dt*9); // (a finger's slide up out from under it, eased)
      c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz+lean;}else c.root.position.z+=lean-c.lean;c.lean=lean;}
-   env.gaze=hasGaze?gaze:null;env.look=drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null;
+   env.gaze=hasGaze?gaze:null;env.look=c.soc?.look||(drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null);
    env.floor=support(c);tick(c,t,dt,env);}
   if(glow.visible)glow.material.opacity=.8+.2*Math.sin(t*5.5);room.update(t);}
  renderer.render(scene,camera);requestAnimationFrame(frame);}
@@ -251,4 +254,4 @@ const targets=()=>{const sol=solveRug(levels[level],1).first;return cats.map(c=>
 window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0,m=0){const c=cats[i];c.turns=turns;setMirror(c,m);c.cells=lay(c.base,m,turns);orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);c.lean=0;land(c);update();},
  solve(){targets().forEach((t,i)=>this.put(i,Math.min(...t.cells.map(v=>v[0])),Math.min(...t.cells.map(v=>v[1])),t.k,t.m));},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get stage(){return stage},get run(){return run},get total(){return allowed.size},get portrait(){return portrait},get quality(){return quality},get models(){return Object.keys(models).map(Number)},get room(){return room.theme.name},get calls(){return renderer.info.render.calls},get bounds(){return bounds},targets,load,select,turn,flip,fits,get cleared(){return [...cleared]},rugKey,slot:k=>slots[k],blanket:c=>{const s=slots[c.k],m=homeSize(c)[0];return[s[0],s[1],s[0]+m,s[1]+m];},openStages,
  project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
- world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin}};
+ world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin},social:Social};
