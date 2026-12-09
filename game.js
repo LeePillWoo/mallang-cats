@@ -10,7 +10,7 @@ import {buildRoom,puffGeo,rugGeo,rugTex} from './room.js';
 
 const SURFACE={floor:-.05,board:.1225};
 // Held, a cat rides low over the rug (HOLD), and the camera's slant (CAM: up, back) is undone so it is seen right over the cells it would take.
-const HOLD=.42,UNDER=.58,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
+const HOLD=.8,UNDER=.58,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
 const support=c=>c.placed?SURFACE.board:SURFACE.floor;
 const $=s=>document.querySelector(s),canvas=$('#scene'),now=()=>performance.now()/1000;
 const phone=matchMedia('(pointer:coarse)').matches;
@@ -122,12 +122,12 @@ function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.c
 function raise(){if(!drag.moved){drag.moved=true;const was=drag.c.placed;if(drag.up){drag.offset.z+=drag.up;drag.pz-=drag.up;drag.rz+=drag.up;} // a finger: the cat slides up out from under it
  document.body.classList.add("holding");drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);if(was)Social.lifted(drag.c,now()); // its neighbours miss it, or go for it
  sound('pick',drag.c.id);update();}}
-// Under the outline, the cells it would take glow on the rug itself: one soft shape with a halo spilling out past it, so it shows all round the cat held
-// over it (and round a finger). Painted again only when the shape or the colour changes; it breathes a little (frame()).
+// Under the outline, the cells it would take glow on the rug itself: one soft shape, a faint halo just past its edge, so it shows round the cat held
+// over it (and round a finger) without shouting. Painted again only when the shape or the colour changes; it breathes a little (frame()).
 const glow=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));glow.visible=false;scene.add(glow);
 function paintGlow(cells,valid){const k=cells.join(';')+valid;if(glow.userData.k===k)return;glow.userData.k=k;
- const S=48,P=.95,[w,h]=size(cells),cv=document.createElement('canvas'),g=cv.getContext('2d'),col=valid?'60,214,40':'255,70,50',far=1e4,shape=dx=>{g.beginPath();for(const [x,z] of cells)g.rect((x+P)*S+dx,(z+P)*S,S,S);};
- cv.width=(w+2*P)*S;cv.height=(h+2*P)*S;g.shadowColor=`rgb(${col})`;g.shadowBlur=S*.55;g.shadowOffsetX=far;g.fillStyle='#000';for(let n=0;n<5;n++){shape(-far);g.fill();} // drawn off the canvas: only its blurred shadow lands, a halo
+ const S=48,P=.3,[w,h]=size(cells),cv=document.createElement('canvas'),g=cv.getContext('2d'),col=valid?'60,214,40':'255,70,50',far=1e4,shape=dx=>{g.beginPath();for(const [x,z] of cells)g.rect((x+P)*S+dx,(z+P)*S,S,S);};
+ cv.width=(w+2*P)*S;cv.height=(h+2*P)*S;g.shadowColor=`rgb(${col})`;g.shadowBlur=S*.16;g.shadowOffsetX=far;g.fillStyle='#000';for(let n=0;n<2;n++){shape(-far);g.fill();} // drawn off the canvas: only its blurred shadow lands, a halo
  g.shadowColor='transparent';g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.4)';shape(0);g.fill(); // the cells themselves a little lighter than the edge, the rug showing through
  g.globalCompositeOperation='source-over';g.strokeStyle=valid?'#eaffd0':'#ffe2d8';g.lineWidth=S*.07;g.lineJoin='round';const has=new Set(cells.map(v=>v.join()));g.beginPath(); // and a bright line round the edge, a lit tube
  for(const [x,z] of cells)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(!has.has([x+dx,z+dz].join())){const cx=(x+P+.5+dx*.5)*S,cz=(z+P+.5+dz*.5)*S,hx=dz?S*.5:0,hz=dx?S*.5:0;g.moveTo(cx-hx,cz-hz);g.lineTo(cx+hx,cz+hz);}g.stroke();
@@ -244,7 +244,7 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
      c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz+lean;}else c.root.position.z+=lean-c.lean;c.lean=lean;}
    env.gaze=hasGaze?gaze:null;env.look=c.soc?.look||(drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null);
    env.floor=support(c);tick(c,t,dt,env);}
-  if(glow.visible)glow.material.opacity=.8+.2*Math.sin(t*5.5);room.update(t);}
+  if(glow.visible)glow.material.opacity=.6+.06*Math.sin(t*5.5);room.update(t);}
  renderer.render(scene,camera);requestAnimationFrame(frame);}
 applyQuality();requestAnimationFrame(frame);
 init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. node serve.cjs로 실행해 주세요.';console.error(e);});
