@@ -44,9 +44,13 @@ const FRAG=`
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
-uniform sampler2D map,face;uniform float uMap,uFace,uSpec,uUseFlat;uniform vec3 uShade,uFlat,uColor;uniform vec2 uRep;
+uniform sampler2D map,face;uniform float uMap,uFace,uSpec,uUseFlat,uFur;uniform vec3 uShade,uFlat,uColor;uniform vec2 uRep;
 varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
 ${SUN_GLSL}
+// Fur for the rugs and blankets (uFur = how much): fine strands in world space, lying in a slowly turning direction, so the pile looks combed by hand,
+// and a soft sheen where the surface turns away from the camera (rims, the puffy squares' edges): velvet, not plastic. A few noise lookups a pixel, no texture.
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 void main(){
  vec3 base=uColor;
 #ifdef USE_COLOR
@@ -56,21 +60,24 @@ void main(){
  // The face (eyes, brows, mouth) is drawn by the game into a canvas that covers the middle of the head texture.
  vec2 f=(vUv-.25)*2.;if(uFace>.5&&f.x>0.&&f.y>0.&&f.x<1.&&f.y<1.){vec4 o=texture2D(face,f);base=mix(base,o.rgb,o.a);}
  vec3 n=normalize(vN),l=directionalLights[0].direction,v=normalize(vV);
- float lit=smoothstep(.02,.10,dot(n,normalize(l+vec3(0.,.55,0.))))*getShadowMask(); // the toon terminator sits lower than the real sun, so round bodies keep a broad lit top
+ if(uFur>0.){vec2 q=vW.xz+(vec2(vn(vW.xz*1.7),vn(vW.xz*1.7+7.))-.5)*.3; // combed one way (corner to corner), gently wavy
+  float f=vn(vec2(q.x+q.y,q.x-q.y)*vec2(6.,44.))*.45+vn(q*30.)*.35+vn(q*6.)*.2;base*=1.+uFur*(.34*f-.17);}
+ float lit=smoothstep(.02-.4*uFur,.10+.1*uFur,dot(n,normalize(l+vec3(0.,.55,0.))))*getShadowMask(); // the toon terminator sits lower than the real sun, so round bodies keep a broad lit top (fur: a soft wrap, no hard dark rim)
  vec3 col=mix(base*uShade,base,lit);
  float lamp=pow(max(0.,1.-distance(vW,uLampP)/uLampR),2.);
  col=col*uAmb+col*uBeam*sunPatch(vW)*lit+col*uLampC*lamp*(.55+.45*lit); // the room's own light, the beam where the window lets it in, and the lamp's warm pool
  col+=uSpec*pow(max(dot(n,normalize(l+v)),0.),50.);
+ if(uFur>0.)col=mix(col,col*1.12+vec3(.05,.045,.04),uFur*pow(1.-clamp(n.z,0.,1.),1.5));
  if(uUseFlat>.5)col=uFlat;
  gl_FragColor=vec4(col,1.);
 #include <colorspace_fragment>
 }`;
 const lin=c=>{const k=new T.Color(c);return new T.Vector3(k.r,k.g,k.b);};
-export function softMat({kind='prop',color='#ffffff',map=null,vcol=false,shade=[.80,.62,.55],outline=0,ink='#5b2b3a',face=null,rep=[1,1]}={}){
+export function softMat({kind='prop',color='#ffffff',map=null,vcol=false,shade=[.80,.62,.55],outline=0,ink='#5b2b3a',face=null,rep=[1,1],fur=0}={}){
  const u=T.UniformsUtils.merge([T.UniformsLib.lights,{}]);
  const tint=kind==='cloth'?[.72,.58,.62]:kind==='ink'?[1,1,1]:kind==='gold'?[.78,.6,.42]:shade;
  Object.assign(u,shared,{map:{value:map},face:{value:face},uMap:{value:map?1:0},uFace:{value:face?1:0},uRep:{value:new T.Vector2(...rep)},uSpec:{value:{skin:.25,gold:.5}[kind]||0},
-  uShade:{value:new T.Vector3(...tint)},uColor:{value:lin(color)},uFlat:{value:lin(ink)},uUseFlat:{value:outline?1:0},uOutline:{value:outline}});
+  uShade:{value:new T.Vector3(...tint)},uColor:{value:lin(color)},uFlat:{value:lin(ink)},uUseFlat:{value:outline?1:0},uOutline:{value:outline},uFur:{value:fur}});
  return new T.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:FRAG,lights:true,vertexColors:vcol,toneMapped:false,side:outline?T.BackSide:T.FrontSide});
 }
 // Inverted hull sharing the mesh's geometry: an even, bold outline that follows every deformation.

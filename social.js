@@ -22,7 +22,8 @@ const key=(a,b)=>a.id<b.id?a.id+'-'+b.id:b.id+'-'+a.id,_v=new T.Vector3();
 let auto=true,rel=new Map(),ep=null,nextAt=0,sig='',pairs=[],miss=[],scene=null,origin={x:0,z:0},say_=()=>{};
 const relOf=(a,b)=>rel.get(key(a,b))||0,bump=(a,b,d)=>rel.set(key(a,b),Math.max(-2,Math.min(2,relOf(a,b)+d)));
 const head=(c,out=new T.Vector3())=>c.model.localToWorld(out.set(c.A[10],0,c.A[11]));
-export function reset(t,{scene:s,status}){rel=new Map();ep=null;miss=[];sig='';nextAt=t+5+Math.random()*4;scene=s;say_=status;}
+// (a toy out between two cats lives in the scene, not in either cat: a new or restarted rug mid-pass must take it away, or it lies on the floor for good)
+export function reset(t,{scene:s,status}){ep?.ball?.removeFromParent();rel=new Map();ep=null;miss=[];sig='';nextAt=t+5+Math.random()*4;scene=s;say_=status;}
 
 // Placed cats sharing an edge, each pair once, with where they touch: the shared edges' middles, on the rug.
 function neighbours(cats){const placed=cats.filter(c=>c.placed&&!c.cushion&&!c.fly),s=placed.map(c=>c.id+':'+c.gx+','+c.gz+':'+c.cells.join(';')).join('|');if(s===sig)return pairs;sig=s;pairs=[];

@@ -42,7 +42,7 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  // the way round one filling wants a cat: flip first if needed (left to right, which turns it back), then quarter turns
  const plan=i=>ev(`(()=>{const c=game.cats[${i}],t=game.targets()[${i}];let m=c.m,k=c.turns;const flip=m!==t.m;if(flip){m=1-m;k=(4-k)%4;}return{flip,turns:(t.k-k+4)%4,x:Math.min(...t.cells.map(v=>v[0])),z:Math.min(...t.cells.map(v=>v[1]))}})()`);
  const spot=(x,z)=>ev(`(()=>{const o=game.origin,d=game.drag.offset,p=game.world(o.x+${x}+d.x,.55,o.z+${z}+d.z);return[p.x,p.y]})()`);
- const byKeys=async(i,label)=>{await toast(label);await (async()=>{const b=await btn(`#cat-buttons button:nth-child(${i+1})`);await mouse('mouseMoved',b);await mouse('mousePressed',b);await mouse('mouseReleased',b);})();await delay(500);
+ const byKeys=async(i,label)=>{await toast(label);await key(String(i+1),'Digit'+(i+1));await delay(500);
   await key(' ','Space');await delay(400);const p=await plan(i);if(p.flip){await toast('F — 뒤집기');await key('f','KeyF');await delay(700);}for(let k=0;k<p.turns;k++){await toast('R — 돌리기');await key('r','KeyR');await delay(500);}
   for(let k=0;k<p.x;k++){await key('ArrowRight','ArrowRight');await delay(180);}for(let k=0;k<p.z;k++){await key('ArrowDown','ArrowDown');await delay(180);}await delay(300);await key(' ','Space');await delay(900);};
  const STAGE='?stage=14'; // 살구 (3D, L4) with 토리 S4, 자두 L3 and 다리 N5 as cushions: all four change when flipped
@@ -52,7 +52,7 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
   await toast('R — 돌리기');await key('r','KeyR');await delay(1000);
   const p=await plan(0);if(p.flip){await toast('F — 뒤집기');await key('f','KeyF');await delay(800);}for(let k=0;k<p.turns;k++){await toast('R — 돌리기');await key('r','KeyR');await delay(600);}
   const to=await spot(p.x,p.z);await glide(up,to,22);await delay(500);await mouse('mouseReleased',to);await delay(1300);
-  await toast('토리를 고르고 뒤집기 버튼');const tb=await btn('#cat-buttons button:nth-child(2)');await mouse('mouseMoved',tb);await mouse('mousePressed',tb);await mouse('mouseReleased',tb);await delay(500);
+  await toast('토리를 고르고(2) 뒤집기 버튼');await key('2','Digit2');await delay(500);
   const fb=await btn('#flip');await mouse('mouseMoved',fb);await mouse('mousePressed',fb);await mouse('mouseReleased',fb);await delay(1300);
   await byKeys(3,'키보드: 다리 → Space → F/R → 방향키 → Space');await byKeys(1,'키보드: 토리');await byKeys(2,'키보드: 자두');await delay(1800);await save('flip-desktop');}
  else if(scene==='phone'){await open(STAGE);await film();await delay(800);

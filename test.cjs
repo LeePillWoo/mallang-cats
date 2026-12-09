@@ -16,7 +16,8 @@ let ws;
  const mouse=(type,p,button='left',buttons)=>send('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'&&!buttons?'none':button,buttons:buttons??(type==='mouseReleased'?0:1),clickCount:1});
  const key=async(key,code=key,shift=false)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers:shift?8:0});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers:shift?8:0});};
  const at=sel=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:"center"});const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}})()`),click=async p=>{await mouse('mouseMoved',p);await mouse('mousePressed',p);await mouse('mouseReleased',p);};
- const choose=async i=>click(await at(`#cat-buttons button:nth-child(${i+1})`)),count=()=>ev('document.querySelector("#count").textContent');
+ const choose=i=>key(String(i+1),'Digit'+(i+1)), // a number key picks a cat (there are no cat buttons)
+ count=()=>ev('document.querySelector("#count").textContent');
  const grip=i=>ev(`(()=>{const c=game.cats[${i}];return game.project(${i},c.A[10],.3,c.A[11])})()`); // over the cat's head, where a finger would take it
  const norm=cs=>{const x=Math.min(...cs.map(v=>v[0])),z=Math.min(...cs.map(v=>v[1]));return cs.map(([a,b])=>[a-x,b-z].join()).sort().join(';');};
  const cellsOf=i=>ev(`game.cats[${i}].cells`),mirrored=cs=>norm(cs.map(([x,z])=>[-x,z])),flippedV=cs=>norm(cs.map(([x,z])=>[x,-z]));
@@ -30,7 +31,7 @@ let ws;
  assert.deepEqual(tiers,[25,30,25,20],'rugs per tier');assert(P.filled.every(n=>n>0),'every rug can be filled: '+P.filled.flatMap((n,i)=>n?[]:[i+1]));
  assert(P.levels.every(l=>l.pieces.length===P.cats[l.tier]&&new Set(l.pieces).size===l.pieces.length),'3, 4, 5 and 5 cats, never the same one twice');assert.equal(new Set(P.levels.map(l=>l.name)).size,N,'every name its own');
  // ---- Only the rug's own cats wait beside it, one of each; the ones with a model are 3D, the others cushions in their colour.
- {const s=await ev(`({names:[...document.querySelectorAll('#cat-buttons button')].map(b=>b.textContent),cats:game.cats.map(c=>[c.name,c.piece.id,!!c.cushion,c.id]),models:game.models,level:game.level,title:document.querySelector('#level-number').textContent})`);
+ {const s=await ev(`({names:game.cats.map(c=>c.name),cats:game.cats.map(c=>[c.name,c.piece.id,!!c.cushion,c.id]),models:game.models,level:game.level,title:document.querySelector('#level-number').textContent})`);
   assert.deepEqual(s.names,P.levels[0].pieces.map(name),'the waiting cats are exactly this rug\'s: '+JSON.stringify(s));assert.equal(s.level,0,'?stage=1 opens rug 1');assert.equal(s.title,`01 / ${N}`);
   for(const [n,,cushion,id] of s.cats)assert.equal(cushion,!s.models.includes(id),`${n}: 3D when its model is there, a cushion otherwise`);assert.deepEqual(s.models.sort((a,b)=>a-b),[0,1,2,3,4,5,6,7,8,9,10,11],'all twelve cats have models');}
  await delay(500);bodiesOk(await ev(BODIES));
@@ -67,12 +68,16 @@ let ws;
   const liked=await ev('({s:game.social.state(),f:[game.cats[0].soc?.face,game.cats[3].soc?.face],e:game.cats[3].emoShown})');assert(liked.s.like&&liked.f[1]==='happy'&&liked.e==='heart','a liked tickle: '+JSON.stringify(liked));
   await ev(`game.social.play('pass',game.cats[0],game.cats[3],${T})`);await delay(1000);assert(await ev('game.social.state().toyOut&&!game.cats[0].prop.visible'),'the yarn is out with the neighbour');
   await delay(6200);assert(await ev('!game.social.state()&&game.cats[0].prop.visible'),'and back home with 살구 at the end');
+  // the rug started over mid-pass: the toy out between them goes too (it used to stay on the floor for good)
+  {const n0=await ev('game.cats[0].root.parent.children.length');await ev(`game.social.play('pass',game.cats[0],game.cats[3],${T})`);await delay(1000);await click(await at('#reset'));await delay(500);
+   assert.equal(await ev('game.cats[0].root.parent.children.length'),n0,'restarted mid-pass: no toy left lying on the floor');await ev('game.solve()');await delay(300);}
   await ev(`game.social.play('hug',game.cats[0],game.cats[3],${T})`);await delay(1200);await choose(3);await key(' ','Space');await delay(300);
   const miss=await ev('({m:game.cats[0].soc?.mode,f:game.cats[0].soc?.face,held:game.cats[3].held})');assert(miss.held&&miss.m==='dangle'&&miss.f==='sad','lifted out of a hug, missed: '+JSON.stringify(miss));
   await key('Escape');await delay(900);await choose(3);await key(' ','Space');
   await ev('(()=>{const a=game.cats[0],b=game.cats[3],[x,z]=a.cells[0];game.carry(game.origin.x+a.gx+x-b.cells[0][0],game.origin.z+a.gz+z-b.cells[0][1]);})()');await delay(300);
   const fond=await ev('({h:game.cats[0].hover===game.cats[3],fond:game.cats[0].hoverFond,e:game.cats[0].emoShown})');assert(fond.h&&fond.fond&&fond.e==='heart','held over a friend: '+JSON.stringify(fond));
-  await key('Escape');await delay(800);bodiesOk(await ev(BODIES));await ev('localStorage.clear()');} // (the rug filled here is not one of the finished ones counted below)
+  assert(await ev('Math.abs(game.cats[3].sc-.95)<.01'),'held, a touch smaller');
+  await key('Escape');await delay(800);assert(await ev('game.cats[3].sc>.995'),'let go, its own size again');bodiesOk(await ev(BODIES));await ev('localStorage.clear()');} // (the rug filled here is not one of the finished ones counted below)
  // ---- Keyboard only: clear rugs, turning (R) and flipping (F) each cat into the cells of one way to fill the rug (?order=list plays them in
  // list order). Three easy ones, then reload: the finished ones are remembered and it opens on the first one not finished. Then two of every
  // other tier, each one's own cats, through "next"; the very hard ones are the last two, and the last leads to the stage list.
@@ -80,7 +85,7 @@ let ws;
   for(let j=0;j<8&&norm(await cellsOf(i))!==want;j++){if(j===3){await key('f','KeyF');flips++;}else{await key('r','KeyR');turns++;}}
   assert.equal(norm(await cellsOf(i)),want,'turned and flipped into shape');for(let j=0;j<minX;j++)await key('ArrowRight');for(let j=0;j<minZ;j++)await key('ArrowDown');await key(' ','Space');};
  const clear=async()=>{const n=await ev('game.level'),l=P.levels[n],t=await ev('game.targets()'),total=await ev('game.total');
-  assert.deepEqual(await ev('[...document.querySelectorAll("#cat-buttons button")].map(b=>b.textContent)'),l.pieces.map(name),`rug ${n+1}: only its own cats`);assert.equal(t.flat().length,l.pieces.length);
+  assert.deepEqual(await ev('game.cats.map(c=>c.name)'),l.pieces.map(name),`rug ${n+1}: only its own cats`);assert.equal(t.flat().length,l.pieces.length);
   for(let i=0;i<t.length;i++){await place(i,t[i]);assert.equal(await ev(`game.cats[${i}].placed`),true,`rug ${n+1} cat ${i}`);}
   assert.equal(await count(),`${total} / ${total}`);assert(await ev('!document.querySelector("#celebration").hidden'),`rug ${n+1} finished`);};
  await open('?order=list&stage=1');for(let n=0;n<3;n++){await clear();await delay(300);if(n<2)await click(await at('#next'));await delay(300);}

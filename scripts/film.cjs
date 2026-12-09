@@ -79,7 +79,7 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  }else if(scene==='gflip'){ // in the game, frame by frame, close on the first cat of the rug: rolled over where it lies on its blanket (F, then Shift+F: top to bottom), picked up with the mouse,
   // rolled over in the hand (F), turned (R), rolled over again (now across its other side), and let go
   await open('stage='+arg);await ev("(()=>{const p=game.cats[0].root.position;game.zoom(2.1,p.x+1,p.z+1.2);})()");await delay(1500);const a=await at(0);
-  await ev("document.querySelector('#cat-buttons button').click();1");await freeze();await steps(6);await key('f','KeyF');await steps(20);await send('Input.dispatchKeyEvent',{type:'keyDown',key:'F',code:'KeyF',modifiers:8});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'F',code:'KeyF'});await steps(20);a.splice(0,2,...await at(0));
+  await ev("game.select(game.cats[0]);1");await freeze();await steps(6);await key('f','KeyF');await steps(20);await send('Input.dispatchKeyEvent',{type:'keyDown',key:'F',code:'KeyF',modifiers:8});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'F',code:'KeyF'});await steps(20);a.splice(0,2,...await at(0));
   await mouse('mouseMoved',...a);await mouse('mousePressed',...a);await steps(8);for(let k=1;k<=6;k++){await mouse('mouseMoved',a[0],a[1]-50*k/6);await steps(1);}await steps(14);
   await key('f','KeyF');await steps(20);await key('r','KeyR');await steps(14);await key('f','KeyF');await steps(20);await mouse('mouseReleased',a[0],a[1]-50);await steps(40);saveStill(tag('s'+arg),8,6,Math.ceil(shots/48));
  }else{ // twelve: outside the game (scripts/catview.html) — all twelve napping, each flipped onto its mirrored shape and back, all lifted, all set down

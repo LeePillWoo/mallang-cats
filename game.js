@@ -10,7 +10,7 @@ import {buildRoom,puffGeo,rugGeo,rugTex} from './room.js';
 
 const SURFACE={floor:-.05,board:.1225};
 // Held, a cat rides low over the rug (HOLD), and the camera's slant (CAM: up, back) is undone so it is seen right over the cells it would take.
-const HOLD=.8,UNDER=.58,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
+const HOLD=.8,UNDER=.58,SHRINK=.95,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
 const support=c=>c.placed?SURFACE.board:SURFACE.floor;
 const $=s=>document.querySelector(s),canvas=$('#scene'),now=()=>performance.now()/1000;
 const phone=matchMedia('(pointer:coarse)').matches;
@@ -73,7 +73,7 @@ function resize(){const r=canvas.getBoundingClientRect();if(!r.width)return;cons
  room.place({x0:cx-span,x1:cx+span,z0:cz-span/aspect+.4,z1:cz+span/aspect+.6},{x0:origin.x-.75,x1:-origin.x+.75,z0:origin.z-.75,z1:-origin.z+.75}); // what the camera shows, and the rug (things go round it, not over the cats)
  if(ready&&plan()!==old){layMats();cats.forEach(c=>{if(c.fly?.home)c.fly.to.copy(homeAt(c));else if(!c.placed&&drag?.c!==c&&!c.fly)home(c);});}}
 // a little blanket on the floor for each waiting cat, so nobody naps on bare boards
-function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:room.theme.mats[c.k%5]},false);
+function layMats(){clearGroup(mats);cats.forEach(c=>{const s=slots[c.k],[w,h]=homeSize(c),m=mesh(RUG,{color:room.theme.mats[c.k%5],fur:1},false);
   m.scale.set(w/2+.16,.03,h/2+.16);m.position.set(s[0]+w/2,-.065,s[1]+h/2);m.rotation.y=[.06,-.05,.04,-.07,.05][c.k%5];mats.add(m);});}
 function home(c){c.turns=c.homeTurns;if(c.m!==c.homeM)setMirror(c,c.homeM);c.cells=lay(c.base,c.m,c.turns);orient(c);c.root.position.copy(homeAt(c));c.lean=0;}
 // Back to its own blanket, turned (and flipped) the way it is now. The blankets and the waiting line stay as they are.
@@ -82,10 +82,11 @@ function fits(c,x,y){return c.cells.every(([a,b])=>allowed.has(key(x+a,y+b))&&!c
 function clearGroup(g){while(g.children.length){const m=g.children.pop();m.traverse(o=>{if(o.isMesh){if(o.geometry!==PUFF&&o.geometry!==RUG)o.geometry.dispose();o.material.uniforms?.map?.value?.dispose();o.material.dispose();}});m.parent=null;}}
 // The cats on this rug and nobody else: one per piece, each a different cat (the cushions share their few shapes, so only their materials go).
 function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{if(o.isMesh&&!c.cushion)o.geometry.dispose();if(o.material)o.material.dispose();});c.ftex?.dispose();c.emote?.material.map.dispose();}
- cats=[];const list=$('#cat-buttons');list.replaceChildren();
+ cats=[];
  levels[level].pieces.forEach((id,k)=>{const p=pieceById[id],c=makeBody(p);
-  Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,shiftX:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0,lean:0});c.model.userData.cat=c;scene.add(c.root);cats.push(c);
-  const b=document.createElement('button');b.textContent=p.name;b.style.setProperty('--cat',p.color);b.onclick=()=>select(c);list.append(b);});}
+  Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,shiftX:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0,lean:0});c.model.userData.cat=c;
+  c.pivot=new T.Group();c.root.add(c.pivot);c.pivot.add(c.model);c.sc=1; // held, it shrinks a little about the middle of its cells (frame())
+  scene.add(c.root);cats.push(c);});}
 function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#celebration').hidden=true;const l=levels[level];
  $('#level-number').textContent=`${String(level+1).padStart(2,'0')} / ${levels.length}`;$('#level-number').dataset.done=isDone(l);$('#level-tier').textContent=TIERS[l.tier];$('#level-tier').dataset.tier=l.tier;$('#level-title').textContent=l.name;
  // the room this rug is laid in (?room=beach shows any rug in any room)
@@ -94,10 +95,10 @@ function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#cel
  const holes=holesOf(l); // the spots the rug closes round, each taken by one of the room's things (the rug's own kind, else a mix)
  rug=new Set([...allowed,...holes.map(v=>key(...v))]);
  // the nap rug, cut to the board's shape (fringed down both outer sides in the workshop, painted in the other rooms), with soft squares to lie on
- const M=.75,cl=[...rug].map(k=>k.split(',').map(Number)),R=th.rug,rg=rugGeo(cl,M,.08,R.scallop||0),r=mesh(rg,R.paint?{color:'#ffffff',map:rugTex(rg,cl,R.paint)}:{color:R.color},false);r.position.set(origin.x,0,origin.z);board.add(r);
+ const M=.75,cl=[...rug].map(k=>k.split(',').map(Number)),R=th.rug,rg=rugGeo(cl,M,.08,R.scallop||0),r=mesh(rg,R.paint?{color:'#ffffff',map:rugTex(rg,cl,R.paint),fur:1}:{color:R.color,fur:1},false);r.position.set(origin.x,0,origin.z);board.add(r);
  const edge=(z,s)=>{let e=null;for(const [a,b] of cl){const dz=Math.max(b-z,0,z-b-1);if(dz>=M)continue;const v=s<0?a-(M**4-dz**4)**.25:a+1+(M**4-dz**4)**.25;if(e===null||(s<0?v<e:v>e))e=v;}return e;}; // where the rug ends, seen from that side
- if(R.fringe)for(let z=-M+.125;z<H+M;z+=.25)for(const s of [-1,1]){const e=edge(z,s);if(e===null)continue;const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:R.fringe},false);f.position.set(origin.x+e+s*.1,0,origin.z+z);board.add(f);}
- for(const k of allowed){const [x,z]=k.split(',').map(Number),t=mesh(PUFF,{color:R.tiles[(x+z)%2]},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
+ if(R.fringe)for(let z=-M+.125;z<H+M;z+=.25)for(const s of [-1,1]){const e=edge(z,s);if(e===null)continue;const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:R.fringe,fur:1},false);f.position.set(origin.x+e+s*.1,0,origin.z+z);board.add(f);}
+ for(const k of allowed){const [x,z]=k.split(',').map(Number),t=mesh(PUFF,{color:R.tiles[(x+z)%2],fur:.8},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
  holes.forEach(([x,z],i)=>{const n=th.nook(l.nook??(x*7+z*3+i)%3);n.scale.setScalar(1.25);n.position.set(origin.x+x+.5,SURFACE.board-.03,origin.z+z+.5);board.add(n);});
  spawn();Social.reset(now(),{scene,status:m=>{if(!drag)$('#status').textContent=m;}});layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent=`이 깔개는 ${cats.map(c=>c.name).join('·')} 자리예요. 끌어서 빈틈없이 눕혀 주세요.`;}
 // Turn the body with its cells. A cell is a square, not a point: turned, its corner ends up on the far side of the pivot, so it is the
@@ -113,7 +114,7 @@ function orient(c,smooth){const a=c.turns*Math.PI/2,L=own(c),pts=L.map(([x,z])=>
  c.turning={t0:now(),a0:c.ang,a1:c.aim,from:at(c.P,c.ang),to:at(to,c.aim),end:to,mid};}
 function turning(c){const g=c.turning;if(!g)return;const k=Math.min(1,(now()-g.t0)/.2),e=1-(1-k)**3,a=g.a0+(g.a1-g.a0)*e,r=spin(a,g.mid);c.ang=a;
  pose(c,a,g.from[0]+(g.to[0]-g.from[0])*e-r[0],g.from[1]+(g.to[1]-g.from[1])*e-r[1]);if(k>=1){c.turning=null;pose(c,a,g.end[0],g.end[1]);}}
-function select(c){selected=c;$('#cat-buttons').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(cats[i]===c)));}
+function select(c){selected=c;}
 function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.length,0),total=allowed.size,done=n===total,last=stage===run.length-1;$('#count').textContent=`${n} / ${total}`;
  if(done&&$('#celebration').hidden){cleared.add(rugKey(levels[level]));$('#level-number').dataset.done=true;try{localStorage.setItem(STORE,JSON.stringify([...cleared]));}catch{}
   $('#celebration h2').textContent=last?'오늘의 낮잠 자리를 모두 채웠어요!':'모두의 낮잠 자리 완성!';$('#next').textContent=last?'목차 보기':'다음 낮잠 자리 →';$('#celebration').hidden=false;sound('clear');}
@@ -184,7 +185,8 @@ window.addEventListener('pointermove',e=>{if(drag&&e.pointerId!==pid)return;poin
 window.addEventListener('pointerup',e=>{if(e.pointerId===pid)finish();});window.addEventListener('pointercancel',e=>{if(e.pointerId===pid)finish(true);});canvas.onpointerleave=()=>{hasGaze=false;};window.addEventListener('blur',()=>finish(true));
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 // Keyboard: Space picks up the chosen cat (from its own cell if it is on the rug), arrows carry it, Space lets go; off the rug, it goes home.
-document.addEventListener('keydown',e=>{if($('#stages').open)return;if(e.key==='Escape'){finish(true);return;}if(!selected)return;if(e.key.toLowerCase()==='r'){e.preventDefault();turn();}if(e.key.toLowerCase()==='f'){e.preventDefault();flip(e.shiftKey);}
+document.addEventListener('keydown',e=>{if($('#stages').open)return;if(e.key==='Escape'){finish(true);return;}const n=+e.key;if(n>=1&&n<=cats.length&&!drag){select(cats[n-1]);$('#status').textContent=`${ga(cats[n-1].name)} 골랐어요. Space로 들어 올려요.`;return;} // a number picks a cat
+ if(!selected)return;if(e.key.toLowerCase()==='r'){e.preventDefault();turn();}if(e.key.toLowerCase()==='f'){e.preventDefault();flip(e.shiftKey);}
  if(e.code==='Space'){e.preventDefault();if(drag)finish();else if(!selected.fly){const c=selected,p=c.root.position.clone(),at=c.placed?[p.x,p.z]:[origin.x,origin.z];p.y=.5;begin(c,p,null);raise();drag.px=at[0];drag.pz=at[1];ghost();}}
  if(drag&&e.key.startsWith('Arrow')){e.preventDefault();raise();drag.px+=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;drag.pz+=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;ghost();}});
 // (a second-finger tap on the turn button has already turned the cat; its click is not counted again)
@@ -242,6 +244,9 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
       c.bump={pts,h:SURFACE.board+UNDER-c.ry};} // the cells others lie on, in its own frame: the part of it over them rides up over their backs (cats.js)
      drag.rx-=drag.rx*Math.min(1,dt*9);drag.rz-=drag.rz*Math.min(1,dt*9); // (a finger's slide up out from under it, eased)
      c.root.position.x=drag.px+drag.rx;c.root.position.z=drag.pz+drag.rz+lean;}else c.root.position.z+=lean-c.lean;c.lean=lean;}
+   // Held, it is drawn a touch smaller (SHRINK) so it reads as going into its place, not looming over it: scaled about the middle of the cells it lies on
+   // (root-local [0,w]×[0,h], seen over the cells it would take thanks to the lean), so it never slides off them. Let go, it eases back.
+   {const s=c.sc+=((drag?.c===c&&drag.moved?SHRINK:1)-c.sc)*Math.min(1,dt*4),[w,h]=size(c.cells);c.pivot.scale.setScalar(s);c.pivot.position.set((1-s)*w/2,0,(1-s)*h/2);}
    env.gaze=hasGaze?gaze:null;env.look=c.soc?.look||(drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null);
    env.floor=support(c);tick(c,t,dt,env);}
   if(glow.visible)glow.material.opacity=.6+.06*Math.sin(t*5.5);room.update(t);}

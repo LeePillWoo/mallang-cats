@@ -32,15 +32,17 @@ function planks(tones,line='rgba(150,96,44,.34)',rows=8){return (g,w,h)=>{const 
 // so the outer corners come out like a cushion's, softly squared, not round. Outside the rim the sheet dips just under the floor.
 // scallop: the rim bulges out in little round scallops this deep (the moonlit quilt). The sheet's extent is kept in userData.box for rugTex.
 const near=(cells,x,z)=>{let d=9,u=0;for(const [a,b] of cells){const dx=Math.max(a-x,0,x-a-1),dz=Math.max(b-z,0,z-b-1),e=Math.hypot(dx*dx,dz*dz)**.5;if(e<d){d=e;u=dx>dz?z:x;}}return[d,u];};
+const TUFT=u=>.012*Math.sin(u*31)+.01*Math.sin(u*19+2)-.02; // the rim is not a cut line but tufts of pile, a little in and out
 export function rugGeo(cells,M=.75,top=.08,scallop=0){const S=.06,R=.15,xs=cells.map(c=>c[0]),zs=cells.map(c=>c[1]),x0=Math.min(...xs)-M-.3,x1=Math.max(...xs)+1+M+.3,z0=Math.min(...zs)-M-.3,z1=Math.max(...zs)+1+M+.3;
  const g=new T.PlaneGeometry(x1-x0,z1-z0,Math.ceil((x1-x0)/S),Math.ceil((z1-z0)/S));g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);const p=g.attributes.position;
- for(let i=0;i<p.count;i++){const [d,u]=near(cells,p.getX(i),p.getZ(i)),f=(u/.5%1+1)%1,e=M-d+(scallop?scallop*(Math.sqrt(Math.max(0,1-(2*f-1)**2))-1):0);
+ for(let i=0;i<p.count;i++){const [d,u]=near(cells,p.getX(i),p.getZ(i)),f=(u/.5%1+1)%1,e=M-d+(scallop?scallop*(Math.sqrt(Math.max(0,1-(2*f-1)**2))-1):0)+TUFT(u);
   p.setY(i,e>=R?top:e>0?top*Math.sqrt(1-(1-e/R)**2):Math.max(-.07,top*e/R));}
  g.computeVertexNormals();g.userData.box=[x0,z0,x1,z1];return g;}
 // The rug's face, painted to match its sheet: paint(d,u) gives the colour at distance d from the nearest cell (0 on the cells) and u along the edge.
+// Each pixel's distance is jittered a hair, so one band runs into the next like pile, not a ruled line.
 export function rugTex(geo,cells,paint,P=40){const [x0,z0,x1,z1]=geo.userData.box,W=Math.ceil((x1-x0)*P),H=Math.ceil((z1-z0)*P),cv=document.createElement('canvas');cv.width=W;cv.height=H;
  const g=cv.getContext('2d'),img=g.createImageData(W,H),memo={};
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const wx=x0+(x+.5)*(x1-x0)/W,wz=z0+(y+.5)*(z1-z0)/H,[d,u]=near(cells,wx,wz);const h=paint(d,u,wx,wz),c=memo[h]??=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),k=(y*W+x)*4;img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=255;} // '#rrggbb' straight into the sRGB canvas
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const wx=x0+(x+.5)*(x1-x0)/W,wz=z0+(y+.5)*(z1-z0)/H,[d,u]=near(cells,wx,wz);const h=paint(d>0?Math.max(1e-4,d+(Math.random()-.5)*.022):0,u,wx,wz),c=memo[h]??=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),k=(y*W+x)*4;img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=255;} // '#rrggbb' straight into the sRGB canvas
  g.putImageData(img,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
 
 // ---- the sunny workshop: a warm wooden floor in late-afternoon window light, with soft things around the nap rug.

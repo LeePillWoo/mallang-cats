@@ -46,9 +46,9 @@ const CATS=[
   lie:pose([[.50,1.30],[.47,1.92],[.52,2.56],[.50,3.20],[.50,3.84]],[.50,.92,0,4,0,-3],[[-98,12,1.4,180,-34],[-82,12,1.4,180,34],[84,49,.9,0,-40],[96,49,.9,0,40]],
    [[0,0,0],[.50,3.70,.13],[.50,3.55,.13],[.50,3.40,.13],[.50,3.25,.13]],[0,36],1.10)},
  // 토리, S4: mid-pounce — rump and tail up in the far corner, body bent in an S down through the middle two cells, head on the border of the last cell, front paws and her big feather in it
- {hs:1.24,b:4,nap:.06,paddle:1,w:3,ps:1.7,lw:1.3,at:[-.02,.2,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
+ {hs:1.24,b:4,nap:.06,paddle:1,w:3,ps:1.15,lw:1.3,at:[-.02,.2,.9,.9],look:{iris:'#B8651F',sz:1.04,w:.96,h:.96,tilt:13,open:1,mouth:'grin',blush:1,prop:'feather'},
   lie:pose([[1.58,1.54],[1.52,1.08],[1.58,.60],[2.06,.48],[2.58,.50]],[1.04,1.50,0,24,0,0],[[156,0,2.5,0,-75],[170,0,2.3,0,-95],[-28,0,.8,0,120],[40,0,.8,0,-120]],
-   [[0,0,0],[2.74,.30,.2],[2.78,.58,.2],[2.58,.76,.2],[2.36,.68,.16]],[180,180],1.16,[.74,1.40,0,172])},
+   [[0,0,0],[2.74,.30,.2],[2.78,.58,.2],[2.58,.76,.2],[2.36,.68,.16]],[180,180],1.16,[.40,1.50,0,-105])}, // (the wand: held at the paws, plume up the cell)
  // 민트, T4: asleep on her side straight along the top — head, body, tail curled up at the far end — all four paws gathered down into the stem (front pair slanting one way, hind pair the other) round her little cuddle rabbit
  {hs:1.16,b:5,nap:.9,paddle:0,w:3,lw:1.25,at:[.14,.14,.64,.64],look:{iris:'#D98E1E',w:1,h:.76,tilt:-6,open:.5,mouth:'w',ms:.85,prop:'doll'},
   lie:pose([[1.02,.52],[1.34,.52],[1.66,.52],[1.98,.52],[2.26,.50]],[.61,.58,0,-14,0,6],[[80,0,1.5,0,14],[68,0,1.5,0,-14],[108,0,1.5,0,14],[96,0,1.5,0,-14]],
@@ -274,7 +274,8 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   else{if(front&&knead)lf+=Math.max(0,Math.sin(t*9+i*Math.PI))*.35*knead;
    if(pw){if(Math.cos(S[I.rl])<-.5){if(front)lf+=Math.max(0,Math.sin(t*8+i*Math.PI))*.3*pw;} // on its tummy: kneading
     else{const k=front?1:.55;lf+=Math.max(0,Math.sin(t*10+i*2.1))*.4*pw*k;yaw+=Math.sin(t*10+i*1.3)*.16*pw*k;}} // on its back or side: paddling the air, small enough to stay over its own cells
-   if(b===4||b===0)yaw+=Math.sin(t*(b===4?4.2:2.1)+i*2)*.14*(1-c.sleep);
+   if(front&&c.look.prop==='feather')yaw+=Math.sin(c.prPh||0)*.2*(1-c.sleep); // both paws swing the wand together (the plaything below follows them)
+   else if(b===4||b===0)yaw+=Math.sin(t*(b===4?4.2:2.1)+i*2)*.14*(1-c.sleep);
    if(front&&re&&(b===3||b===0))lf+=.5*re; // paw raised, ready to swat
    if(sh&&front){const k=Math.sin((1-sh)*Math.PI*(b===4?3:b===0?5:1));if(b===3&&i===1||b===4||b===0){yaw+=s*-k*.9;lf+=Math.abs(k)*.5;len+=Math.abs(k)*.35;}}
    if(flail){yaw+=Math.sin(t*15+i*1.9)*.45*flail;lf+=(.5+.5*Math.sin(t*12+i*2.3))*.45*flail;}} // 모카 kicks and paddles all four paws, short strokes back and forth
@@ -338,7 +339,9 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
  {const p=c.prop,kind=c.look.prop,a=1-c.sleep;c.prPh=(c.prPh||0)+dt*1.6*a; // summed, not t×rate, so waking up cannot make it jump
   let x=A[I.pr],z=A[I.pr+1],y=A[I.pr+2],r=-A[I.pr+3],bob=0;
   if(kind==='yarn'){const d=Math.sin(c.prPh)*.07;x+=Math.cos(r)*d;z-=Math.sin(r)*d;r+=d*5;} // batted to and fro, turning under the paw (the loose end stays on the ground)
-  else if(kind==='feather'){r+=Math.sin(t*7)*.5*a;bob=Math.abs(Math.sin(t*3.5))*.05*a;}
+  else if(kind==='feather'){ // a wand held by its handle in both front paws: it goes where they go and turns as they swing (legs above), the plume trailing them a little
+   const P0=c.legs[0],P1=c.legs[1],g=.22*(n.ps||1);r-=(Math.sin(c.prPh)*.2+Math.sin(c.prPh-.7)*.15)*a; // (a leg's yaw +δ is the wand's turn −δ)
+   x=(P0.tipx+P1.tipx)/2+Math.cos(r)*g;z=(P0.tipz+P1.tipz)/2-Math.sin(r)*g;y=Math.max(y,(P0.tipy+P1.tipy)/2-.06);bob=Math.max(0,Math.sin(c.prPh-.7))*.03*a;}
   else if(kind==='book'){r+=Math.sin(t*.6)*.05;}else if(kind==='palette'){r+=Math.sin(t*2.6)*.07*a;}else bob=.01*br; // the brush working to and fro
   y=Math.max(y,rest(c,x,z,r));p.position.set(x,y+bob,z);p.rotation.set(0,r,0);}
  // -- face
