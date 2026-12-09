@@ -10,7 +10,7 @@ import {buildRoom,puffGeo,rugGeo,rugTex} from './room.js';
 
 const SURFACE={floor:-.05,board:.1225};
 // Held, a cat rides low over the rug (HOLD), and the camera's slant (CAM: up, back) is undone so it is seen right over the cells it would take.
-const HOLD=.8,UNDER=.58,SHRINK=.95,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
+const HOLD=.8,UNDER=.58,SHRINK=.9,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
 const support=c=>c.placed?SURFACE.board:SURFACE.floor;
 const $=s=>document.querySelector(s),canvas=$('#scene'),now=()=>performance.now()/1000;
 const phone=matchMedia('(pointer:coarse)').matches;

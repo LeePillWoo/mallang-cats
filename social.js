@@ -18,6 +18,7 @@ const START=[.9,.25,.3,.35,1,.3],   // how likely it is to start something
  NOD=[.1,.8,.25,.5,.05,.85];         // watching two others play: yawns and nods off (else looks on)
 const TOY={yarn:'털실공',feather:'깃털',doll:'토끼 인형'},GAP=[7,15]; // toys that are passed; seconds between episodes
 const jong=n=>(n.charCodeAt(n.length-1)-0xAC00)%28>0,ga=n=>n+(jong(n)?'이':'가'),ul=n=>n+(jong(n)?'을':'를'),wa=n=>n+(jong(n)?'과':'와'),eun=n=>n+(jong(n)?'은':'는');
+const toyOf=c=>!c.propOff&&TOY[c.look.prop]; // (a cat turned over onto its tummy has put its toy away)
 const key=(a,b)=>a.id<b.id?a.id+'-'+b.id:b.id+'-'+a.id,_v=new T.Vector3();
 let auto=true,rel=new Map(),ep=null,nextAt=0,sig='',pairs=[],miss=[],scene=null,origin={x:0,z:0},say_=()=>{};
 const relOf=(a,b)=>rel.get(key(a,b))||0,bump=(a,b,d)=>rel.set(key(a,b),Math.max(-2,Math.min(2,relOf(a,b)+d)));
@@ -36,7 +37,7 @@ const touch=(p,c)=>{head(c,_v);let best=p.edges[0],d=1e9;for(const e of p.edges)
 const pick=w=>{let s=w.reduce((a,v)=>a+v[0],0)*Math.random();for(const v of w)if((s-=v[0])<=0)return v[1];return w.at(-1)?.[1];};
 
 // One episode: a timeline of beats, each giving each of its two cats what to do. Spectators are the other cats touching either of them.
-function begin(t,p,kind,a,b){const toy=kind==='pass'?(TOY[a.look.prop]?a:b):null,o=toy===a?b:a;ep={t0:t,kind,a,b,p,toy:toy||null,mate:toy?o:null,seen:new Map(),said:new Set()};
+function begin(t,p,kind,a,b){const toy=kind==='pass'?(toyOf(a)?a:b):null,o=toy===a?b:a;ep={t0:t,kind,a,b,p,toy:toy||null,mate:toy?o:null,seen:new Map(),said:new Set()};
  a.alert=Math.max(a.alert,t+8);b.alert=Math.max(b.alert,t+8); // whoever was napping is woken by it
  if(kind!=='tickle')bump(a,b,1); // hugging, or playing catch: friends from here on
  if(kind==='tickle')say_(`${ga(a.name)} ${ul(b.name)} 간질간질.`);else if(kind==='hug')say_(`${wa(a.name)} ${ga(b.name)} 꼭 껴안았어요.`);
@@ -52,7 +53,7 @@ function tickle(t,e,S){const {a,b,p}=ep;
   else{bump(a,b,-.5);say(b,b.b===2?'tear':'sweat',2.4);sound('dislike',b.id);say_(`${ga(b.name)} 시무룩… ${ga(a.name)} 머쓱해요.`);}}
  if(ep.like){if(e<4.2){S(b,{look:head(a),face:'happy',squirm:1});S(a,{look:head(b),paw:e<2.4?touch(p,a):null,mode:'tickle',face:e>2?'happy':'grin'});if(e>2)once('h',()=>{say(a,'heart',2.2);sound('happy',a.id);});return true;}
   // liked: then a hug, or a toy passed between them if either has one
-  const next=(TOY[a.look.prop]||TOY[b.look.prop])&&Math.random()<.7?'pass':'hug';const {a:A,b:B}=ep;end(t);begin(t,p,next,A,B);return true;}
+  const next=(toyOf(a)||toyOf(b))&&Math.random()<.7?'pass':'hug';const {a:A,b:B}=ep;end(t);begin(t,p,next,A,B);return true;}
  if(ep.swat){if(e<5){S(b,{look:head(a),paw:touch(p,b),mode:'swat',face:'angry'});S(a,{look:head(b),paw:e>2?touch(p,a):null,mode:'swat',face:e>2?'angry':'oops'});if(e>2)once('a',()=>{say(a,'anger',2.6);sound('dislike',a.id);});return true;}return false;}
  if(e<4.5){const hb=head(b);S(b,{look:hb.clone().multiplyScalar(2).sub(head(a)),face:'sulk'});S(a,{look:head(b),face:'oops'});if(e>1.9)once('s',()=>say(a,'sweat',1.6));return true;} // the sulker looks the other way
  return false;}
@@ -85,7 +86,7 @@ export function update(cats,t,drag,o){origin=o;for(const c of cats)c.soc=null;co
     if(!ep.seen.get(x))S(x,{look:c0,face:'watch'});}}}
  else if(auto&&t>nextAt&&!drag&&ps.length){ // start one: who starts it by manner, how by how the two get on
   const p=pick(ps.flatMap(p=>[[START[p.a.b]*(p.a.sleep>.6?.2:1),[p,p.a,p.b]],[START[p.b.b]*(p.b.sleep>.6?.2:1),[p,p.b,p.a]]]));
-  if(p){const [q,a,b]=p,r=relOf(a,b),toy=TOY[a.look.prop]||TOY[b.look.prop];begin(t,q,r>=.5?pick([[1,'tickle'],[1.2,'hug'],[toy?1.5:0,'pass']]):'tickle',a,b);}}
+  if(p){const [q,a,b]=p,r=relOf(a,b),toy=toyOf(a)||toyOf(b);begin(t,q,r>=.5?pick([[1,'tickle'],[1.2,'hug'],[toy?1.5:0,'pass']]):'tickle',a,b);}}
 }
 // Picked up off the rug (called once it is in the hand): every neighbour it was touching reacts by how they got on (just hugged counts as friends).
 export function lifted(x,t){let hugged=null,fought=null,said=false; // (pairs as of the last frame, when it still lay there)
@@ -97,5 +98,5 @@ export function lifted(x,t){let hugged=null,fought=null,said=false; // (pairs as
 export const friends=(a,b)=>relOf(a,b)>=.8;
 export const minded=(a,b,d)=>bump(a,b,-d);
 // QA (test.cjs, filming): start one now between two neighbours; for a tickle, force how it is taken ('like' | 'sulk' | 'swat').
-export function play(kind,a,b,t,force){const p=pairs.find(p=>p.a===a&&p.b===b||p.a===b&&p.b===a);if(!p)return false;if(ep)end(t);begin(t,p,kind,a,b);ep.force=force;return true;}
+export function play(kind,a,b,t,force){const p=pairs.find(p=>p.a===a&&p.b===b||p.a===b&&p.b===a);if(!p||kind==='pass'&&!toyOf(a)&&!toyOf(b))return false;if(ep)end(t);begin(t,p,kind,a,b);ep.force=force;return true;}
 export const quiet=on=>{auto=!on;},pairsNow=()=>pairs.map(p=>[p.a.name,p.b.name,p.edges.length]),state=()=>ep&&{kind:ep.kind,a:ep.a.name,b:ep.b.name,like:ep.like,swat:ep.swat,toyOut:!!ep.ball};

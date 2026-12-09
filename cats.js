@@ -66,7 +66,7 @@ const CATS=[
   lie:pose([[.98,.52],[.57,.62],[.48,1.06],[.68,1.43],[1.40,1.48]],[1.28,.68,.04,26,0,6],[[34,30,.7,0,-80],[30,30,.8,0,80],[0,40,1.3,0,-40],[12,40,1.3,0,40]],
    [[0,0,0],[.34,1.96,.22],[.34,2.36,.22],[.60,2.64,.22],[.72,2.40,.18]],[0,0],1.15,[0,0,0,0],[.62,-90],1.15,1.15)},
  // 겨자, L5: flat on his back with a book open on his tummy, a front paw on either side of it (short arms, elbows in), hind legs stretched out to the end of the column, his tail curled into the foot; beret on
- {hs:1.18,b:3,nap:.4,paddle:.1,w:2,lw:1.25,tw:1.12,ps:1.35,at:[.22,.22,.86,.86],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
+ {hs:1.18,b:3,nap:.4,paddle:.1,w:2,read:1,lw:1.25,tw:1.12,ps:1.35,at:[.22,.22,.86,.86],look:{iris:'#F0D02A',w:1,h:.74,tilt:9,open:.5,mouth:'smirk',brow:3,prop:'book'},
   lie:pose([[.50,1.04],[.48,1.64],[.52,2.24],[.50,2.86],[.52,3.44]],[.50,.66,0,3,0,-3],[[78,34,1.0,180,-34],[102,34,1.0,180,34],[96,10,1.4,180,-36],[84,10,1.4,180,36]],
    [[0,0,0],[1.08,3.70,.2],[1.58,3.68,.2],[1.66,3.32,.18],[1.30,3.26,.14]],[0,10],1.10,[.50,1.74,0,0],[.93,-95])},
  // 다리, N5: draped over two corners — chin on her paws at the left, down, and along again with her rump in the third cell of the row — hind feet stretched back, her fat striped tail out to the far end
@@ -82,6 +82,32 @@ const CATS=[
 function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[I.tl+i*3]=W-p[I.tl+i*3];}
  q[I.hd]=W-p[I.hd];q[I.hd+3]=-p[I.hd+3];q[I.hd+5]=-p[I.hd+5];q[I.rl]=-p[I.rl];q[I.rl+1]=-p[I.rl+1];q[I.pr]=W-p[I.pr];q[I.pr+3]=Math.PI-p[I.pr+3];q[I.tr+1]=-p[I.tr+1];
  for(let i=0;i<4;i++){const a=I.lg+i*5,b=I.lg+(i^1)*5;q[b]=Math.PI-p[a];q[b+1]=p[a+1];q[b+2]=p[a+2];q[b+3]=-p[a+3];q[b+4]=-p[a+4];}return q;}
+// Flipped, a cat on its back or on its tummy turns over: the outline is the mirrored one (mirrored() gives every point), but the body is rolled half round,
+// so the belly that was up is down (and the back up), and the rest follows from that one rule —
+//  · the head: lying on its back its chin comes toward the body and its crown points out past the neck; on its tummy it lifts its face to us, crown toward the body, chin out;
+//  · the legs: belly up, the front paws reach out as they did and the hind feet go up in the air; tummy down, its head sits back on its shoulders with the front paws peeking out
+//    under its chin, and the hind legs lie where they were, flat on the floor;
+//  · a plaything held on the tummy is put away (propOff), except for a reader (read: the book goes down in front of his chin, his body drawn in a little to make room).
+// A cat lying on its side needs none of it: the mirror already turns it over onto its other side (null).
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function rolled(p,W,K){const r=(p[I.rl]+p[I.rl+1])/2;if(Math.abs(Math.cos(r))<.7)return null;const up=Math.cos(r)<0,q=mirrored(p,W); // up: it lay on its tummy, it goes on its back
+ q[I.rl]=wrap(p[I.rl]+Math.PI);q[I.rl+1]=wrap(p[I.rl+1]+Math.PI);
+ if(K.read&&!up){const e=[q[8],q[9]],k=.92,pull=(i)=>{q[i]=e[0]+(q[i]-e[0])*k;q[i+1]=e[1]+(q[i+1]-e[1])*k;};for(let i=0;i<4;i++)pull(i*2);pull(I.hd);}
+ const sp=[0,1,2,3,4].map(i=>[q[i*2],q[i*2+1]]),hx=q[I.hd]-sp[0][0],hz=q[I.hd+1]-sp[0][1],far=Math.hypot(hx,hz)>.2; // which way is out from the neck: toward the head, or along the spine when the head sits on it
+ const out=far?Math.atan2(hx,-hz):Math.atan2(sp[0][0]-sp[1][0],-(sp[0][1]-sp[1][1]));
+ // the head turns round with the body: the way it lies along the neck is reversed, and a cat that holds its head a little to one side (up to 60°) still does;
+ // one whose head lies well across its body (다리, chin on her paws beside her shoulders) simply lines it up with the neck — a quarter turn, not a half
+ {const was=wrap(q[I.hd+3]-(up?out+Math.PI:out));q[I.hd+3]=wrap((up?out:out+Math.PI)+(Math.abs(was)<60*D?was:0));}
+ // tummy down, the front paws come out under its chin (or either side of the book it reads), wherever its head lies: aimed from the shoulder at that spot
+ const cx=Math.sin(out),cz=-Math.cos(out),book=K.read&&!up
+ const C=book?[q[I.hd]+cx*.5,q[I.hd+1]+cz*.5]:[q[I.hd]+cx*(.22*K.hs),q[I.hd+1]+cz*(.22*K.hs)],side=book?.12:.18;
+ // (k: the side the leg grows from, the body being turned over)
+ const paw=k=>{const px=C[0]+cz*side*k-sp[0][0],pz=C[1]-cx*side*k-sp[0][1];return[Math.atan2(pz,px)/D,0,Math.min(1.6,Math.max(.7,Math.hypot(px,pz)*1.45)),0,k*60];};
+ const stay=(i,lift,k=1)=>{const j=I.lg+i*5;return[q[j]/D,lift,q[j+2]*k,lift?180:0,-q[j+4]/D];}; // (the side it grows from: mirrored and turned over, the two sign changes cancel) // a leg left where it lay: up in the air, soles up (belly up), or flat on the floor (tummy down)
+ const legs=up?[stay(0,0),stay(1,0),stay(2,45),stay(3,45)]:[paw(-1),paw(1),stay(2,0,.8),stay(3,0,.8)];
+ legs.forEach((l,i)=>{const j=I.lg+i*5;q[j]=l[0]*D;q[j+1]=l[1]*D;q[j+2]=l[2];q[j+3]=l[3]*D;q[j+4]=l[4]*D;});
+ if(book){q[I.pr]=C[0];q[I.pr+1]=C[1];q[I.pr+3]=wrap(out+Math.PI);} // the book in front of his chin, turned for him to read
+ return q;}
 // Picked up, a cat keeps the shape of its cells — you still have to see where it fits — and hangs from the hand like a rice cake:
 // a touch longer away from the grip, paws drooping. The give and the wobble come from tick().
 function hangPose(lie,gx,gz){const p=lie.slice(),out=(i,k)=>{const x=p[i]-gx,z=p[i+1]-gz,d=Math.hypot(x,z)||1,s=k*Math.min(d,1.6)/d;p[i]+=x*s;p[i+1]+=z*s;};
@@ -163,7 +189,7 @@ export function makeCat(gltf,id,mir=false){
   for(let i=0;i<k;i++){sn[i]=Math.sin(par[i*3+1]);cs[i]=Math.cos(par[i*3+1]);}o.frustumCulled=false;o.geometry.boundingBox=null;for(const ch of o.children)ch.frustumCulled=false;model.add(o);(n==='tail'?c:c.skins)[n==='tail'?'tail':c.skins.length]={mesh:o,par,sn,cs,cells:n==='clothes'||n==='tuft',body:n==='body',neck:n==='clothes'&&id>=2&&!K.loose};}
  c.tr0=(parts.body.userData.tail_r||.1)*(K.tw||1);
  c.px=new Float32Array(NS);c.pz=new Float32Array(NS);c.tx=new Float32Array(NS);c.tz=new Float32Array(NS);c.kp=new Float32Array(NS);c.py=new Float32Array(NS);c.cR=new Float32Array(NS);c.sR=new Float32Array(NS);c.hb=new Float32Array(NS);
- c.lie0=K.lie;c.lieM=mirrored(K.lie,K.w);c.lie=c.lie0;c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);K.at.forEach((v,i)=>c.legs[i][i<2?'cl':'u']=v);if(mir)mirror(c,true);
+ c.lie0=K.lie;const ro=rolled(K.lie,K.w,K);c.rolls=!!ro;c.rollOff=!!ro&&Math.cos(K.lie[I.rl])>0&&!K.read;c.lieM=ro||mirrored(K.lie,K.w);c.lie=c.lie0;c.S=c.lie.slice();c.V=new Float32Array(I.N);c.G=c.lie;c.A=new Float32Array(I.N);K.at.forEach((v,i)=>c.legs[i][i<2?'cl':'u']=v);if(mir)mirror(c,true);
  c.whisk=parts.whiskers;c.body=new T.Group();c.body.matrixAutoUpdate=false;for(const o of [...model.children])c.body.add(o);model.add(c.body); // everything it is made of hangs in one frame, which mirror() swings over
  const ec=document.createElement('canvas');ec.width=ec.height=128;c.ectx=ec.getContext('2d');c.emote=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(ec),transparent:true,depthTest:false,toneMapped:false}));c.emote.renderOrder=9;c.emote.visible=false;root.add(c.emote);
  return c;}
@@ -173,8 +199,10 @@ export function makeCat(gltf,id,mir=false){
 // zc: the game turns the body as well as mirroring it, so that it is seen to go over left to right (or top to bottom) on the screen whichever way it lies; when that
 // is across the body's own z, zc is the line it goes over (half its depth in cells). Left out, it goes over its own x, about the middle of its width.
 const FLIP=.26;
-export function mirror(c,on,zc){on=!!on;if(on===!!c.mir)return;c.mir=on;c.lie=on?c.lieM:c.lie0;c.S.set(mirrored(c.S,c.W));c.A.set(mirrored(c.A,c.W));c.V.fill(0);c.gx=c.W-c.gx;
- c.nat.at.forEach((v,i)=>c.legs[on?i^1:i][i<2?'cl':'u']=v);c.prop.scale.z=(on?-1:1)*(c.nat.ps||1);c.G=c.held?hang(c):c.lie;c.flipAt=c.t;c.flipZ=zc;c.sqv=-2.5;}
+export function mirror(c,on,zc){on=!!on;if(on===!!c.mir)return;c.mir=on;c.lie=on?c.lieM:c.lie0;c.V.fill(0);c.gx=c.W-c.gx;
+ c.nat.at.forEach((v,i)=>c.legs[on?i^1:i][i<2?'cl':'u']=v);c.prop.scale.z=(on?-1:1)*(c.nat.ps||1);c.G=c.held?hang(c):c.lie;
+ if(c.rolls){c.S.set(c.G);c.A.set(c.G);}else{c.S.set(mirrored(c.S,c.W));c.A.set(mirrored(c.A,c.W));} // turned over: straight into the new pose (the roll-over below hides the change)
+ c.propOff=on&&c.rollOff;for(const o of c.prop.children)o.visible=!c.propOff;c.flipAt=c.t;c.flipZ=zc;c.sqv=-2.5;}
 
 // Body surface point at spine distance l (cells), angle (sin,cos) around, `off` above the skin. Mirrors Soft.sec in build_soft.py.
 function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=uu<0?0:uu>1?1:uu;const f=uu*(NS-1),i=Math.min(NS-2,f|0),r=f-i,pf=c.prof,e=uu>=1?i+1:i;

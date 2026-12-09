@@ -66,17 +66,19 @@ let ws;
   const pairs=await ev('game.social.pairsNow()');assert(pairs.length>=3,'neighbours found: '+JSON.stringify(pairs));
   assert(await ev(`game.social.play('tickle',game.cats[0],game.cats[3],${T},'like')`),'살구 and 소라 lie side by side');await delay(2400);
   const liked=await ev('({s:game.social.state(),f:[game.cats[0].soc?.face,game.cats[3].soc?.face],e:game.cats[3].emoShown})');assert(liked.s.like&&liked.f[1]==='happy'&&liked.e==='heart','a liked tickle: '+JSON.stringify(liked));
-  await ev(`game.social.play('pass',game.cats[0],game.cats[3],${T})`);await delay(1000);assert(await ev('game.social.state().toyOut&&!game.cats[0].prop.visible'),'the yarn is out with the neighbour');
-  await delay(6200);assert(await ev('!game.social.state()&&game.cats[0].prop.visible'),'and back home with 살구 at the end');
+  // (this filling has 살구 turned over onto his tummy, his yarn put away, and 토리 onto her back, still holding her wand)
+  assert(await ev(`!game.social.play('pass',game.cats[0],game.cats[3],${T})&&game.cats[0].prop.children.every(o=>!o.visible)`),'turned over onto his tummy, 살구 has put his yarn away: nothing to pass');
+  await ev(`game.social.play('pass',game.cats[1],game.cats[3],${T})`);await delay(1000);assert(await ev('game.social.state().toyOut&&!game.cats[1].prop.visible'),'the wand is out with the neighbour');
+  await delay(6200);assert(await ev('!game.social.state()&&game.cats[1].prop.visible'),'and back home with 토리 at the end');
   // the rug started over mid-pass: the toy out between them goes too (it used to stay on the floor for good)
-  {const n0=await ev('game.cats[0].root.parent.children.length');await ev(`game.social.play('pass',game.cats[0],game.cats[3],${T})`);await delay(1000);await click(await at('#reset'));await delay(500);
+  {const n0=await ev('game.cats[0].root.parent.children.length');await ev(`game.social.play('pass',game.cats[1],game.cats[3],${T})`);await delay(1000);await click(await at('#reset'));await delay(500);
    assert.equal(await ev('game.cats[0].root.parent.children.length'),n0,'restarted mid-pass: no toy left lying on the floor');await ev('game.solve()');await delay(300);}
   await ev(`game.social.play('hug',game.cats[0],game.cats[3],${T})`);await delay(1200);await choose(3);await key(' ','Space');await delay(300);
   const miss=await ev('({m:game.cats[0].soc?.mode,f:game.cats[0].soc?.face,held:game.cats[3].held})');assert(miss.held&&miss.m==='dangle'&&miss.f==='sad','lifted out of a hug, missed: '+JSON.stringify(miss));
   await key('Escape');await delay(900);await choose(3);await key(' ','Space');
   await ev('(()=>{const a=game.cats[0],b=game.cats[3],[x,z]=a.cells[0];game.carry(game.origin.x+a.gx+x-b.cells[0][0],game.origin.z+a.gz+z-b.cells[0][1]);})()');await delay(300);
   const fond=await ev('({h:game.cats[0].hover===game.cats[3],fond:game.cats[0].hoverFond,e:game.cats[0].emoShown})');assert(fond.h&&fond.fond&&fond.e==='heart','held over a friend: '+JSON.stringify(fond));
-  assert(await ev('Math.abs(game.cats[3].sc-.95)<.01'),'held, a touch smaller');
+  assert(await ev('Math.abs(game.cats[3].sc-.9)<.01'),'held, a touch smaller');
   await key('Escape');await delay(800);assert(await ev('game.cats[3].sc>.995'),'let go, its own size again');bodiesOk(await ev(BODIES));await ev('localStorage.clear()');} // (the rug filled here is not one of the finished ones counted below)
  // ---- Keyboard only: clear rugs, turning (R) and flipping (F) each cat into the cells of one way to fill the rug (?order=list plays them in
  // list order). Three easy ones, then reload: the finished ones are remembered and it opens on the first one not finished. Then two of every

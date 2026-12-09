@@ -27,8 +27,9 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  // and stays so while it fidgets (ears, tail tip, paws paddling): the worst of eight looks over six seconds
  {const worst=lying.map(r=>({n:r.n,out:0,far:0}));for(let k=0;k<8;k++){await delay(750);(await ev('view.cats.map((c,i)=>view.fit(i))')).forEach((f,i)=>{worst[i].out=Math.max(worst[i].out,f.out);worst[i].far=Math.max(worst[i].far,f.far);});}
   for(const w of worst)assert(w.out<=.08&&w.far<=.21,w.n+' fidgets inside its cells: '+JSON.stringify(w));}
- // mirrored = the same pose with every x the other way round
- for(let i=0;i<24;i+=2){const a=lying[i],b=lying[i+1];for(let k=0;k<10;k++){const want=k%2?a.sx[k]:a.W-a.sx[k];assert(Math.abs(b.sx[k]-want)<.02,b.n+': a mirror image of '+a.n+' ('+k+': '+b.sx[k]+' vs '+want+')');}assert.equal(a.parts,b.parts,a.n+': the same cat');}
+ // mirrored = the same spine with every x the other way round (turned over onto its tummy or back too; a reader is drawn in a little to make room for his book)
+ const readers=await ev('view.cats.map(c=>!!c.nat.read)');
+ for(let i=0;i<24;i+=2){const a=lying[i],b=lying[i+1];for(let k=0;k<10&&!readers[i];k++){const want=k%2?a.sx[k]:a.W-a.sx[k];assert(Math.abs(b.sx[k]-want)<.02,b.n+': a mirror image of '+a.n+' ('+k+': '+b.sx[k]+' vs '+want+')');}assert.equal(a.parts,b.parts,a.n+': the same cat');}
  // flipped there and back, a cat lies exactly as before; flipped in the hand it stays in the hand and keeps its shape
  assert(await ev(`view.cats.every((c,i)=>{if(i%2)return true;const was=Array.from(c.lie);view.mirror(i,true);view.mirror(i,false);return was.every((v,k)=>v===c.lie[k])&&!c.mir})`),'flipping twice gives the same pose back');
  const look=()=>ev('view.cats.map(c=>Array.from(c.skins[0].mesh.geometry.attributes.position.array.slice(0,1500)))'),a0=await look(),later=[];for(let k=0;k<3;k++){await delay(700);later.push(await look());} // three later looks, so a breath caught at its turning point still counts
