@@ -60,7 +60,7 @@ function tickle(t,e,S){const {a,b,p}=ep;
 function hug(t,e,S){const {a,b,p}=ep;if(e<4.5){S(a,{look:head(b),paw:touch(p,a),mode:'hug',face:'content'});S(b,{look:head(a),paw:touch(p,b),mode:'hug',face:'content'});
   if(e>1)once('h',()=>{say(a,'heart',2.4);say(b,'heart',2.4);sound('happy',b.id);});return true;}return false;}
 // A toy goes from its owner to the friend and back, twice: rolled (yarn) or tossed (the others), held a moment and batted at in between.
-function pass(t,e,S){const {toy,mate}=ep,legs=[[toy,mate],[mate,toy],[toy,mate],[mate,toy]],L=1.7,n=Math.floor(e/L),u=e%L;
+function pass(t,e,S){const {toy,mate}=ep,legs=[[toy,mate],[mate,toy],[toy,mate],[mate,toy]],L=1.7,n=Math.max(0,Math.floor(e/L)),u=Math.max(0,e%L); // (a frame can be stamped a touch before the pass began)
  if(n>=legs.length)return false;
  if(!ep.ball){ep.ball=toy.prop.clone(true);scene.add(ep.ball);toy.prop.visible=false;ep.at=new T.Vector3();toy.prop.getWorldPosition(ep.at);ep.ball.quaternion.copy(toy.prop.getWorldQuaternion(new T.Quaternion()));ep.ball.scale.copy(toy.prop.getWorldScale(new T.Vector3()));}
  const [from,to]=legs[n],A=paws(from),B=n===legs.length-1?toy.prop.getWorldPosition(new T.Vector3()):paws(to),k=Math.min(1,u/.7),s=k*k*(3-2*k),ball=ep.ball,prev=ball.position.clone();
@@ -96,6 +96,9 @@ export function lifted(x,t){let hugged=null,fought=null,said=false; // (pairs as
   say_(fond?`${ga(n.name)} ${ul(x.name)} 아쉬워해요.`:`${ga(n.name)} ${x.name}에게 아직 화가 나 있어요!`);}}
 // One held over another (cats.hover/shove): friends take it in good part; anyone else minds, and minds a little more of the one who did it.
 export const friends=(a,b)=>relOf(a,b)>=.8;
+// a rug where a cat asks to lie by another, or well away from it (wishes.js): it feels that way from the start
+export const feel=bump;
+export const rest=t=>{nextAt=Math.max(nextAt,t);}; // nothing new starts before t
 export const minded=(a,b,d)=>bump(a,b,-d);
 // QA (test.cjs, filming): start one now between two neighbours; for a tickle, force how it is taken ('like' | 'sulk' | 'swat').
 export function play(kind,a,b,t,force){const p=pairs.find(p=>p.a===a&&p.b===b||p.a===b&&p.b===a);if(!p||kind==='pass'&&!toyOf(a)&&!toyOf(b))return false;if(ep)end(t);begin(t,p,kind,a,b);ep.force=force;return true;}

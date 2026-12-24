@@ -1,13 +1,18 @@
 import * as T from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
-import {PIECES,pieceById,levels,TIERS,TIER_CATS,ROOMS,NAGS,rotate,mirror,orient as lay,cellsOf,holesOf,solve as solveRug} from './puzzle.js';
+import {PIECES,pieceById,levels as hundred,TIERS as LEVELS,TIER_CATS,ROOMS,NAGS,rotate,mirror,orient as lay,cellsOf,holesOf} from './puzzle.js';
 import {sound,toggleSound,setRoom} from './sound.js';
 import {shared,SUN,mesh} from './look.js';
 import * as Cats from './cats.js';
 import * as Cushion from './cushion.js';
 import * as Social from './social.js';
+import * as Naptime from './naptime.js';
+import {wishRugs} from './wish-rugs.js';
+import {granted,allGranted,fillings,help,wishText} from './wishes.js';
 import {buildRoom,puffGeo,rugGeo,rugTex} from './room.js';
 
+// The hundred rugs, then the ones where the cats ask for something too (wishes.js), a tab of their own in the stage list.
+const levels=[...hundred,...wishRugs],WISH=LEVELS.length,TIERS=[...LEVELS,'부탁'],numberOf=k=>k<hundred.length?[k+1,hundred.length]:[k+1-hundred.length,wishRugs.length];
 const SURFACE={floor:-.05,board:.1225};
 // Held, a cat rides low over the rug (HOLD), and the camera's slant (CAM: up, back) is undone so it is seen right over the cells it would take.
 const HOLD=.8,UNDER=.58,SHRINK=.9,CAM=[24,5.9],SLANT=CAM[1]/CAM[0];
@@ -87,8 +92,8 @@ function spawn(){for(const c of cats){scene.remove(c.root);c.root.traverse(o=>{i
   Object.assign(c,{k,piece:p,name:p.name,base:p.cells,cells:p.cells.map(a=>[...a]),m:0,shiftX:0,turns:0,homeTurns:0,homeM:0,placed:false,gx:0,gz:0,lean:0});c.model.userData.cat=c;
   c.pivot=new T.Group();c.root.add(c.pivot);c.pivot.add(c.model);c.sc=1; // held, it shrinks a little about the middle of its cells (frame())
   scene.add(c.root);cats.push(c);});}
-function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#celebration').hidden=true;const l=levels[level];
- $('#level-number').textContent=`${String(level+1).padStart(2,'0')} / ${levels.length}`;$('#level-number').dataset.done=isDone(l);$('#level-tier').textContent=TIERS[l.tier];$('#level-tier').dataset.tier=l.tier;$('#level-title').textContent=l.name;
+function load(n){if(drag)finish(true);Naptime.stop(true);hintGlow.visible=false;hint=null;stage=n;level=run[n];selected=null;$('#celebration').hidden=true;const l=levels[level];
+ $('#level-number').textContent=numberOf(level).map(v=>String(v).padStart(2,'0')).join(' / ');$('#level-number').dataset.done=isDone(l);$('#level-tier').textContent=TIERS[l.tier];$('#level-tier').dataset.tier=l.tier;$('#level-title').textContent=l.name;
  // the room this rug is laid in (?room=beach shows any rug in any room)
  const th=room.use(new URLSearchParams(location.search).get('room')||l.room||'sunny');setRoom(th.name);$('#room-label').textContent=th.label;$('#viewport').dataset.room=th.name;$('#viewport').style.background=th.bg;
  clearGroup(board);clearGroup(preview);const W=l.map[0].length,H=l.map.length,at=(x,z)=>l.map[z]?.[x]==='#';origin={x:-W/2,z:-H/2};allowed=new Set(cellsOf(l).map(v=>key(...v)));
@@ -100,7 +105,7 @@ function load(n){if(drag)finish(true);stage=n;level=run[n];selected=null;$('#cel
  if(R.fringe)for(let z=-M+.125;z<H+M;z+=.25)for(const s of [-1,1]){const e=edge(z,s);if(e===null)continue;const f=mesh(new T.BoxGeometry(.3,.03,.07),{color:R.fringe,fur:1},false);f.position.set(origin.x+e+s*.1,0,origin.z+z);board.add(f);}
  for(const k of allowed){const [x,z]=k.split(',').map(Number),t=mesh(PUFF,{color:R.tiles[(x+z)%2],fur:.8},false);t.scale.set(.47,.05,.47);t.position.set(origin.x+x+.5,SURFACE.board-.05,origin.z+z+.5);board.add(t);}
  holes.forEach(([x,z],i)=>{const n=th.nook(l.nook??(x*7+z*3+i)%3);n.scale.setScalar(1.25);n.position.set(origin.x+x+.5,SURFACE.board-.03,origin.z+z+.5);board.add(n);});
- spawn();Social.reset(now(),{scene,status:m=>{if(!drag)$('#status').textContent=m;}});layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent=`이 깔개는 ${cats.map(c=>c.name).join('·')} 자리예요. 끌어서 빈틈없이 눕혀 주세요.`;}
+ spawn();Social.reset(now(),{scene,status:m=>{if(!drag)$('#status').textContent=m;}});layWishes(l);layout();resize();layMats();cats.forEach(c=>{home(c);c.ry=c.root.position.y;});update();$('#status').textContent=l.wishes?'부탁을 들어주면서 빈틈없이 눕혀 주세요. 변이 맞닿으면 옆자리예요.':`이 깔개는 ${cats.map(c=>c.name).join('·')} 자리예요. 끌어서 빈틈없이 눕혀 주세요.`;}
 // Turn the body with its cells. A cell is a square, not a point: turned, its corner ends up on the far side of the pivot, so it is the
 // cell centres that are turned and the body is pushed back until the first of them sits at (.5,.5) again — the same thing rotate() does to c.cells.
 // smooth: the cells (and so the outline) turn at once, the body follows in a fifth of a second, swinging round the middle of its cells.
@@ -115,22 +120,45 @@ function orient(c,smooth){const a=c.turns*Math.PI/2,L=own(c),pts=L.map(([x,z])=>
 function turning(c){const g=c.turning;if(!g)return;const k=Math.min(1,(now()-g.t0)/.2),e=1-(1-k)**3,a=g.a0+(g.a1-g.a0)*e,r=spin(a,g.mid);c.ang=a;
  pose(c,a,g.from[0]+(g.to[0]-g.from[0])*e-r[0],g.from[1]+(g.to[1]-g.from[1])*e-r[1]);if(k>=1){c.turning=null;pose(c,a,g.end[0],g.end[1]);}}
 function select(c){selected=c;}
-function update(){const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.length,0),total=allowed.size,done=n===total,last=stage===run.length-1;$('#count').textContent=`${n} / ${total}`;
+// ---- wishes: each one a small slip over the rug, with the faces of whom it is about, ticked as soon as it is granted.
+const lying=()=>Object.fromEntries(cats.filter(c=>c.placed).map(c=>[c.piece.id,c.cells.map(([x,z])=>[c.gx+x,c.gz+z])])),catOf=id=>cats.find(c=>c.piece.id===id);
+let wishState=[],faceWait=0;
+function layWishes(l){const box=$('#wishes');box.hidden=!l.wishes;wishState=[];faceWait=l.wishes?15:0;
+ box.replaceChildren(...(l.wishes||[]).map(w=>{const li=document.createElement('li'),mark=document.createElement('span');mark.className='mark';
+  for(const id of w[0]==='nook'?[w[1]]:[w[1],w[2]]){const f=Object.assign(document.createElement('canvas'),{width:64,height:64});f.dataset.cat=id;f.style.background=pieceById[id].color;f.setAttribute('aria-hidden','true');li.append(f);
+   if(w[0]!=='nook')Social.feel(catOf(w[1]),catOf(w[2]),w[0]==='near'?.5:-.5);} // (once for each of the two)
+  li.append(wishText(w,l),mark);return li;}));}
+// the faces: cut out of the room itself while they wait on their blankets, so they always look like the cats
+function drawFaces(){const r=canvas.getBoundingClientRect(),s=canvas.width/r.width,R=.62*r.width/(camera.right-camera.left);
+ for(const f of document.querySelectorAll('#wishes canvas')){const c=catOf(f.dataset.cat);if(c.cushion)continue;const p=game.project(c.k,c.A[10],.3,c.A[11]);f.getContext('2d').drawImage(canvas,(p.x-r.left-R)*s,(p.y-r.top-R)*s,2*R*s,2*R*s,0,0,64,64);}}
+function checkWishes(){const l=levels[level],on=lying();(l.wishes||[]).forEach((w,i)=>{const v=granted(w,on,l),li=$('#wishes').children[i];if(v===wishState[i])return;wishState[i]=v;
+  li.dataset.state=v===null?'wait':v?'yes':'no';li.lastChild.textContent=v===null?'':v?'좋아요':'아직';
+  const c=catOf(w[1]);if(v!==null){say(c,v?'heart':'sweat',2);sound(v?'happy':'dislike',c.id);}});}
+// ---- a hint: the cat that is in the way says so, or the next one's spot glows on the rug until it lies there.
+let hint=null;
+function giveHint(){if(!ready||drag||cats.some(c=>c.fly)||!$('#celebration').hidden)return;const h=help(levels[level],lying());hintGlow.visible=false;hint=null;if(!h)return;const c=catOf(h.move||h.place);select(c);c.wob=1.2;c.sqv=-2;
+ if(h.move){say(c,'sweat',2.5);sound('dislike',c.id);$('#status').textContent=`${c.name}: "여기선 잠이 안 와…" 다른 자리로 옮겨 주세요.`;return;}
+ hint=c;const x0=Math.min(...h.cells.map(v=>v[0])),z0=Math.min(...h.cells.map(v=>v[1])),cs=h.cells.map(([x,z])=>[x-x0,z-z0]),[w,d]=size(cs);
+ paintGlow(cs,'hint',hintGlow);hintGlow.position.set(origin.x+x0+w/2,SURFACE.board+.008,origin.z+z0+d/2);hintGlow.visible=true;say(c,'!',2);sound('meow',c.id);$('#status').textContent=`${c.name}: "저기 빛나는 데가 내 자리 같아!"`;}
+// The rug as it lies now, cut out of the picture on the screen, for the stage list.
+function snapRug(){const r=canvas.getBoundingClientRect(),s=canvas.width/r.width,a=game.world(origin.x-.7,0,origin.z-.9),b=game.world(-origin.x+.7,0,-origin.z+.7),W=240,H=168,k=Math.max((b.x-a.x)/W,(b.y-a.y)/H)*s;
+ const cv=Object.assign(document.createElement('canvas'),{width:W,height:H}),cx=((a.x+b.x)/2-r.left)*s,cy=((a.y+b.y)/2-r.top)*s;const g=cv.getContext('2d');g.fillStyle=room.theme.bg;g.fillRect(0,0,W,H);g.drawImage(canvas,cx-W*k/2,cy-H*k/2,W*k,H*k,0,0,W,H);return cv.toDataURL('image/jpeg',.75);}
+function update(){checkWishes();if(hint?.placed){hint=null;hintGlow.visible=false;}const n=cats.filter(c=>c.placed).reduce((a,c)=>a+c.cells.length,0),total=allowed.size,full=n===total,done=full&&allGranted(levels[level],lying()),last=stage===run.length-1;$('#hint').disabled=done;$('#count').textContent=`${n} / ${total}`;
  if(done&&$('#celebration').hidden){cleared.add(rugKey(levels[level]));$('#level-number').dataset.done=true;try{localStorage.setItem(STORE,JSON.stringify([...cleared]));}catch{}
-  $('#celebration h2').textContent=last?'오늘의 낮잠 자리를 모두 채웠어요!':'모두의 낮잠 자리 완성!';$('#next').textContent=last?'목차 보기':'다음 낮잠 자리 →';$('#celebration').hidden=false;sound('clear');}
- else if(!done)$('#celebration').hidden=true;}
+  $('#celebration h2').textContent=last?'오늘의 낮잠 자리를 모두 채웠어요!':'모두의 낮잠 자리 완성!';$('#next').textContent=last?'목차 보기':'다음 낮잠 자리 →';$('#celebration').hidden=false;sound('clear');Social.rest(now()+16);Naptime.start(cats,now(),rugKey(levels[level]),snapRug,m=>{if(!drag)$('#status').textContent=m;});}
+ else if(!done){$('#celebration').hidden=true;Naptime.stop();if(full){Social.rest(now()+10);$('#status').textContent='빈틈은 없는데, 아직 들어주지 못한 부탁이 있어요.';}}}
 function begin(c,point,start){select(c);const local=c.model.worldToLocal(point.clone());drag={c,start,local,old:{pos:c.root.position.clone(),cells:c.cells.map(a=>[...a]),turns:c.turns,m:c.m,placed:c.placed,gx:c.gx,gz:c.gz},moved:false,offset:point.clone().sub(c.root.position),px:c.root.position.x,pz:c.root.position.z,rx:0,rz:0};press(c,local);sound('press',c.id);}
 function raise(){if(!drag.moved){drag.moved=true;const was=drag.c.placed;if(drag.up){drag.offset.z+=drag.up;drag.pz-=drag.up;drag.rz+=drag.up;} // a finger: the cat slides up out from under it
  document.body.classList.add("holding");drag.c.placed=false;unpress(drag.c);lift(drag.c,drag.start&&drag.local);if(was)Social.lifted(drag.c,now()); // its neighbours miss it, or go for it
  sound('pick',drag.c.id);update();}}
 // Under the outline, the cells it would take glow on the rug itself: one soft shape, a faint halo just past its edge, so it shows round the cat held
 // over it (and round a finger) without shouting. Painted again only when the shape or the colour changes; it breathes a little (frame()).
-const glow=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));glow.visible=false;scene.add(glow);
-function paintGlow(cells,valid){const k=cells.join(';')+valid;if(glow.userData.k===k)return;glow.userData.k=k;
- const S=48,P=.3,[w,h]=size(cells),cv=document.createElement('canvas'),g=cv.getContext('2d'),col=valid?'60,214,40':'255,70,50',far=1e4,shape=dx=>{g.beginPath();for(const [x,z] of cells)g.rect((x+P)*S+dx,(z+P)*S,S,S);};
+const glow=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));glow.visible=false;const hintGlow=new T.Mesh(glow.geometry,glow.material.clone());hintGlow.visible=false;scene.add(glow,hintGlow);
+function paintGlow(cells,valid,glow_=glow){const glow=glow_,k=cells.join(';')+valid;if(glow.userData.k===k)return;glow.userData.k=k;
+ const S=48,P=.3,[w,h]=size(cells),cv=document.createElement('canvas'),g=cv.getContext('2d'),col=valid==='hint'?'255,186,40':valid?'60,214,40':'255,70,50',far=1e4,shape=dx=>{g.beginPath();for(const [x,z] of cells)g.rect((x+P)*S+dx,(z+P)*S,S,S);};
  cv.width=(w+2*P)*S;cv.height=(h+2*P)*S;g.shadowColor=`rgb(${col})`;g.shadowBlur=S*.16;g.shadowOffsetX=far;g.fillStyle='#000';for(let n=0;n<2;n++){shape(-far);g.fill();} // drawn off the canvas: only its blurred shadow lands, a halo
  g.shadowColor='transparent';g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.4)';shape(0);g.fill(); // the cells themselves a little lighter than the edge, the rug showing through
- g.globalCompositeOperation='source-over';g.strokeStyle=valid?'#eaffd0':'#ffe2d8';g.lineWidth=S*.07;g.lineJoin='round';const has=new Set(cells.map(v=>v.join()));g.beginPath(); // and a bright line round the edge, a lit tube
+ g.globalCompositeOperation='source-over';g.strokeStyle=valid==='hint'?'#fff3c4':valid?'#eaffd0':'#ffe2d8';g.lineWidth=S*.07;g.lineJoin='round';const has=new Set(cells.map(v=>v.join()));g.beginPath(); // and a bright line round the edge, a lit tube
  for(const [x,z] of cells)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])if(!has.has([x+dx,z+dz].join())){const cx=(x+P+.5+dx*.5)*S,cz=(z+P+.5+dz*.5)*S,hx=dz?S*.5:0,hz=dx?S*.5:0;g.moveTo(cx-hx,cz-hz);g.lineTo(cx+hx,cz+hz);}g.stroke();
  glow.material.map?.dispose();glow.material.map=new T.CanvasTexture(cv);glow.material.map.colorSpace=T.SRGBColorSpace;glow.material.needsUpdate=true;glow.scale.set(w+2*P,1,h+2*P);}
 const offRug=(c,gx,gz)=>c.cells.every(([a,b])=>!rug.has(key(gx+a,gz+b)));
@@ -154,12 +182,12 @@ function finish(cancel=false){if(!drag)return;document.body.classList.remove("ho
   fly(c,old.pos,over?1.6:.5);} // bounced (or carried) back to where it came from
  else if(!cancel){sound('meow',c.id);c.wob=1;c.sqv=-2.5;}
  update();}
-function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c,true);c.wob=.8;ghost();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
+function turn(){if(!selected||selected.fly)return;const c=selected,old=c.cells;c.cells=rotate(c.cells);if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=(c.turns+1)%4;orient(c,true);c.wob=.8;ghost();if(c.placed)update();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
 // Flip it over left to right as it lies on the screen (or top to bottom): mirrored, and turned back the other way so it is mirrored about the screen's
 // up-down line, not its own. The cells are the flipped ones at once (outline, fitting, letting go); the body is seen to roll over in a quarter of a second (cats.js mirror()),
 // across its own x or its own z, whichever lies left to right on the screen (top to bottom for a vertical flip). Held or lying, as long as the flipped shape still fits where it lies.
 function flip(vertical=false){if(!selected||selected.fly)return;const c=selected,old=c.cells,m=1-c.m,k=((vertical?6:4)-c.turns)%4;c.cells=lay(c.base,m,k);
- if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=k;setMirror(c,m,(k&1)!==+vertical?size(c.base)[1]/2:null);orient(c);if(!c.selfMirror){c.wob=1.3;c.sqv=-3;}ghost();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
+ if(c.placed&&!fits(c,c.gx,c.gz)){c.cells=old;return;}c.turns=k;setMirror(c,m,(k&1)!==+vertical?size(c.base)[1]/2:null);orient(c);if(!c.selfMirror){c.wob=1.3;c.sqv=-3;}ghost();if(c.placed)update();if(!c.placed&&drag?.c!==c)goHome(c,.3);sound('press',c.id);}
 // ---- input: one pointer drags (mouse or finger); a second finger tapping while you hold a cat turns it. A cat already on the rug is picked up the same way.
 const LIFT_PX=64; // how far above a finger the held cat rides, in CSS pixels, so the finger does not hide it or its outline
 const gaze=new T.Vector3(),ray=new T.Raycaster(),mouse=new T.Vector2(),plane=new T.Plane(new T.Vector3(0,1,0),-.55);let pid=null,hasGaze=false;
@@ -190,7 +218,7 @@ document.addEventListener('keydown',e=>{if($('#stages').open)return;if(e.key==='
  if(e.code==='Space'){e.preventDefault();if(drag)finish();else if(!selected.fly){const c=selected,p=c.root.position.clone(),at=c.placed?[p.x,p.z]:[origin.x,origin.z];p.y=.5;begin(c,p,null);raise();drag.px=at[0];drag.pz=at[1];ghost();}}
  if(drag&&e.key.startsWith('Arrow')){e.preventDefault();raise();drag.px+=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;drag.pz+=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;ghost();}});
 // (a second-finger tap on the turn button has already turned the cat; its click is not counted again)
-$('#rotate').onclick=()=>{if(performance.now()-tapTurn>700)turn();};$('#flip').onclick=()=>{if(performance.now()-tapTurn>700)flip();};$('#reset').onclick=()=>load(stage);$('#next').onclick=()=>stage<run.length-1?load(stage+1):openStages();$('#sound').onclick=()=>{$('#sound').textContent=toggleSound()?'소리 꺼짐':'소리 켜짐';};
+$('#rotate').onclick=()=>{if(performance.now()-tapTurn>700)turn();};$('#flip').onclick=()=>{if(performance.now()-tapTurn>700)flip();};$('#reset').onclick=()=>load(stage);$('#hint').onclick=()=>{if(performance.now()-tapTurn>700)giveHint();};$('#next').onclick=()=>stage<run.length-1?load(stage+1):openStages();$('#sound').onclick=()=>{$('#sound').textContent=toggleSound()?'소리 꺼짐':'소리 켜짐';};
 
 // ---- the stage list, made for a hundred rugs: one tab per tier (each with how many are finished), the tier's rugs as small tiles (number,
 // the rug's shape, its cats' colours, its room's colour along the top) that wrap to the screen's width, the finished ones stamped. The room
@@ -202,12 +230,12 @@ function showStages(){const done=levels.filter(isDone).length;$('#stages-done').
   b.innerHTML=`<span></span><span class="n">${mine.filter(isDone).length} / ${mine.length}</span>`;b.firstChild.textContent=name;b.onclick=()=>{tab=t;showStages();stages.scrollTop=0;};return b;}));
  $('#room-filter').replaceChildren(...['all',...Object.keys(ROOMS)].map(r=>{const b=document.createElement('button');b.dataset.room=r;b.textContent=r==='all'?'모든 방':ROOMS[r];b.setAttribute('aria-pressed',String(only===r));b.onclick=()=>{only=r;showStages();};return b;}));
  $('#stage-list').replaceChildren(...[tab].map(t=>{const name=TIERS[t],sec=document.createElement('section'),h=document.createElement('h2'),ol=document.createElement('ol'),mine=levels.flatMap((l,k)=>l.tier===t?[k]:[]);
-  sec.dataset.tier=t;sec.setAttribute('role','tabpanel');h.innerHTML=`<span></span><span class="n">고양이 ${TIER_CATS[t]}마리${t===3?' · 채우는 길은 하나뿐':''} · ${mine.filter(k=>isDone(levels[k])).length} / ${mine.length}</span>`;h.firstChild.textContent=name;sec.append(h,ol);
+  sec.dataset.tier=t;sec.setAttribute('role','tabpanel');h.innerHTML=`<span></span><span class="n">${t===WISH?'고양이가 바라는 이웃까지 맞추기':`고양이 ${TIER_CATS[t]}마리${t===3?' · 채우는 길은 하나뿐':''}`} · ${mine.filter(k=>isDone(levels[k])).length} / ${mine.length}</span>`;h.firstChild.textContent=name;sec.append(h,ol);
   for(const k of mine){const l=levels[k];if(only!=='all'&&l.room!==only)continue;const item=document.createElement('li'),b=document.createElement('button'),mini=document.createElement('span'),W=l.map[0].length,ok=isDone(l);
    b.className='stage';b.dataset.stage=k;b.dataset.room=l.room;if(k===level)b.setAttribute('aria-current','true');mini.className='mini';mini.style.gridTemplateColumns=`repeat(${W},1fr)`;mini.style.aspectRatio=`${W}/${l.map.length}`;mini.setAttribute('aria-hidden','true');
    const hs=new Set(holesOf(l).map(v=>key(...v)));l.map.forEach((row,z)=>[...row].forEach((ch,x)=>mini.append(Object.assign(document.createElement('i'),{className:ch==='#'?'c':hs.has(key(x,z))?'h':''}))));
-   b.innerHTML=`<span class="no">${String(k+1).padStart(2,'0')}</span><strong></strong><span class="cats" aria-hidden="true">${l.pieces.map(id=>`<i style="background:${pieceById[id].color}"></i>`).join('')}</span>${ok?'<span class="done">완성</span>':''}`;
-   b.querySelector('strong').textContent=l.name;b.prepend(mini);b.setAttribute('aria-label',`${k+1}번 ${l.name}, ${name}, ${ROOMS[l.room]}, ${l.pieces.map(id=>pieceById[id].name).join(' ')}${ok?', 완성':''}${k===level?', 지금 판':''}`);
+   b.innerHTML=`<span class="no">${String(numberOf(k)[0]).padStart(2,'0')}</span><strong></strong><span class="cats" aria-hidden="true">${l.pieces.map(id=>`<i style="background:${pieceById[id].color}"></i>`).join('')}</span>${ok?'<span class="done">완성</span>':''}`;
+   b.querySelector('strong').textContent=l.name;const pic=ok&&Naptime.photo(rugKey(l));b.prepend(pic?Object.assign(new Image(),{className:'photo',src:pic,alt:''}):mini);b.setAttribute('aria-label',`${numberOf(k)[0]}번 ${l.name}, ${name}, ${ROOMS[l.room]}, ${l.pieces.map(id=>pieceById[id].name).join(' ')}${ok?', 완성':''}${k===level?', 지금 판':''}`);
    b.onclick=()=>{stages.close();load(run.indexOf(k));};item.append(b);ol.append(item);}
   if(!ol.children.length)ol.replaceWith(Object.assign(document.createElement('p'),{className:'empty',textContent:'이 방에는 이 단계 깔개가 없어요.'}));return sec;}));
  if(!stages.open)stages.showModal();stages.querySelector('[aria-current]')?.scrollIntoView({block:'center'});}
@@ -220,8 +248,11 @@ if(!('closedBy' in HTMLDialogElement.prototype)){const out=e=>{const r=stages.ge
 // that can be helped (?order=list keeps levels.js order).
 const shuffle=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 const alike=(a,b)=>a.room===b.room||a.map.length===b.map.length&&a.map[0].length===b.map[0].length;
-function playOrder(){const out=[];for(let t=0;t<TIERS.length;t++){const ks=shuffle(levels.flatMap((l,i)=>l.tier===t?[i]:[]));
-  while(ks.length){const last=out.at(-1),i=Math.max(0,ks.findIndex(k=>last===undefined||!alike(levels[k],levels[last])));out.push(...ks.splice(i,1));}}return out;}
+function playOrder(){const out=[];for(let t=0;t<WISH;t++){const ks=shuffle(levels.flatMap((l,i)=>l.tier===t?[i]:[]));
+  while(ks.length){const last=out.at(-1),i=Math.max(0,ks.findIndex(k=>last===undefined||!alike(levels[k],levels[last])));out.push(...ks.splice(i,1));}}
+ // The hundred go as they always have; after every three still to do comes a wish rug, the easier ones first, for a change of pace.
+ const wishes=levels.flatMap((l,i)=>l.tier===WISH?[i]:[]),todo=wishes.filter(k=>!isDone(levels[k])),mixed=wishes.filter(k=>isDone(levels[k]));let n=0;
+ for(const k of out){mixed.push(k);if(!isDone(levels[k])&&++n%3===0&&todo.length)mixed.push(todo.shift());}return[...mixed,...todo];}
 async function init(){const loader=new GLTFLoader(),q=new URLSearchParams(location.search);
  // every model there is; a cat whose file is missing is a cushion for now
  await Promise.all((TWELVE?PIECES.map(p=>p.cat):[0,1,2]).map(id=>loader.loadAsync(`./assets/cat-${id}.glb`).then(g=>{models[id]=g;},()=>{})));
@@ -235,6 +266,7 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
  last=ms;shared.uT.value=t;
  if(ready){if(!pinned&&++frames<150&&frames>30&&dt>.03&&++slow===40&&quality>0){quality--;applyQuality();} // step quality down once on slow devices
   Social.update(cats,t,drag?.moved?drag.c:null,origin); // who is getting on with whom next door (c.soc for each)
+  Naptime.update(t);if(faceWait&&!--faceWait)drawFaces(); // (a few frames in, once they have been drawn)
   for(const c of cats){turning(c);
    if(c.fly){const k=Math.min(1,(now()-c.fly.t0)/.55);c.root.position.lerpVectors(c.fly.from,c.fly.to,k*k*(3-2*k));c.root.position.y=c.fly.to.y+Math.sin(k*Math.PI)*c.fly.h+(1-k)*(c.fly.from.y-c.fly.to.y);c.ry=c.root.position.y;c.lean=0;if(k>=1){const q=c.fly.quiet;c.fly=null;orient(c);land(c);if(!q)sound('drop',c.id);}}
    else{const held=drag?.c===c&&drag.moved,ty=held?SURFACE.board+HOLD:support(c);c.ry+=(ty-c.ry)*Math.min(1,dt*14);c.root.position.y=c.ry;
@@ -249,14 +281,14 @@ function frame(ms){const dt=Math.max(0,Math.min((ms-last)*.003,.05)),t=ms/1000; 
    {const s=c.sc+=((drag?.c===c&&drag.moved?SHRINK:1)-c.sc)*Math.min(1,dt*4),[w,h]=size(c.cells);c.pivot.scale.setScalar(s);c.pivot.position.set((1-s)*w/2,0,(1-s)*h/2);}
    env.gaze=hasGaze?gaze:null;env.look=c.soc?.look||(drag&&drag.c!==c&&drag.moved?_p.copy(drag.c.root.position).setY(0).add({x:1,y:0,z:1}):c.over?c.over.model.localToWorld(_p.set(c.over.A[10],0,c.over.A[11])):hasGaze?gaze:null);
    env.floor=support(c);tick(c,t,dt,env);}
-  if(glow.visible)glow.material.opacity=.6+.06*Math.sin(t*5.5);room.update(t);}
+  if(glow.visible)glow.material.opacity=.6+.06*Math.sin(t*5.5);if(hintGlow.visible)hintGlow.material.opacity=.8+.15*Math.sin(t*3);room.update(t);}
  renderer.render(scene,camera);requestAnimationFrame(frame);}
 applyQuality();requestAnimationFrame(frame);
 init().catch(e=>{$('#status').textContent='모델을 불러오지 못했어요. node serve.cjs로 실행해 주세요.';console.error(e);});
 // Read-only QA measurements and projections; input tests still use real mouse/keyboard events.
-// targets(): how each cat lies in one way of filling the rug — {cells, m: flipped, k: quarter turns} (the same solver as scripts/check-levels.mjs).
-const targets=()=>{const sol=solveRug(levels[level],1).first;return cats.map(c=>sol.find(p=>p.piece===c.piece.id));};
-window.game={support,hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0,m=0){const c=cats[i];c.turns=turns;setMirror(c,m);c.cells=lay(c.base,m,turns);orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);c.lean=0;land(c);update();},
+// targets(): how each cat lies in one way of filling the rug — {cells, m: flipped, k: quarter turns} (the same solver as scripts/check-levels.mjs), its wishes granted.
+const targets=()=>{const l=levels[level],f=fillings(l,l.wishes?Infinity:1)[0];return cats.map(c=>f[c.piece.id]);};
+window.game={support,levels,giveHint,get hint(){return hint?.piece.id??null},get wishes(){return wishState},hold(i,wx,wz){const c=cats[i],p=c.root.position.clone();p.y=.5;begin(c,p,null);raise();drag.px=wx;drag.pz=wz;ghost();},carry(wx,wz){drag.px=wx;drag.pz=wz;ghost();},drop(){finish();},put(i,gx,gz,turns=0,m=0){const c=cats[i];c.turns=turns;setMirror(c,m);c.cells=lay(c.base,m,turns);orient(c);c.placed=true;c.gx=gx;c.gz=gz;c.root.position.set(origin.x+gx,support(c),origin.z+gz);c.ry=support(c);c.lean=0;land(c);update();},
  solve(){targets().forEach((t,i)=>this.put(i,Math.min(...t.cells.map(v=>v[0])),Math.min(...t.cells.map(v=>v[1])),t.k,t.m));},zoom(k=1,x=0,z=0){view={k,x,z};resize();},get ready(){return ready},get preview(){return preview.children[0]?'#'+preview.children[0].material.color.getHexString():null},get ghost(){return preview.children.map(e=>[e.position.x,e.position.z,e.geometry.parameters.width<.5])},get cats(){return cats},get drag(){return drag},get level(){return level},get stage(){return stage},get run(){return run},get total(){return allowed.size},get portrait(){return portrait},get quality(){return quality},get models(){return Object.keys(models).map(Number)},get room(){return room.theme.name},get calls(){return renderer.info.render.calls},get bounds(){return bounds},targets,load,select,turn,flip,fits,get cleared(){return [...cleared]},rugKey,slot:k=>slots[k],blanket:c=>{const s=slots[c.k],m=homeSize(c)[0];return[s[0],s[1],s[0]+m,s[1]+m];},openStages,
  project(id,x=.5,y=.85,z=.5){const p=cats[id].model.localToWorld(new T.Vector3(x,y,z)).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},
  world(x,y,z){const p=new T.Vector3(x,y,z).project(camera),r=canvas.getBoundingClientRect();return{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},get origin(){return origin},social:Social};
