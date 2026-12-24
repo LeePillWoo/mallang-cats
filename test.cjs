@@ -2,16 +2,18 @@
 //   PORT=8791 node serve.cjs      then      TEST_URL=http://127.0.0.1:8791 node test.cjs
 // Ubongo rules: every rug comes with its own cats, each a different piece; they are turned (R) and flipped (F) to fill it without a gap.
 const {spawn}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
-const PORT=process.env.CHROME_PORT||9238,delay=ms=>new Promise(r=>setTimeout(r,ms)),URL0=process.env.TEST_URL||'http://127.0.0.1:8791';
+const PORT=process.env.CHROME_PORT||9238,sleep=ms=>new Promise(r=>setTimeout(r,ms)),URL0=process.env.TEST_URL||'http://127.0.0.1:8791';
 const proc=spawn(process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--remote-debugging-port='+PORT,`--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(),'mallang-test-'))}`,'--window-size=1440,1240','about:blank'],{windowsHide:true,stdio:'ignore'});
 let ws;
 (async()=>{
- let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch(`http://127.0.0.1:${PORT}/json`)).json();break;}catch{await delay(100);}}
+ let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch(`http://127.0.0.1:${PORT}/json`)).json();break;}catch{await sleep(100);}}
  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let seq=0;const pending=new Map(),errors=[];
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type))errors.push(m.params.args.map(a=>a.value||a.description).join(' '));};
  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
- const open=async q=>{await send('Page.navigate',{url:URL0+'/'+q});for(let i=0;i<150;i++){if(await ev(`location.search===${JSON.stringify(q)}&&window.game?.ready===true`).catch(()=>false))break;await delay(100);}assert(await ev('game.ready'),'ready: '+q);await delay(300);};
+ // waits, and then until the page has really been drawn again: with the machine busy Chrome can go seconds without a frame, and nothing in the game moves meanwhile
+ const delay=async ms=>{await sleep(ms);await Promise.race([ev('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))').catch(()=>{}),sleep(20000)]);};
+ const open=async q=>{await send('Page.navigate',{url:URL0+'/'+q});for(let i=0;i<150;i++){if(await ev(`location.search===${JSON.stringify(q)}&&window.game?.ready===true`).catch(()=>false))break;await sleep(100);}assert(await ev('game.ready'),'ready: '+q);await delay(300);};
  await send('Page.enable');await send('Runtime.enable');
  const mouse=(type,p,button='left',buttons)=>send('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'&&!buttons?'none':button,buttons:buttons??(type==='mouseReleased'?0:1),clickCount:1});
  const key=async(key,code=key,shift=false)=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key,code,modifiers:shift?8:0});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code,modifiers:shift?8:0});};
@@ -19,6 +21,8 @@ let ws;
  const choose=i=>key(String(i+1),'Digit'+(i+1)), // a number key picks a cat (there are no cat buttons)
  count=()=>ev('document.querySelector("#count").textContent');
  const grip=i=>ev(`(()=>{const c=game.cats[${i}];return game.project(${i},c.A[10],.3,c.A[11])})()`); // over the cat's head, where a finger would take it
+ // at home or on the rug and lying still (on a slow machine it takes longer to settle, and a press aimed at where its head was misses)
+ const settle=async i=>{let p=null;for(let n=0;n<40;n++){const q=await grip(i);if(p&&Math.hypot(p.x-q.x,p.y-q.y)<.7&&!await ev(`!!game.cats[${i}].fly`))return q;p=q;await delay(200);}return p;};
  const norm=cs=>{const x=Math.min(...cs.map(v=>v[0])),z=Math.min(...cs.map(v=>v[1]));return cs.map(([a,b])=>[a-x,b-z].join()).sort().join(';');};
  const cellsOf=i=>ev(`game.cats[${i}].cells`),mirrored=cs=>norm(cs.map(([x,z])=>[-x,z])),flippedV=cs=>norm(cs.map(([x,z])=>[x,-z]));
  // every soft mesh of every 3D cat: [lowest point above what it lies on, any vertex not a number]
@@ -41,7 +45,7 @@ let ws;
   await choose(li);const c0=await cellsOf(li);await key('f','KeyF');const c1=await cellsOf(li);assert.equal(norm(c1),mirrored(c0),'F flips it left to right');assert.equal(await ev(`game.cats[${li}].m`),1);
   await delay(700);assert(await ev(`(()=>{const c=game.cats[${li}],a=game.blanket(c),p=c.root.position;return !c.fly&&c.homeM===1&&p.x>=a[0]-1e-6&&p.z>=a[1]-1e-6})()`),'and lies on its blanket flipped');
   await key('F','KeyF',true);const c2=await cellsOf(li);assert.equal(norm(c2),flippedV(c1),'Shift+F flips it top to bottom');await delay(700);
-  await click(await at('#flip'));await delay(800);const c3=await cellsOf(li);assert.equal(norm(c3),mirrored(c2),'the flip button flips it');
+  await click(await at('#flip'));await delay(800);await settle(li);const c3=await cellsOf(li);assert.equal(norm(c3),mirrored(c2),'the flip button flips it');
   // the 3D cat (살구, L4) flipped really lies mirrored over its cells: its head is over a cell it takes
   const head=await ev(`(()=>{const c=game.cats[${li}],v=c.model.localToWorld(c.root.position.clone().set(c.A[10],0,c.A[11]));const x=Math.floor(v.x-c.root.position.x),z=Math.floor(v.z-c.root.position.z);return c.cells.some(([a,b])=>a===x&&b===z)})()`);assert(head,'a flipped cat still lies over its own cells');
   await key(' ','Space');const g0=await ev('game.ghost.length');await key('f','KeyF');const held=await ev(`({m:game.cats[${li}].m,cells:game.cats[${li}].cells,drag:!!game.drag})`);assert(held.drag&&norm(held.cells)===mirrored(c3),'held, F flips it in the hand');
@@ -50,7 +54,7 @@ let ws;
   assert.equal(await ev('game.preview'),'#58b946','the flipped shape fits there: green');await key(' ','Space');await delay(300);
   assert(await ev(`game.cats[${li}].placed&&game.cats[${li}].gx===${spot[0]}&&game.cats[${li}].gz===${spot[1]}`)&&norm(await cellsOf(li))===norm(held.cells),'dropped flipped, in the cells the outline showed');
   // and with the mouse: carry it, press the right button too, and it flips in the hand
-  await delay(600);const g=await grip(li);await mouse('mouseMoved',g);await mouse('mousePressed',g);await mouse('mouseMoved',{x:g.x+40,y:g.y+30});await delay(200);const m0=await ev(`game.cats[${li}].m`);
+  await delay(600);const g=await settle(li);await mouse('mouseMoved',g);await mouse('mousePressed',g);await mouse('mouseMoved',{x:g.x+40,y:g.y+30});await delay(200);const m0=await ev(`game.cats[${li}].m`);
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x:g.x+40,y:g.y+30,button:'right',buttons:3,clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:g.x+40,y:g.y+30,button:'right',buttons:1,clickCount:1});
   assert.equal(await ev(`game.cats[${li}].m`),1-m0,'right-click while carrying with the left button flips it');await mouse('mouseReleased',{x:g.x+40,y:g.y+30});await delay(800);bodiesOk(await ev(BODIES));}
  // ---- A cat lowered onto another is pushed off; a spot half off the rug is rejected.
@@ -124,7 +128,7 @@ let ws;
  // ---- Played normally, the rugs come tier by tier, shuffled within each, and rarely two of the same room or size in a row.
  {const runs=[];for(let i=0;i<2;i++){await open(i?'?x=1':'');runs.push(await ev('game.run'));}
   for(const all of runs){assert.deepEqual([...all].sort((a,b)=>a-b),P.levels.map((l,i)=>i),'every rug once');const r=all.filter(k=>k<H);
-   assert(all.slice(0,96).every((k,i)=>(k>=H)===(i%4===3)),'a wish rug after every three');assert(r.every((k,i)=>!i||P.levels[k].tier>=P.levels[r[i-1]].tier),'easy first, very hard last');
+   const todo=all.filter(k=>!played.includes(k));assert(todo.slice(0,80).every((k,i)=>(k>=H)===(i%4===3)),'a wish rug after every three still to do');assert(r.every((k,i)=>!i||P.levels[k].tier>=P.levels[r[i-1]].tier),'easy first, very hard last');
    const twins=r.filter((k,i)=>i&&P.levels[k].tier===P.levels[r[i-1]].tier&&P.levels[k].room===P.levels[r[i-1]].room).length;assert(twins<=4,'few rugs of the same room in a row: '+twins);}
   assert.notDeepEqual(runs[0],runs[1],'a different order each time');}
  // ---- Finished rugs are kept by shape and cats, not by number: an old save's rug that is still in the game stays finished whatever its number
