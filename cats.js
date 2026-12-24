@@ -6,6 +6,7 @@
 import * as T from 'three';
 import {softMat,addOutline} from './look.js';
 import {sound} from './sound.js';
+import {drawFace2} from './face2.js';
 
 const D=Math.PI/180,NS=33,TAU=Math.PI*2;
 // Pose vector layout: spine 5×(x,z) | head x,z,y,yaw,pitch,roll | 4 legs ×(yaw,lift,len,roll,where round the body it grows from) | tail 5×(x,z,y) | body roll front,back | fat | prop x,z,y,rot
@@ -91,7 +92,7 @@ function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[
 // A cat lying on its side needs none of it: the mirror already turns it over onto its other side (null).
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TUCK=.28,BOW=42*D;
 function rolled(p,W,K){const r=(p[I.rl]+p[I.rl+1])/2;if(Math.abs(Math.cos(r))<.7)return null;const up=Math.cos(r)<0,q=mirrored(p,W); // up: it lay on its tummy, it goes on its back
- q[I.rl]=wrap(p[I.rl]+Math.PI);q[I.rl+1]=wrap(p[I.rl+1]+Math.PI);
+ q[I.rl]=wrap(p[I.rl]+Math.PI);q[I.rl+1]=q[I.rl]+wrap(p[I.rl+1]-p[I.rl]); // (the hips' roll counted on from the shoulders': wrapped by itself it could land a whole turn away and wring the body like a towel)
  if(K.read&&!up){const e=[q[8],q[9]],k=.92,pull=(i)=>{q[i]=e[0]+(q[i]-e[0])*k;q[i+1]=e[1]+(q[i+1]-e[1])*k;};for(let i=0;i<4;i++)pull(i*2);pull(I.hd);}
  const sp=[0,1,2,3,4].map(i=>[q[i*2],q[i*2+1]]),hx=q[I.hd]-sp[0][0],hz=q[I.hd+1]-sp[0][1],far=Math.hypot(hx,hz)>.2; // which way is out from the neck: toward the head, or along the spine when the head sits on it
  const out=far?Math.atan2(hx,-hz):Math.atan2(sp[0][0]-sp[1][0],-(sp[0][1]-sp[1][1]));
@@ -118,30 +119,9 @@ function hangPose(lie,gx,gz){const p=lie.slice(),out=(i,k)=>{const x=p[i]-gx,z=p
 const hang=c=>{const p=hangPose(c.lie,c.gx,c.gz);if(c.b===2)for(const i of [I.lg+1,I.lg+6])p[i]=c.lie[i];return p;}; // 후추 does not let go of her scarf, nor 소라 of her collar
 
 // ---- faces: drawn flat, swapped per expression (no 3D eyelids)
-// The richer face (look.lux): a line that swells and thins like a brush, an almond eye whose iris is lit from below, and a mouth that is about to say something.
-function brush(g,pts,w,a=0,b=0,col=INK,e=2.4){const n=pts.length-1;g.fillStyle=col;g.beginPath();const S=[1,-1].map(k=>pts.map((p,i)=>{const q=pts[Math.max(0,i-1)],r=pts[Math.min(n,i+1)],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy)||1,u=i/n,h=w/2*Math.min(1,a+(1-a)*Math.min(1,u*3.2))*Math.min(1,b+(1-b)*Math.min(1,(1-u)*e));return[p[0]-dy/l*h*k,p[1]+dx/l*h*k];}));
- S[0].concat(S[1].reverse()).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();}
-function luxEye(g,f,L,side,w,h,P){const o=Math.min(1,f.open),k=f.open>1?1.07:1,W=w*k,H=h*k,top=H*(2*o-1),N=24,
-  // u: -1 at the nose, 1 at the outer corner. The upper lid peaks a little inside the middle, the lower one is flatter
-  up=u=>Math.min(top+H*.10*(1-u*u),H*(1-Math.abs(u)**2.1)**.70*(1-.16*u)),lo=u=>-H*.80*(1-Math.abs(u)**2.2)**.70*(1+.12*u),U=[],D=[];
- for(let i=0;i<=N;i++){const u=-1+2*i/N;U.push(P(side*u*W,Math.max(up(u),lo(u)+H*.06)));D.push(P(side*u*W,lo(u)));}
- g.save();g.beginPath();U.concat([...D].reverse()).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle='#fffaf0';g.fill();g.clip();
- const r=H*.93,[x,y]=P(f.px*W*.16-side*W*.05,f.py*H*.10-(1-o)*H*.25),G=g.createLinearGradient(x,y+r,x,y-r);G.addColorStop(0,'#2f6a22');G.addColorStop(.45,L.iris);G.addColorStop(1,'#d3ee72');
- g.fillStyle='#2c5a20';g.beginPath();g.ellipse(x,y,r*.92,r,0,0,TAU);g.fill();g.fillStyle=G;g.beginPath();g.ellipse(x,y,r*.82,r*.90,0,0,TAU);g.fill();
- g.fillStyle='#2b1a22';g.beginPath();g.ellipse(x,y+r*.04,r*.46*f.pupil,r*.62*f.pupil**.6,0,0,TAU);g.fill();
- {const [a,b]=P(0,Math.min(top,H)+H*.02);g.fillStyle='rgba(70,30,40,.20)';g.beginPath();g.ellipse(a,b,W*1.2,H*.42,side*L.tilt*D,0,TAU);g.fill();} // the lid's shadow
- g.fillStyle='#fff';g.beginPath();g.arc(x-r*.32,y+r*.38,r*.27,0,TAU);g.fill();g.beginPath();g.arc(x+r*.34,y-r*.40,r*.13,0,TAU);g.fill();g.restore();
- const Q=U.slice(1);Q.push(P(side*W*1.12,H*.20),P(side*W*1.30,H*.46));brush(g,Q,.046,.25,.05,INK,6); // the lash line, thickest over the middle, flicked out at the corner
- brush(g,D.slice(2),.016,0,.8,'#7a3c44');
- if(f.tear){g.fillStyle='#7cc4f2';g.beginPath();g.ellipse(side*W*.55,-H*1.1,W*.2,H*.28,0,0,TAU);g.fill();}}
-function luxBrow(g,f,side,w,h,R,at){at();const b=f.brow,y=h*1.42+R*.16+(b===3||b===0?(side>0?R*.20:0):0),i=b===1?.30:b===2?-.30:-.10,o=b===1?-.16:b===2?.16:-.06,p=[];
- for(let k=0;k<=10;k++){const u=k/10;p.push([side*w*(-.42+1.0*u),y+R*(i*(1-u)+o*u)+R*.28*Math.sin(Math.PI*u)]);}brush(g,p,.032,.35,0);}
-function luxMouth(g,s,open){const q=[];for(let i=0;i<=20;i++){const u=-1+i/10,a=Math.abs(u);q.push([u*s*1.45,s*(.02-.33*Math.sin(Math.PI*Math.min(1,a*.84))+.26*a**4)]);}
- const mouth=()=>{g.moveTo(-s*.80,-s*.29);g.quadraticCurveTo(0,s*.02,s*.80,-s*.29);g.bezierCurveTo(s*.70,-s*1.12,-s*.70,-s*1.12,-s*.80,-s*.29);};
- if(open){g.beginPath();mouth();g.fillStyle='#8e3238';g.save();g.fill();g.clip();g.fillStyle='#f58f92';g.beginPath();g.ellipse(0,-s*.98,s*.52,s*.34,0,0,TAU);g.fill();g.restore();g.beginPath();mouth();g.lineWidth=.014;g.strokeStyle=INK;g.stroke();}
- brush(g,q,.021,.5,.5);}
 const FW=384,INK='#5b2b3a',INKL=new T.Color(INK);
-function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FW,FW);g.lineCap=g.lineJoin='round';
+function drawFace(c,f){if(c.look.lux)return drawFace2(c,f); // the second models' richer face
+ const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FW,FW);g.lineCap=g.lineJoin='round';
  const at=a=>g.setTransform(a[2]*2*FW,-a[3]*2*FW,a[4]*2*FW,-a[5]*2*FW,(a[0]-.25)*2*FW,(.75-a[1])*2*FW);
  for(const side of [-1,1]){at(side<0?c.fa.eyeL:c.fa.eyeR);const ang=side*L.tilt*D,ca=Math.cos(ang),sa=Math.sin(ang),w=R*L.w,h=R*L.h,P=(x,y)=>[x*ca-y*sa,x*sa+y*ca];
   const line=(pts,lw,col=INK)=>{g.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.lineWidth=lw;g.strokeStyle=col;g.stroke();};
@@ -154,8 +134,7 @@ function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransfor
    g.fillStyle=L.dk||'#3b2040';g.beginPath();g.ellipse(x,y,r*L.w,r*L.h,0,0,TAU);g.fill();g.fillStyle=L.iris;g.beginPath();g.ellipse(x,y-r*.45,r*.55,r*.38,0,0,TAU);g.fill();
    g.fillStyle='#fff';g.beginPath();g.arc(x-r*.3,y+r*.36,r*.28*f.pupil**-.5,0,TAU);g.fill();g.restore();if(o<1)line([[-r*1.25,top],[r*1.25,top]],.022);
    if(f.tear){g.fillStyle='#7cc4f2';g.beginPath();g.ellipse(x+side*r*1.2,y-r*1.5,r*.5,r*.7,0,0,TAU);g.fill();}
-  }else if(L.lux)luxEye(g,f,L,side,w,h,P);
-  else{const o=Math.min(1,f.open),sc=f.open>1?1.06:1,W=w*sc,H=h*sc,top=H*(2*o-1),pts=[];
+  }else{const o=Math.min(1,f.open),sc=f.open>1?1.06:1,W=w*sc,H=h*sc,top=H*(2*o-1),pts=[];
    for(let i=0;i<=40;i++){const a=i/40*TAU,y=Math.sin(a)*H;pts.push([Math.cos(a)*W,Math.min(y,top)]);}
    g.save();g.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();g.fillStyle='#fffaf0';g.fill();g.clip();
    const ir=H*.98,[ix,iy]=P(f.px*W*.2,f.py*H*.12-(1-o)*H*.3);g.fillStyle=L.iris;g.beginPath();g.arc(ix,iy,ir,0,TAU);g.fill();
@@ -163,7 +142,6 @@ function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransfor
    g.fillStyle='#fff';g.beginPath();g.arc(ix-ir*.34,iy+ir*.36,ir*.26,0,TAU);g.fill();g.beginPath();g.arc(ix+ir*.34,iy-ir*.34,ir*.12,0,TAU);g.fill();g.restore();
    line(pts.concat([pts[0]]),.011);line(pts.filter(p=>p[1]>=top-1e-4||p[1]>H*.2),.034);
    if(f.tear){g.fillStyle='#7cc4f2';g.beginPath();g.ellipse(side*W*.55,-H*1.15,W*.22,H*.3,0,0,TAU);g.fill();}}
-  if(L.lux){luxBrow(g,f,side,w,h,R,()=>{g.setTransform(1,0,0,1,0,0);at(side<0?c.fa.eyeL:c.fa.eyeR);});continue;}
   const B=L.bs||1,by=h*1.5+R*.25+(B-1)*R*.9,b=f.brow; // brows: 0 plain, 1 worried (inner end up), 2 cross (inner end down), 3 one raised
   const bi=b===1?.22:b===2?-.22:0,bo=b===1?-.1:b===2?.12:0,up=b===3&&side>0?R*.3:0;
   g.setTransform(1,0,0,1,0,0);at(side<0?c.fa.eyeL:c.fa.eyeR);g.beginPath();g.moveTo(-side*w*.55*B,by+bi*R*B+up);g.quadraticCurveTo(0,by+R*.16*B+up,side*w*.6*B,by+bo*R*B+up);g.lineWidth=L.dot?.034:.026;g.strokeStyle=INK;g.stroke();
@@ -171,9 +149,7 @@ function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransfor
  at(c.fa.mouth);const m=f.mouth,s=c.er*(L.ms||1.05);g.lineWidth=.02;g.strokeStyle=INK;g.fillStyle='#8e3238';g.beginPath();
  const tongue=(y,rx,ry)=>{g.fillStyle='#f08c8e';g.beginPath();g.ellipse(0,y,rx,ry,0,0,TAU);g.fill();};
  const fangs=y=>{g.fillStyle='#fff';for(const k of [-1,1]){g.beginPath();g.moveTo(k*s*.55,y);g.lineTo(k*s*.3,y);g.lineTo(k*s*.42,y-s*.36);g.fill();}};
- if(L.lux&&m!=='w'&&m!=='chat')m==='o'?g.scale(1.6,.62):g.scale(1.25,.72); // (the skull is long there: what is drawn for the others comes out tall and thin)
- if(L.lux&&(m==='w'||m==='chat'))luxMouth(g,s,m==='chat'&&f.open>.6);
- else if(m==='w'||m==='smirk'){const r=m==='smirk'?1.5:1;g.moveTo(-s*.95,s*.12);g.quadraticCurveTo(-s*.5,-s*.55,0,s*.05);g.quadraticCurveTo(s*.5*r,-s*.55,s*.95*r,s*(m==='smirk'?.45:.12));g.stroke();if(L.fang&&m==='w'){g.fillStyle='#fff';g.beginPath();g.moveTo(s*.3,-s*.2);g.lineTo(s*.62,-s*.24);g.lineTo(s*.44,-s*.6);g.fill();}}
+ if(m==='w'||m==='smirk'){const r=m==='smirk'?1.5:1;g.moveTo(-s*.95,s*.12);g.quadraticCurveTo(-s*.5,-s*.55,0,s*.05);g.quadraticCurveTo(s*.5*r,-s*.55,s*.95*r,s*(m==='smirk'?.45:.12));g.stroke();if(L.fang&&m==='w'){g.fillStyle='#fff';g.beginPath();g.moveTo(s*.3,-s*.2);g.lineTo(s*.62,-s*.24);g.lineTo(s*.44,-s*.6);g.fill();}}
  else if(m==='wavy'){g.moveTo(-s*.7,0);g.quadraticCurveTo(-s*.35,s*.4,0,0);g.quadraticCurveTo(s*.35,-s*.4,s*.7,0);g.stroke();}
  else if(m==='peak'){g.moveTo(-s*.5,-s*.3);g.quadraticCurveTo(-s*.2,s*.1,0,s*.12);g.quadraticCurveTo(s*.2,s*.1,s*.5,-s*.3);g.stroke();}
  else if(m==='flat'){g.moveTo(-s*.6,0);g.lineTo(s*.6,0);g.stroke();}
@@ -198,7 +174,7 @@ const sgn=Math.sign,pw=Math.pow,_m=new T.Matrix4(),_x=new T.Vector3(),_y=new T.V
 // How far each joint may move from its pose (radians): head yaw/pitch/roll, each leg's yaw/lift/roll, the body's roll front and back.
 const JOINTS=[[I.hd+3,.6],[I.hd+4,.5],[I.hd+5,.5],...[0,1,2,3].flatMap(i=>[[I.lg+i*5,1],[I.lg+i*5+1,.9],[I.lg+i*5+3,.5]]),[I.rl,.6],[I.rl+1,.6]];
 
-// A model may bring its own way of being drawn (body userData.cat, JSON: a few entries of its row in CATS, and of its look). Only the trial 살구 (scripts/build_salgu_new.py) does.
+// A second model (assets/v2, scripts/build_v2.py) brings its own way of being drawn: body userData.cat, JSON, a few entries laid over its row in CATS and over its look.
 function own(model,K){let o=null;model.traverse(m=>{if(m.userData.cat)o=JSON.parse(m.userData.cat);});return o?{...K,...o,look:{...K.look,...o.look}}:K;}
 
 // id: which of the twelve. mir: lying on its shape mirrored (mirror() changes that later).
@@ -248,7 +224,7 @@ function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=
  if(off){const nx=lx/(a*a+1e-4),ny=(ly-.42*h)/(.3364*h*h+1e-4),nl=Math.hypot(nx,ny)+1e-9;lx+=nx/nl*off;ly+=ny/nl*off;}
  const k=c.kp[i]+(c.kp[i+1]-c.kp[i])*r;if(k>.01&&lx<-.9/k)lx=-.9/k;else if(k<-.01&&lx>-.9/k)lx=-.9/k; // never fold through the inside of a bend
  out[0]=c.px[i]+(c.px[i+1]-c.px[i])*r+ext*c.tx[e]+lx*tz;out[1]=Math.max(c.fl+.002,ly+lift+c.py[i]+(c.py[i+1]-c.py[i])*r);out[2]=c.pz[i]+(c.pz[i+1]-c.pz[i])*r+ext*c.tz[e]-lx*tx;}
-const TF=32,TR=new Float32Array(TF*9),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
+const TF=32,TR=new Float32Array(TF*9),TK=new Float32Array(TF*2),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
 function spine(c,A){for(let j=0;j<49;j++){const f=j/48*4,i=Math.min(3,f|0),u=f-i,X=k=>k<0?2*A[0]-A[2]:k>4?2*A[8]-A[6]:A[k*2],Z=k=>k<0?2*A[1]-A[3]:k>4?2*A[9]-A[7]:A[k*2+1];
   DX[j]=cr(X(i-1),X(i),X(i+1),X(i+2),u);DZ[j]=cr(Z(i-1),Z(i),Z(i+1),Z(i+2),u);DL[j]=j?DL[j-1]+Math.hypot(DX[j]-DX[j-1],DZ[j]-DZ[j-1]):0;}
  const L=DL[48];for(let i=0,j=0;i<NS;i++){const l=L*i/(NS-1);while(j<47&&DL[j+1]<l)j++;const r=(l-DL[j])/(DL[j+1]-DL[j]||1);c.px[i]=DX[j]+(DX[j+1]-DX[j])*r+Math.sin(i*.55-c.t*13)*c.wob*.05*(i/NS)+Math.sin(i*.3+c.t*24)*c.shiv*.008;c.pz[i]=DZ[j]+(DZ[j+1]-DZ[j])*r;}
@@ -377,8 +353,10 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   for(let r=0;r<TF;r++){const f=r/(TF-1)*4,f2=Math.min(4,f+.05),f1=Math.max(0,f-.05),w=r*9;_x.set(C(0,f2)-C(0,f1),C(2,f2)-C(2,f1),C(1,f2)-C(1,f1)).normalize();
    const dn=nx*_x.x+ny*_x.y+nz*_x.z;nx-=_x.x*dn;ny-=_x.y*dn;nz-=_x.z*dn;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
    TR[w]=C(0,f);TR[w+1]=C(2,f);TR[w+2]=C(1,f);TR[w+3]=nx;TR[w+4]=ny;TR[w+5]=nz;TR[w+6]=ny*_x.z-nz*_x.y;TR[w+7]=nz*_x.x-nx*_x.z;TR[w+8]=nx*_x.y-ny*_x.x;}
+  for(let r=0;r<TF;r++){const a=Math.max(0,r-1)*9,b=Math.min(TF-1,r+1)*9,ax=TR[a+4]*TR[a+8]-TR[a+5]*TR[a+7],az=TR[a+3]*TR[a+7]-TR[a+4]*TR[a+6],bx=TR[b+4]*TR[b+8]-TR[b+5]*TR[b+7],bz=TR[b+3]*TR[b+7]-TR[b+4]*TR[b+6],l=Math.hypot(TR[b]-TR[a],TR[b+2]-TR[a+2])||1;TK[r*2]=-(bx-ax)/l;TK[r*2+1]=-(bz-az)/l;} // how sharply it curls there, and toward which side
   for(let i=0;i<k;i++){const f=P[i*3]*(TF-1),w=Math.min(TF-2,f|0)*9,u=f-w/9,rad=P[i*3+2]*(n.tw||1),cp=Math.cos(P[i*3+1])*rad,sp=Math.sin(P[i*3+1])*rad,G=d=>TR[w+d]+(TR[w+9+d]-TR[w+d])*u;
-   B[i*3]=G(0)+cp*G(6)+sp*G(3);B[i*3+1]=Math.max(c.fl+.01,G(1)+cp*G(7)+sp*G(4));B[i*3+2]=G(2)+cp*G(8)+sp*G(5);}
+   let ox=cp*G(6)+sp*G(3),oz=cp*G(8)+sp*G(5);const j=w/9*2,kx=TK[j]+(TK[j+2]-TK[j])*u,kz=TK[j+1]+(TK[j+3]-TK[j+1])*u,q=ox*kx+oz*kz;if(q>.35){const e=(q-.35-.45*(1-Math.exp((.35-q)/.45)))/(kx*kx+kz*kz);ox-=kx*e;oz-=kz*e;} // never fold through the inside of a tight curl
+   B[i*3]=G(0)+ox;B[i*3+1]=Math.max(c.fl+.01,G(1)+cp*G(7)+sp*G(4));B[i*3+2]=G(2)+oz;}
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}
  // -- legs grow out of the body surface
  c.legs.forEach((l,i)=>{const j=I.lg+i*5;sk(c,l.cl!=null?l.cl*ck:l.u*L,L,Math.sin(A[j+4]),Math.cos(A[j+4]),-.03,_o);const y=Math.max(c.fl+.1,_o[1]),yaw=A[j],lf=A[j+1],ro=A[j+3],cl=Math.cos(lf);

@@ -2,7 +2,7 @@
 // no broken vertices, nothing through the floor, the spine over its own cells, the head on the shoulders, the silhouette seen from above filling its cells (70% of them or more, no cell
 // under half) and all but inside them (6% of it outside at most, a quarter of a cell, nothing farther out than .16 of a cell) — also while it fidgets —,
 // the mirrored pose a true mirror image, flipping there and back the same pose again, and everybody breathing.
-//   node scripts/catcheck.cjs [baseUrl]      (SALGU=new: with 살구's second model; CATS=0,5: only those)
+//   node scripts/catcheck.cjs [baseUrl]      (MODELS=old: the first models; CATS=0,5: only those)
 //       (start the server first: PORT=8793 node serve.cjs)
 const {spawn}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
 const [base='http://127.0.0.1:8793']=process.argv.slice(2),delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -12,7 +12,7 @@ let ws;(async()=>{let tabs;for(let i=0;i<60;i++){try{tabs=await(await fetch('htt
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result);}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);else if(m.method==='Runtime.consoleAPICalled'&&['error','warning'].includes(m.params.type))errors.push(m.params.args.map(a=>a.value||a.description).join(' '));};
  const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||'eval failed');return r.result.value;};
- await send('Page.enable');await send('Runtime.enable');await send('Page.navigate',{url:base+'/scripts/catview.html?mir=1&cols=6'+(process.env.SALGU?'&salgu='+process.env.SALGU:'')+(process.env.CATS?'&cats='+process.env.CATS:'')});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}assert(await ev('view.ready'),'viewer ready');
+ await send('Page.enable');await send('Runtime.enable');await send('Page.navigate',{url:base+'/scripts/catview.html?mir=1&cols=6'+(process.env.MODELS?'&models='+process.env.MODELS:'')+(process.env.CATS?'&cats='+process.env.CATS:'')});for(let i=0;i<200;i++){if(await ev('window.view?.ready'))break;await delay(100);}assert(await ev('view.ready'),'viewer ready');
  // one row per cat: [name, broken vertices, lowest point above the floor, how far the spine strays off its cells, neck length in heads, share of the body outside its cells, share of its cells covered]
  const ROWS=`view.cats.map((c,i)=>{const d=(x,z)=>Math.min(...c.cells.map(([a,b])=>Math.hypot(Math.max(a-x,0,x-a-1),Math.max(b-z,0,z-b-1))));let bad=0,low=9;
   for(const m of [...c.skins,c.tail]){const a=m.mesh.geometry.attributes.position.array;for(let k=0;k<a.length;k++){if(!isFinite(a[k]))bad++;else if(k%3===1&&a[k]<low)low=a[k];}}const f=view.fit(i);

@@ -7,7 +7,7 @@
 
 늦은 오후 햇살이 드는 방에서, 말랑한 고양이들을 깔개의 칸 모양에 빈틈없이 눕혀 주는 웹 퍼즐입니다. **우봉고 규칙**: 깔개마다 그 판에 누울 고양이 3~5마리가 정해져 있고(한 판에 같은 고양이는 한 번만), 고양이 12마리가 저마다 자기 조각 모양(색 = 모양)으로 눕습니다. 조각은 돌리고 **뒤집을 수** 있습니다. 위에서 내려다본 화면입니다.
 
-> 열두 마리 모두 3D 모델이 있습니다(`assets/cat-0.glb`…`cat-11.glb`, `pieces.js`의 `cat` 번호). 모델 파일이 없는 고양이는 **그 고양이 색의 말랑한 쿠션**(귀 둘·졸린 눈)으로 대신 그려집니다.
+> 열두 마리 모두 3D 모델이 있습니다(`assets/v2/cat-0.glb`…`cat-11.glb`, `pieces.js`의 `cat` 번호). 모델 파일이 없는 고양이는 **그 고양이 색의 말랑한 쿠션**(귀 둘·졸린 눈)으로 대신 그려집니다.
 
 Three.js 0.170.0과 GLTFLoader를 `vendor/`에 고정해 두어 실행 중 외부 네트워크 요청이 없습니다. 원화는 `concept/`에 있습니다.
 
@@ -163,13 +163,21 @@ $env:HOST='0.0.0.0'; node serve.cjs
 
 **뒤집기**는 칸 모양(테두리·맞는지 판정·놓일 자리)이 누르는 순간 바로 바뀌고, 몸은 0.26초 동안 **한쪽 가장자리를 바닥에 둔 채 반대쪽이 들려 넘어가는** 모습으로 그려집니다(가장 좁을 때도 폭의 3분의 1, 그만큼 위로 부풂). 다 넘어가면 폭 하고 눌렸다가 출렁입니다. 화면에서 좌우로 뒤집으면 좌우로, 위아래로 뒤집으면 위아래로 넘어갑니다(고양이가 돌려져 있어도). 손에 든 채로도 같습니다. 통통한 꼬리는 뿌리부터 굵고 3분의 2 지점이 가장 굵은 매끈한 관입니다.
 
-## 살구 새 모델 시안
+## 새 모델과 처음 모델
 
-주소에 `?salgu=new`를 붙이면(예: `http://127.0.0.1:8766/?salgu=new&stage=35`) 다시 만든 살구가 나옵니다. 붙이지 않으면 지금 모델 그대로입니다. 바꾼 이유와 수치는 [new-model.md](concept/cats/salgu/new-model.md), 전/후 그림은 `screenshots/salgu-new/`.
+고양이 열두 마리는 2026-12-24에 다시 만든 모델입니다. 주소에 `?models=old`를 붙이면(예: `http://127.0.0.1:8766/?models=old&stage=69`) 처음 모델이 나와 비교할 수 있습니다. 바꾼 이유와 수치는 [notes.md](concept/cats/v2-models/notes.md), 마리마다의 전/후 그림은 `screenshots/cats-v2/`.
 
-![전/후](screenshots/salgu-new/compare-1-top.png)
+![전/후](screenshots/cats-v2/all.png)
 
 ## 모델 다시 만들기
+
+지금 게임에 나오는 모델(`assets/v2/`, `blender/cats-v2.blend`)은 `scripts/build_v2.py`가 만듭니다. 한 마리만 만들려면 끝에 `-- mint`, 빨리 시험하려면 `-- fast mint`. 마리별 수치는 그 안의 `V2` 표, 얼굴은 `face2.js`에 있습니다.
+
+```powershell
+& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --python scripts/build_v2.py
+```
+
+처음 모델(`?models=old`)은 아래로 만듭니다. `build_v2.py`도 이 스크립트들의 함수와 무늬를 가져다 씁니다.
 
 ```powershell
 & 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --python scripts/build_soft.py

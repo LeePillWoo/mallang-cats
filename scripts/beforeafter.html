@@ -1,0 +1,38 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>고양이 전/후</title><link rel="icon" href="data:,">
+<style>html,body{margin:0;background:#f6ebd3;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script><canvas id="scene"></canvas>
+<script type="module">
+// The cats' first models (assets/cat-N.glb, upper row) and their second (assets/v2/cat-N.glb, lower row), in the game's own material, light and pose, from the same cameras,
+// stepped by a fixed clock so both are caught at the same instant.
+//   /scripts/beforeafter.html?ids=0,3&s=420&views=top,face,side,game&pose=lie|flip|held|heldflip&mood=plain|startle|sleep|happy|cross&only=new
+// The page stays open: game.shoot('ids=2&views=face') takes the next picture without building the shaders again (they are nearly all of the waiting), reading cats.js and the models afresh.
+import * as T from 'three';
+import {GLTFLoader} from '../vendor/GLTFLoader.js';
+import {shared,SUN,mesh} from '../look.js';
+import {PIECES} from '../pieces.js';
+const canvas=document.querySelector('canvas'),r=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true}),loader=new GLTFLoader();
+r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.outputColorSpace=T.SRGBColorSpace;
+shared.uSunAmt.value=0;shared.uAmb.value.set(.97,.95,.93);
+let done=false;
+async function shoot(query){done=false;const q=new URLSearchParams(query),S=+q.get('s')||420,ids=(q.get('ids')||'0').split(',').map(Number),views=(q.get('views')||'top,face,side').split(','),only=q.get('only'),pose=q.get('pose')||'lie',moods=(q.get('mood')||'plain').split(','),fresh='?t='+performance.now();
+ const {makeCat,tick,lift,mirror}=await import('../cats.js'+fresh),rows=['old','new'].filter(f=>!only||f===only),cols=ids.length*views.length*moods.length;r.setScissorTest(false);r.setSize(cols*S,rows.length*S);r.setScissorTest(true);
+ for(const [row,which] of rows.entries())for(const [n,id] of ids.entries()){const gltf=await loader.loadAsync(`../assets/${which==='new'?'v2/':''}cat-${id}.glb${fresh}`),cells=PIECES.find(p=>p.cat===id).cells,w=Math.max(...cells.map(c=>c[0]))+1,h=Math.max(...cells.map(c=>c[1]))+1;
+  for(const [k,mood] of moods.entries()){let s=7;const rnd=Math.random;Math.random=()=>(s=s*16807%2147483647)/2147483647;
+   const scene=new T.Scene();scene.background=new T.Color('#f6ebd3');const sun=new T.DirectionalLight('#fff',1);sun.position.copy(SUN).multiplyScalar(22);sun.castShadow=true;
+   Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:60});sun.shadow.mapSize.setScalar(1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.radius=5;scene.add(sun);
+   const floor=mesh(new T.PlaneGeometry(60,60),{color:'#f6ebd3'},false);floor.rotation.x=-Math.PI/2;floor.position.y=-.06;scene.add(floor);
+   const c=makeCat({scene:gltf.scene.clone(true)},id,false),m=pose.includes('flip');if(m)mirror(c,true);
+   for(const [a,b] of cells){const t=mesh(new T.BoxGeometry(.96,.02,.96),{color:(a+b)%2?'#ead9b6':'#e3cfa6'},false);t.position.set((m?w-1-a:a)+.5,-.045,b+.5);scene.add(t);}
+   scene.add(c.root);if(pose.startsWith('held')){lift(c,null);c.root.position.y=.8;}
+   if(mood==='happy')c.soc={face:'happy'};if(mood==='grin')c.soc={face:'grin'};
+   for(let i=0,t=0;i<+(q.get('steps')||40);i++,t+=.05){c.yawnAt=c.next=t+99;c.actAt=t+9;c.alert=mood==='sleep'?0:t+9;c.asleep=mood==='sleep';c.sleep=c.asleep?1:0;c.blinkAt=t+9;if(mood==='startle')c.startle=1;if(mood==='cross'){c.hover={};c.react=t-1;}c.emoUntil=0;
+    tick(c,t,.05,{gaze:null,look:null,floor:0});}
+   Math.random=rnd;c.emote.visible=false;
+   // where each camera looks (in cells), how much it takes in, and how far it leans from straight above (the game's: 13.8°)
+   const hx=c.A[10],hz=c.A[11],far=Math.max(w,h)/2+.2,CAM={top:[w/2,h/2-.06,far,13.8],face:[hx,hz,.60*c.HS,13.8],side:[w/2,h/2,far,52],game:[w/2,h/2,S/2/68,13.8]};
+   for(const [i,v] of views.entries()){const [x,z,span,tilt]=CAM[v],a=tilt*Math.PI/180,cam=new T.OrthographicCamera(-span,span,span,-span,.1,100);cam.position.set(x,24*Math.cos(a),z+24*Math.sin(a));cam.lookAt(x,0,z);
+    const X=((n*moods.length+k)*views.length+i)*S,Y=(rows.length-1-row)*S;r.setViewport(X,Y,S,S);r.setScissor(X,Y,S,S);r.render(scene,cam);}}}
+ done=true;return[cols*S,rows.length*S];}
+shoot(location.search).catch(e=>{document.title='ERR '+e.message;console.error(e);done=true;});
+window.game={get ready(){return done},shoot};
+</script></html>
