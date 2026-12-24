@@ -1,0 +1,28 @@
+// Made by scripts/make-wishes.mjs (24 rugs). Do not edit by hand: change the script and run it again.
+// Like levels.js, plus wishes (wishes.js): of all the ways to fill the rug only one grants them all. tier 4: 고양이 부탁.
+export const wishRugs=[
+ {name:'블록 바닥',tier:4,room:'toyshop',map:['######','######'],pieces:['O4','I3','L5'],wishes:[['near','O4','I3']]},
+ {name:'낮은 창가',tier:4,room:'sunny',map:['####','####','####'],pieces:['I3','I4','L5'],wishes:[['apart','I4','I3']]},
+ {name:'왕관',tier:4,room:'toyshop',map:['#.#.#','#####','#####'],pieces:['L4','T4','P5'],wishes:[['near','L4','P5']]},
+ {name:'비치 타월',tier:4,room:'beach',map:['#####','#####'],pieces:['L4','O4','I2'],wishes:[['near','O4','I2']]},
+ {name:'털모자',tier:4,room:'sunny',map:['..#..','.###.','#####','#####'],pieces:['S4','P5','L5'],wishes:[['apart','S4','P5']]},
+ {name:'버터 쿠키',tier:4,room:'sunny',map:['.###','####','###.'],pieces:['I2','L3','P5'],wishes:[['apart','L3','I2']]},
+ {name:'잠옷 단추',tier:4,room:'moon',map:['#####','#.#.#','#####','.###.'],pieces:['L4','I2','N5','T5'],nook:0,wishes:[['nook','I2']]},
+ {name:'등대',tier:4,room:'beach',map:['..#..','.###.','.###.','.###.','#####'],pieces:['S4','T4','I2','T5'],wishes:[['near','T5','I2']]},
+ {name:'꿈 열기구',tier:4,room:'moon',map:['.###.','#####','.###.','..#..','.###.'],pieces:['I3','T4','L3','N5'],wishes:[['apart','I3','T4']]},
+ {name:'눈사람 인형',tier:4,room:'moon',map:['..#..','.###.','#####','#####','.###.'],pieces:['O4','S4','T4','P5'],wishes:[['apart','P5','S4']]},
+ {name:'인형의 집',tier:4,room:'toyshop',map:['..#.#','.####','#####','##.##'],pieces:['I4','T4','I2','N5'],wishes:[['near','N5','I2']]},
+ {name:'태엽 자동차',tier:4,room:'toyshop',map:['.###..','######','######','.#..#.'],pieces:['S4','L3','P5','T5'],wishes:[['near','T5','S4']]},
+ {name:'가리비',tier:4,room:'beach',map:['#.#.#','#####','#####','.###.','..#..'],pieces:['I3','T4','P5','N5'],wishes:[['near','T4','I3']]},
+ {name:'작은 액자',tier:4,room:'moon',map:['#####','#..##','#####'],pieces:['L4','I4','I2','L3'],nook:0,wishes:[['nook','I2']]},
+ {name:'토스트',tier:4,room:'sunny',map:['.##.','####','####','####'],pieces:['I3','I4','I2','L5'],wishes:[['apart','L5','I3']]},
+ {name:'오징어',tier:4,room:'beach',map:['..#..','.###.','.###.','#####','#.#.#'],pieces:['S4','T4','I2','N5'],wishes:[['apart','S4','I2'],['apart','T4','I2']]},
+ {name:'모래 놀이터',tier:4,room:'beach',map:['#####','##.##','#####'],pieces:['L4','I2','L3','P5'],nook:2,wishes:[['nook','L4'],['nook','I2']]},
+ {name:'털양말',tier:4,room:'sunny',map:['###..','###..','###..','#####','.####'],pieces:['L4','O4','P5','L5'],wishes:[['near','O4','L4'],['near','P5','L5']]},
+ {name:'낮은 무대',tier:4,room:'toyshop',map:['.####','#.###','#####'],pieces:['L4','O4','I2','L3'],nook:1,wishes:[['nook','L4'],['nook','I2']]},
+ {name:'네모 담요',tier:4,room:'moon',map:['####','####','####','####'],pieces:['I3','L3','P5','L5'],wishes:[['apart','I3','L3'],['apart','L5','P5']]},
+ {name:'블록 탑',tier:4,room:'toyshop',map:['..##...','.####..','######.','#######'],pieces:['L4','S4','T4','I2','L5'],wishes:[['near','T4','L4'],['near','I2','L5']]},
+ {name:'양 한 마리',tier:4,room:'moon',map:['.###..','#####.','######','#####.','.#.#..'],pieces:['L4','I3','T4','P5','N5'],wishes:[['near','I3','N5'],['near','P5','I3']]},
+ {name:'비치 샌들',tier:4,room:'beach',map:['.###','####','#.##','####','.##.'],pieces:['I3','I4','S4','I2','L3'],nook:0,wishes:[['nook','I4'],['apart','S4','I4']]},
+ {name:'따끈한 찻잔',tier:4,room:'sunny',map:['#####.','######','#####.','.###..'],pieces:['I4','I2','L3','P5','N5'],wishes:[['apart','L3','N5'],['apart','N5','P5']]},
+];

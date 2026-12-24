@@ -6,6 +6,7 @@
 import * as T from 'three';
 import {softMat,addOutline} from './look.js';
 import {sound} from './sound.js';
+import {drawFace2} from './face2.js';
 
 const D=Math.PI/180,NS=33,TAU=Math.PI*2;
 // Pose vector layout: spine 5×(x,z) | head x,z,y,yaw,pitch,roll | 4 legs ×(yaw,lift,len,roll,where round the body it grows from) | tail 5×(x,z,y) | body roll front,back | fat | prop x,z,y,rot
@@ -91,7 +92,7 @@ function mirrored(p,W){const q=p.slice();for(let i=0;i<5;i++){q[i*2]=W-p[i*2];q[
 // A cat lying on its side needs none of it: the mirror already turns it over onto its other side (null).
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TUCK=.28,BOW=42*D;
 function rolled(p,W,K){const r=(p[I.rl]+p[I.rl+1])/2;if(Math.abs(Math.cos(r))<.7)return null;const up=Math.cos(r)<0,q=mirrored(p,W); // up: it lay on its tummy, it goes on its back
- q[I.rl]=wrap(p[I.rl]+Math.PI);q[I.rl+1]=wrap(p[I.rl+1]+Math.PI);
+ q[I.rl]=wrap(p[I.rl]+Math.PI);q[I.rl+1]=q[I.rl]+wrap(p[I.rl+1]-p[I.rl]); // (the hips' roll counted on from the shoulders': wrapped by itself it could land a whole turn away and wring the body like a towel)
  if(K.read&&!up){const e=[q[8],q[9]],k=.92,pull=(i)=>{q[i]=e[0]+(q[i]-e[0])*k;q[i+1]=e[1]+(q[i+1]-e[1])*k;};for(let i=0;i<4;i++)pull(i*2);pull(I.hd);}
  const sp=[0,1,2,3,4].map(i=>[q[i*2],q[i*2+1]]),hx=q[I.hd]-sp[0][0],hz=q[I.hd+1]-sp[0][1],far=Math.hypot(hx,hz)>.2; // which way is out from the neck: toward the head, or along the spine when the head sits on it
  const out=far?Math.atan2(hx,-hz):Math.atan2(sp[0][0]-sp[1][0],-(sp[0][1]-sp[1][1]));
@@ -119,7 +120,8 @@ const hang=c=>{const p=hangPose(c.lie,c.gx,c.gz);if(c.b===2)for(const i of [I.lg
 
 // ---- faces: drawn flat, swapped per expression (no 3D eyelids)
 const FW=384,INK='#5b2b3a',INKL=new T.Color(INK);
-function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FW,FW);g.lineCap=g.lineJoin='round';
+function drawFace(c,f){if(c.look.lux)return drawFace2(c,f); // the second models' richer face
+ const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FW,FW);g.lineCap=g.lineJoin='round';
  const at=a=>g.setTransform(a[2]*2*FW,-a[3]*2*FW,a[4]*2*FW,-a[5]*2*FW,(a[0]-.25)*2*FW,(.75-a[1])*2*FW);
  for(const side of [-1,1]){at(side<0?c.fa.eyeL:c.fa.eyeR);const ang=side*L.tilt*D,ca=Math.cos(ang),sa=Math.sin(ang),w=R*L.w,h=R*L.h,P=(x,y)=>[x*ca-y*sa,x*sa+y*ca];
   const line=(pts,lw,col=INK)=>{g.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.lineWidth=lw;g.strokeStyle=col;g.stroke();};
@@ -172,9 +174,12 @@ const sgn=Math.sign,pw=Math.pow,_m=new T.Matrix4(),_x=new T.Vector3(),_y=new T.V
 // How far each joint may move from its pose (radians): head yaw/pitch/roll, each leg's yaw/lift/roll, the body's roll front and back.
 const JOINTS=[[I.hd+3,.6],[I.hd+4,.5],[I.hd+5,.5],...[0,1,2,3].flatMap(i=>[[I.lg+i*5,1],[I.lg+i*5+1,.9],[I.lg+i*5+3,.5]]),[I.rl,.6],[I.rl+1,.6]];
 
+// A second model (assets/v2, scripts/build_v2.py) brings its own way of being drawn: body userData.cat, JSON, a few entries laid over its row in CATS and over its look.
+function own(model,K){let o=null;model.traverse(m=>{if(m.userData.cat)o=JSON.parse(m.userData.cat);});return o?{...K,...o,look:{...K.look,...o.look}}:K;}
+
 // id: which of the twelve. mir: lying on its shape mirrored (mirror() changes that later).
 export function makeCat(gltf,id,mir=false){
- const model=gltf.scene,root=new T.Group(),K=CATS[id],HS=K.hs,c={id,b:K.b,W:K.w,root,model,HS,look:K.look,nat:K,outlines:[],skins:[],legs:[],ears:[],sleep:0,asleep:false,alert:0,next:null,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
+ const model=gltf.scene,root=new T.Group(),K=own(model,CATS[id]),HS=K.hs,c={id,b:K.b,W:K.w,root,model,HS,look:K.look,nat:K,outlines:[],skins:[],legs:[],ears:[],sleep:0,asleep:false,alert:0,next:null,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
   act:'',act0:-9,actAt:1.5+id*.45+Math.random(),actSide:0,shiv:0,sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,sag:0,sagv:0,gx:0,gz:0,fl:0,ox:0,oy:0,oz:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
  root.add(model);const parts={};model.traverse(o=>{if(o.isMesh){o.name=o.name.replace(/\.?\d{3}$/,'');parts[o.name]=o;}});
  const shade=parts.body.userData.shade;c.prof=parts.body.userData.prof;c.PN=c.prof.length/3;c.hz=parts.head.userData.hz;c.er=parts.head.userData.er;c.fa=parts.head.userData;
@@ -219,7 +224,7 @@ function sk(c,l,L,sn,cs,off,out,neck){let uu=l/L;const ext=uu>1?l-L:uu<0?l:0;uu=
  if(off){const nx=lx/(a*a+1e-4),ny=(ly-.42*h)/(.3364*h*h+1e-4),nl=Math.hypot(nx,ny)+1e-9;lx+=nx/nl*off;ly+=ny/nl*off;}
  const k=c.kp[i]+(c.kp[i+1]-c.kp[i])*r;if(k>.01&&lx<-.9/k)lx=-.9/k;else if(k<-.01&&lx>-.9/k)lx=-.9/k; // never fold through the inside of a bend
  out[0]=c.px[i]+(c.px[i+1]-c.px[i])*r+ext*c.tx[e]+lx*tz;out[1]=Math.max(c.fl+.002,ly+lift+c.py[i]+(c.py[i+1]-c.py[i])*r);out[2]=c.pz[i]+(c.pz[i+1]-c.pz[i])*r+ext*c.tz[e]-lx*tx;}
-const TF=32,TR=new Float32Array(TF*9),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
+const TF=32,TR=new Float32Array(TF*9),TK=new Float32Array(TF*2),DX=new Float32Array(49),DZ=new Float32Array(49),DL=new Float32Array(49);
 function spine(c,A){for(let j=0;j<49;j++){const f=j/48*4,i=Math.min(3,f|0),u=f-i,X=k=>k<0?2*A[0]-A[2]:k>4?2*A[8]-A[6]:A[k*2],Z=k=>k<0?2*A[1]-A[3]:k>4?2*A[9]-A[7]:A[k*2+1];
   DX[j]=cr(X(i-1),X(i),X(i+1),X(i+2),u);DZ[j]=cr(Z(i-1),Z(i),Z(i+1),Z(i+2),u);DL[j]=j?DL[j-1]+Math.hypot(DX[j]-DX[j-1],DZ[j]-DZ[j-1]):0;}
  const L=DL[48];for(let i=0,j=0;i<NS;i++){const l=L*i/(NS-1);while(j<47&&DL[j+1]<l)j++;const r=(l-DL[j])/(DL[j+1]-DL[j]||1);c.px[i]=DX[j]+(DX[j+1]-DX[j])*r+Math.sin(i*.55-c.t*13)*c.wob*.05*(i/NS)+Math.sin(i*.3+c.t*24)*c.shiv*.008;c.pz[i]=DZ[j]+(DZ[j+1]-DZ[j])*r;}
@@ -348,8 +353,10 @@ export function tick(c,t,dt,env){c.t=t;const HS=c.HS,n=c.nat,S=c.S,V=c.V,G=c.G,A
   for(let r=0;r<TF;r++){const f=r/(TF-1)*4,f2=Math.min(4,f+.05),f1=Math.max(0,f-.05),w=r*9;_x.set(C(0,f2)-C(0,f1),C(2,f2)-C(2,f1),C(1,f2)-C(1,f1)).normalize();
    const dn=nx*_x.x+ny*_x.y+nz*_x.z;nx-=_x.x*dn;ny-=_x.y*dn;nz-=_x.z*dn;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
    TR[w]=C(0,f);TR[w+1]=C(2,f);TR[w+2]=C(1,f);TR[w+3]=nx;TR[w+4]=ny;TR[w+5]=nz;TR[w+6]=ny*_x.z-nz*_x.y;TR[w+7]=nz*_x.x-nx*_x.z;TR[w+8]=nx*_x.y-ny*_x.x;}
+  for(let r=0;r<TF;r++){const a=Math.max(0,r-1)*9,b=Math.min(TF-1,r+1)*9,ax=TR[a+4]*TR[a+8]-TR[a+5]*TR[a+7],az=TR[a+3]*TR[a+7]-TR[a+4]*TR[a+6],bx=TR[b+4]*TR[b+8]-TR[b+5]*TR[b+7],bz=TR[b+3]*TR[b+7]-TR[b+4]*TR[b+6],l=Math.hypot(TR[b]-TR[a],TR[b+2]-TR[a+2])||1;TK[r*2]=-(bx-ax)/l;TK[r*2+1]=-(bz-az)/l;} // how sharply it curls there, and toward which side
   for(let i=0;i<k;i++){const f=P[i*3]*(TF-1),w=Math.min(TF-2,f|0)*9,u=f-w/9,rad=P[i*3+2]*(n.tw||1),cp=Math.cos(P[i*3+1])*rad,sp=Math.sin(P[i*3+1])*rad,G=d=>TR[w+d]+(TR[w+9+d]-TR[w+d])*u;
-   B[i*3]=G(0)+cp*G(6)+sp*G(3);B[i*3+1]=Math.max(c.fl+.01,G(1)+cp*G(7)+sp*G(4));B[i*3+2]=G(2)+cp*G(8)+sp*G(5);}
+   let ox=cp*G(6)+sp*G(3),oz=cp*G(8)+sp*G(5);const j=w/9*2,kx=TK[j]+(TK[j+2]-TK[j])*u,kz=TK[j+1]+(TK[j+3]-TK[j+1])*u,q=ox*kx+oz*kz;if(q>.35){const e=(q-.35-.45*(1-Math.exp((.35-q)/.45)))/(kx*kx+kz*kz);ox-=kx*e;oz-=kz*e;} // never fold through the inside of a tight curl
+   B[i*3]=G(0)+ox;B[i*3+1]=Math.max(c.fl+.01,G(1)+cp*G(7)+sp*G(4));B[i*3+2]=G(2)+oz;}
   pos.needsUpdate=true;m.mesh.geometry.computeVertexNormals();m.mesh.geometry.computeBoundingSphere();}
  // -- legs grow out of the body surface
  c.legs.forEach((l,i)=>{const j=I.lg+i*5;sk(c,l.cl!=null?l.cl*ck:l.u*L,L,Math.sin(A[j+4]),Math.cos(A[j+4]),-.03,_o);const y=Math.max(c.fl+.1,_o[1]),yaw=A[j],lf=A[j+1],ro=A[j+3],cl=Math.cos(lf);

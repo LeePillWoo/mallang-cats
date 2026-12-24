@@ -23,7 +23,7 @@ export function misfit(l,t,unique,h=hardness(l)){const b=BANDS[t],why=[],n=id=>l
 // how many of the eight turns and flips leave the rug as it is (1: none but itself)
 export const symmetry=map=>turn8(map).filter(m=>m.join('/')===map.join('/')).length;
 
-const turn8=map=>{const H=map.length,W=map[0].length,at=(x,y)=>map[y][x],out=[];
+export const turn8=map=>{const H=map.length,W=map[0].length,at=(x,y)=>map[y][x],out=[];
  for(const f of [0,1])for(let k=0;k<4;k++){const w=k%2?H:W,h=k%2?W:H,rows=[];
   for(let y=0;y<h;y++){let r='';for(let x=0;x<w;x++){let [u,v]=k===0?[x,y]:k===1?[y,H-1-x]:k===2?[W-1-x,H-1-y]:[W-1-y,x];if(f)u=W-1-u;r+=at(u,v);}rows.push(r);}out.push(rows);}
  return out;};

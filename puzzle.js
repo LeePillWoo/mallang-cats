@@ -30,10 +30,10 @@ const sig=cs=>[...cs].sort((a,b)=>a[1]-b[1]||a[0]-b[0]).join(' ');
 export function ways(cells){const out=[],seen=new Set();for(const m of [0,1])for(let k=0;k<4;k++){const c=orient(cells,m,k).sort((a,b)=>a[1]-b[1]||a[0]-b[0]),s=sig(c);if(!seen.has(s)){seen.add(s);out.push({m,k,cells:c});}}return out;}
 // Every way to fill a rug with its pieces. Fills the first empty cell in reading order each step, trying every piece left in every way it can lie
 // that covers that cell with its own first cell. A rug that is itself symmetric counts its mirrored and turned fillings as different ways.
-export function solve(l,limit=Infinity){const W=Math.max(...l.map.map(r=>r.length)),H=l.map.length,free=new Uint8Array(W*H),cells=cellsOf(l),ps=l.pieces.map(id=>pieceById[id]),used=ps.map(()=>0),stack=[];let count=0,first=null;
+export function solve(l,limit=Infinity,each=null){const W=Math.max(...l.map.map(r=>r.length)),H=l.map.length,free=new Uint8Array(W*H),cells=cellsOf(l),ps=l.pieces.map(id=>pieceById[id]),used=ps.map(()=>0),stack=[];let count=0,first=null;
  if(ps.reduce((a,p)=>a+p.cells.length,0)!==cells.length||new Set(l.pieces).size!==l.pieces.length)return{count:0,first:null};
  for(const [x,y] of cells)free[y*W+x]=1;const all=ps.map(p=>ways(p.cells));
- const go=from=>{let i=from;while(i<W*H&&!free[i])i++;if(i===W*H){count++;first??=stack.map(s=>({...s}));return count>=limit;}
+ const go=from=>{let i=from;while(i<W*H&&!free[i])i++;if(i===W*H){count++;first??=stack.map(s=>({...s}));each?.(stack);return count>=limit;}
   for(let p=0;p<ps.length;p++)if(!used[p])for(const o of all[p]){const dx=i%W-o.cells[0][0],dy=(i/W|0)-o.cells[0][1];
    if(!o.cells.every(([x,y])=>x+dx>=0&&x+dx<W&&y+dy<H&&free[(y+dy)*W+x+dx]))continue;
    for(const [x,y] of o.cells)free[(y+dy)*W+x+dx]=0;used[p]=1;stack.push({piece:ps[p].id,m:o.m,k:o.k,cells:o.cells.map(([x,y])=>[x+dx,y+dy])});
