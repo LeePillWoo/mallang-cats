@@ -167,7 +167,7 @@ $env:HOST='0.0.0.0'; node serve.cjs
 
 고양이 열두 마리는 2026-12-24에 다시 만든 모델입니다. 주소에 `?models=old`를 붙이면(예: `http://127.0.0.1:8766/?models=old&stage=69`) 처음 모델이 나와 비교할 수 있습니다. 바꾼 이유와 수치는 [notes.md](concept/cats/v2-models/notes.md), 마리마다의 전/후 그림은 `screenshots/cats-v2/`.
 
-![전/후](screenshots/cats-v2/all.png)
+![전/후](screenshots/cats-v2/all.jpg)
 
 ## 모델 다시 만들기
 
