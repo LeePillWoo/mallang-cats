@@ -118,6 +118,28 @@ function hangPose(lie,gx,gz){const p=lie.slice(),out=(i,k)=>{const x=p[i]-gx,z=p
 const hang=c=>{const p=hangPose(c.lie,c.gx,c.gz);if(c.b===2)for(const i of [I.lg+1,I.lg+6])p[i]=c.lie[i];return p;}; // 후추 does not let go of her scarf, nor 소라 of her collar
 
 // ---- faces: drawn flat, swapped per expression (no 3D eyelids)
+// The richer face (look.lux): a line that swells and thins like a brush, an almond eye whose iris is lit from below, and a mouth that is about to say something.
+function brush(g,pts,w,a=0,b=0,col=INK,e=2.4){const n=pts.length-1;g.fillStyle=col;g.beginPath();const S=[1,-1].map(k=>pts.map((p,i)=>{const q=pts[Math.max(0,i-1)],r=pts[Math.min(n,i+1)],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy)||1,u=i/n,h=w/2*Math.min(1,a+(1-a)*Math.min(1,u*3.2))*Math.min(1,b+(1-b)*Math.min(1,(1-u)*e));return[p[0]-dy/l*h*k,p[1]+dx/l*h*k];}));
+ S[0].concat(S[1].reverse()).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();}
+function luxEye(g,f,L,side,w,h,P){const o=Math.min(1,f.open),k=f.open>1?1.07:1,W=w*k,H=h*k,top=H*(2*o-1),N=24,
+  // u: -1 at the nose, 1 at the outer corner. The upper lid peaks a little inside the middle, the lower one is flatter
+  up=u=>Math.min(top+H*.10*(1-u*u),H*(1-Math.abs(u)**2.1)**.70*(1-.16*u)),lo=u=>-H*.80*(1-Math.abs(u)**2.2)**.70*(1+.12*u),U=[],D=[];
+ for(let i=0;i<=N;i++){const u=-1+2*i/N;U.push(P(side*u*W,Math.max(up(u),lo(u)+H*.06)));D.push(P(side*u*W,lo(u)));}
+ g.save();g.beginPath();U.concat([...D].reverse()).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle='#fffaf0';g.fill();g.clip();
+ const r=H*.93,[x,y]=P(f.px*W*.16-side*W*.05,f.py*H*.10-(1-o)*H*.25),G=g.createLinearGradient(x,y+r,x,y-r);G.addColorStop(0,'#2f6a22');G.addColorStop(.45,L.iris);G.addColorStop(1,'#d3ee72');
+ g.fillStyle='#2c5a20';g.beginPath();g.ellipse(x,y,r*.92,r,0,0,TAU);g.fill();g.fillStyle=G;g.beginPath();g.ellipse(x,y,r*.82,r*.90,0,0,TAU);g.fill();
+ g.fillStyle='#2b1a22';g.beginPath();g.ellipse(x,y+r*.04,r*.46*f.pupil,r*.62*f.pupil**.6,0,0,TAU);g.fill();
+ {const [a,b]=P(0,Math.min(top,H)+H*.02);g.fillStyle='rgba(70,30,40,.20)';g.beginPath();g.ellipse(a,b,W*1.2,H*.42,side*L.tilt*D,0,TAU);g.fill();} // the lid's shadow
+ g.fillStyle='#fff';g.beginPath();g.arc(x-r*.32,y+r*.38,r*.27,0,TAU);g.fill();g.beginPath();g.arc(x+r*.34,y-r*.40,r*.13,0,TAU);g.fill();g.restore();
+ const Q=U.slice(1);Q.push(P(side*W*1.12,H*.20),P(side*W*1.30,H*.46));brush(g,Q,.046,.25,.05,INK,6); // the lash line, thickest over the middle, flicked out at the corner
+ brush(g,D.slice(2),.016,0,.8,'#7a3c44');
+ if(f.tear){g.fillStyle='#7cc4f2';g.beginPath();g.ellipse(side*W*.55,-H*1.1,W*.2,H*.28,0,0,TAU);g.fill();}}
+function luxBrow(g,f,side,w,h,R,at){at();const b=f.brow,y=h*1.42+R*.16+(b===3||b===0?(side>0?R*.20:0):0),i=b===1?.30:b===2?-.30:-.10,o=b===1?-.16:b===2?.16:-.06,p=[];
+ for(let k=0;k<=10;k++){const u=k/10;p.push([side*w*(-.42+1.0*u),y+R*(i*(1-u)+o*u)+R*.28*Math.sin(Math.PI*u)]);}brush(g,p,.032,.35,0);}
+function luxMouth(g,s,open){const q=[];for(let i=0;i<=20;i++){const u=-1+i/10,a=Math.abs(u);q.push([u*s*1.45,s*(.02-.33*Math.sin(Math.PI*Math.min(1,a*.84))+.26*a**4)]);}
+ const mouth=()=>{g.moveTo(-s*.80,-s*.29);g.quadraticCurveTo(0,s*.02,s*.80,-s*.29);g.bezierCurveTo(s*.70,-s*1.12,-s*.70,-s*1.12,-s*.80,-s*.29);};
+ if(open){g.beginPath();mouth();g.fillStyle='#8e3238';g.save();g.fill();g.clip();g.fillStyle='#f58f92';g.beginPath();g.ellipse(0,-s*.98,s*.52,s*.34,0,0,TAU);g.fill();g.restore();g.beginPath();mouth();g.lineWidth=.014;g.strokeStyle=INK;g.stroke();}
+ brush(g,q,.021,.5,.5);}
 const FW=384,INK='#5b2b3a',INKL=new T.Color(INK);
 function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,FW,FW);g.lineCap=g.lineJoin='round';
  const at=a=>g.setTransform(a[2]*2*FW,-a[3]*2*FW,a[4]*2*FW,-a[5]*2*FW,(a[0]-.25)*2*FW,(.75-a[1])*2*FW);
@@ -132,7 +154,8 @@ function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransfor
    g.fillStyle=L.dk||'#3b2040';g.beginPath();g.ellipse(x,y,r*L.w,r*L.h,0,0,TAU);g.fill();g.fillStyle=L.iris;g.beginPath();g.ellipse(x,y-r*.45,r*.55,r*.38,0,0,TAU);g.fill();
    g.fillStyle='#fff';g.beginPath();g.arc(x-r*.3,y+r*.36,r*.28*f.pupil**-.5,0,TAU);g.fill();g.restore();if(o<1)line([[-r*1.25,top],[r*1.25,top]],.022);
    if(f.tear){g.fillStyle='#7cc4f2';g.beginPath();g.ellipse(x+side*r*1.2,y-r*1.5,r*.5,r*.7,0,0,TAU);g.fill();}
-  }else{const o=Math.min(1,f.open),sc=f.open>1?1.06:1,W=w*sc,H=h*sc,top=H*(2*o-1),pts=[];
+  }else if(L.lux)luxEye(g,f,L,side,w,h,P);
+  else{const o=Math.min(1,f.open),sc=f.open>1?1.06:1,W=w*sc,H=h*sc,top=H*(2*o-1),pts=[];
    for(let i=0;i<=40;i++){const a=i/40*TAU,y=Math.sin(a)*H;pts.push([Math.cos(a)*W,Math.min(y,top)]);}
    g.save();g.beginPath();pts.forEach((p,i)=>{const q=P(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();g.fillStyle='#fffaf0';g.fill();g.clip();
    const ir=H*.98,[ix,iy]=P(f.px*W*.2,f.py*H*.12-(1-o)*H*.3);g.fillStyle=L.iris;g.beginPath();g.arc(ix,iy,ir,0,TAU);g.fill();
@@ -140,6 +163,7 @@ function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransfor
    g.fillStyle='#fff';g.beginPath();g.arc(ix-ir*.34,iy+ir*.36,ir*.26,0,TAU);g.fill();g.beginPath();g.arc(ix+ir*.34,iy-ir*.34,ir*.12,0,TAU);g.fill();g.restore();
    line(pts.concat([pts[0]]),.011);line(pts.filter(p=>p[1]>=top-1e-4||p[1]>H*.2),.034);
    if(f.tear){g.fillStyle='#7cc4f2';g.beginPath();g.ellipse(side*W*.55,-H*1.15,W*.22,H*.3,0,0,TAU);g.fill();}}
+  if(L.lux){luxBrow(g,f,side,w,h,R,()=>{g.setTransform(1,0,0,1,0,0);at(side<0?c.fa.eyeL:c.fa.eyeR);});continue;}
   const B=L.bs||1,by=h*1.5+R*.25+(B-1)*R*.9,b=f.brow; // brows: 0 plain, 1 worried (inner end up), 2 cross (inner end down), 3 one raised
   const bi=b===1?.22:b===2?-.22:0,bo=b===1?-.1:b===2?.12:0,up=b===3&&side>0?R*.3:0;
   g.setTransform(1,0,0,1,0,0);at(side<0?c.fa.eyeL:c.fa.eyeR);g.beginPath();g.moveTo(-side*w*.55*B,by+bi*R*B+up);g.quadraticCurveTo(0,by+R*.16*B+up,side*w*.6*B,by+bo*R*B+up);g.lineWidth=L.dot?.034:.026;g.strokeStyle=INK;g.stroke();
@@ -147,7 +171,9 @@ function drawFace(c,f){const g=c.fctx,L=c.look,R=c.er*(L.sz||1.14);g.setTransfor
  at(c.fa.mouth);const m=f.mouth,s=c.er*(L.ms||1.05);g.lineWidth=.02;g.strokeStyle=INK;g.fillStyle='#8e3238';g.beginPath();
  const tongue=(y,rx,ry)=>{g.fillStyle='#f08c8e';g.beginPath();g.ellipse(0,y,rx,ry,0,0,TAU);g.fill();};
  const fangs=y=>{g.fillStyle='#fff';for(const k of [-1,1]){g.beginPath();g.moveTo(k*s*.55,y);g.lineTo(k*s*.3,y);g.lineTo(k*s*.42,y-s*.36);g.fill();}};
- if(m==='w'||m==='smirk'){const r=m==='smirk'?1.5:1;g.moveTo(-s*.95,s*.12);g.quadraticCurveTo(-s*.5,-s*.55,0,s*.05);g.quadraticCurveTo(s*.5*r,-s*.55,s*.95*r,s*(m==='smirk'?.45:.12));g.stroke();if(L.fang&&m==='w'){g.fillStyle='#fff';g.beginPath();g.moveTo(s*.3,-s*.2);g.lineTo(s*.62,-s*.24);g.lineTo(s*.44,-s*.6);g.fill();}}
+ if(L.lux&&m!=='w'&&m!=='chat')m==='o'?g.scale(1.6,.62):g.scale(1.25,.72); // (the skull is long there: what is drawn for the others comes out tall and thin)
+ if(L.lux&&(m==='w'||m==='chat'))luxMouth(g,s,m==='chat'&&f.open>.6);
+ else if(m==='w'||m==='smirk'){const r=m==='smirk'?1.5:1;g.moveTo(-s*.95,s*.12);g.quadraticCurveTo(-s*.5,-s*.55,0,s*.05);g.quadraticCurveTo(s*.5*r,-s*.55,s*.95*r,s*(m==='smirk'?.45:.12));g.stroke();if(L.fang&&m==='w'){g.fillStyle='#fff';g.beginPath();g.moveTo(s*.3,-s*.2);g.lineTo(s*.62,-s*.24);g.lineTo(s*.44,-s*.6);g.fill();}}
  else if(m==='wavy'){g.moveTo(-s*.7,0);g.quadraticCurveTo(-s*.35,s*.4,0,0);g.quadraticCurveTo(s*.35,-s*.4,s*.7,0);g.stroke();}
  else if(m==='peak'){g.moveTo(-s*.5,-s*.3);g.quadraticCurveTo(-s*.2,s*.1,0,s*.12);g.quadraticCurveTo(s*.2,s*.1,s*.5,-s*.3);g.stroke();}
  else if(m==='flat'){g.moveTo(-s*.6,0);g.lineTo(s*.6,0);g.stroke();}
@@ -172,9 +198,12 @@ const sgn=Math.sign,pw=Math.pow,_m=new T.Matrix4(),_x=new T.Vector3(),_y=new T.V
 // How far each joint may move from its pose (radians): head yaw/pitch/roll, each leg's yaw/lift/roll, the body's roll front and back.
 const JOINTS=[[I.hd+3,.6],[I.hd+4,.5],[I.hd+5,.5],...[0,1,2,3].flatMap(i=>[[I.lg+i*5,1],[I.lg+i*5+1,.9],[I.lg+i*5+3,.5]]),[I.rl,.6],[I.rl+1,.6]];
 
+// A model may bring its own way of being drawn (body userData.cat, JSON: a few entries of its row in CATS, and of its look). Only the trial 살구 (scripts/build_salgu_new.py) does.
+function own(model,K){let o=null;model.traverse(m=>{if(m.userData.cat)o=JSON.parse(m.userData.cat);});return o?{...K,...o,look:{...K.look,...o.look}}:K;}
+
 // id: which of the twelve. mir: lying on its shape mirrored (mirror() changes that later).
 export function makeCat(gltf,id,mir=false){
- const model=gltf.scene,root=new T.Group(),K=CATS[id],HS=K.hs,c={id,b:K.b,W:K.w,root,model,HS,look:K.look,nat:K,outlines:[],skins:[],legs:[],ears:[],sleep:0,asleep:false,alert:0,next:null,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
+ const model=gltf.scene,root=new T.Group(),K=own(model,CATS[id]),HS=K.hs,c={id,b:K.b,W:K.w,root,model,HS,look:K.look,nat:K,outlines:[],skins:[],legs:[],ears:[],sleep:0,asleep:false,alert:0,next:null,blinkAt:1+id*.7,yawnAt:6+id*3,yawn:-9,startle:0,
   act:'',act0:-9,actAt:1.5+id*.45+Math.random(),actSide:0,shiv:0,sq:0,sqv:0,pr:0,prv:0,prL:0,prT:0,sag:0,sagv:0,gx:0,gz:0,fl:0,ox:0,oy:0,oz:0,puff:0,puffv:0,hsq:0,hsqv:0,hsqT:0,wob:0,held:false,hover:null,over:null,react:-9,shove:-9,land:-9,emo:'',fkey:'',lastL:0};
  root.add(model);const parts={};model.traverse(o=>{if(o.isMesh){o.name=o.name.replace(/\.?\d{3}$/,'');parts[o.name]=o;}});
  const shade=parts.body.userData.shade;c.prof=parts.body.userData.prof;c.PN=c.prof.length/3;c.hz=parts.head.userData.hz;c.er=parts.head.userData.er;c.fa=parts.head.userData;

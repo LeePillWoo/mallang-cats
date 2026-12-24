@@ -223,8 +223,9 @@ const alike=(a,b)=>a.room===b.room||a.map.length===b.map.length&&a.map[0].length
 function playOrder(){const out=[];for(let t=0;t<TIERS.length;t++){const ks=shuffle(levels.flatMap((l,i)=>l.tier===t?[i]:[]));
   while(ks.length){const last=out.at(-1),i=Math.max(0,ks.findIndex(k=>last===undefined||!alike(levels[k],levels[last])));out.push(...ks.splice(i,1));}}return out;}
 async function init(){const loader=new GLTFLoader(),q=new URLSearchParams(location.search);
- // every model there is; a cat whose file is missing is a cushion for now
- await Promise.all((TWELVE?PIECES.map(p=>p.cat):[0,1,2]).map(id=>loader.loadAsync(`./assets/cat-${id}.glb`).then(g=>{models[id]=g;},()=>{})));
+ // every model there is; a cat whose file is missing is a cushion for now. ?salgu=new: 살구 as he was made again (a trial to compare; without it nothing changes)
+ const file=id=>id===0&&q.get('salgu')==='new'?'0-new':id;
+ await Promise.all((TWELVE?PIECES.map(p=>p.cat):[0,1,2]).map(id=>loader.loadAsync(`./assets/cat-${file(id)}.glb`).then(g=>{models[id]=g;},()=>{})));
  // It opens on rug ?stage=n (its number in the list, from 1), else the first one in the run not finished yet.
  run=q.get('order')==='list'?levels.map((l,i)=>i):playOrder();
  const first=run.findIndex(k=>!isDone(levels[k]));load(q.has('stage')?run.indexOf(Math.max(0,Math.min(levels.length-1,+q.get('stage')-1))):Math.max(0,first));ready=true;}

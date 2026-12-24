@@ -5,6 +5,7 @@
 // The twelve cats on their own shapes, outside the game: for looking at a sculpt or a pose next to its concept sheet (scripts/catsheet.cjs takes the pictures).
 //   /scripts/catview.html?cats=5,11&mir=1&grid=1&awake=1&held=1&zoom=2&fall=1
 // cats: which ones (default all twelve) · mir=1: each one again on its shape mirrored · mir=2: only mirrored · awake=1 / asleep=1: pin the mood
+// salgu=new: 살구's second model (assets/cat-0-new.glb) in place of his first
 // held=1: in the hand · top=1: seen from straight above · edge=1: the outline of its cells drawn over it · fall=1: a cat whose model is not built yet borrows the one it is drawn from
 import * as T from 'three';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
@@ -24,7 +25,7 @@ const floor=mesh(new T.PlaneGeometry(200,200),{color:q.get('bg')||'#f6ebd3'},fal
 let cats=[],bounds={x0:0,x1:1,z0:0,z1:1},view=null,ready=false;
 const want=(q.get('cats')||'0,1,2,3,4,5,6,7,8,9,10,11').split(',').map(Number),mir=+q.get('mir')||0,cols=+q.get('cols')||(mir===1?4:6),grid=q.get('grid')!=='0';
 async function init(){const loader=new GLTFLoader(),models={};
- for(const id of new Set(want)){try{models[id]=await loader.loadAsync(`../assets/cat-${id}.glb`);}catch(e){if(!q.get('fall'))throw e;models[id]=await loader.loadAsync(`../assets/cat-${FROM[id]}.glb`);}}
+ for(const id of new Set(want)){try{models[id]=await loader.loadAsync(`../assets/cat-${id===0&&q.get('salgu')==='new'?'0-new':id}.glb`);}catch(e){if(!q.get('fall'))throw e;models[id]=await loader.loadAsync(`../assets/cat-${FROM[id]}.glb`);}}
  const list=want.flatMap(id=>mir===1?[[id,0],[id,1]]:[[id,mir===2?1:0]]);let x=0,z=0,rowH=0,n=0;
  for(const [id,m] of list){const cs=CELLS[id],W=Math.max(...cs.map(v=>v[0]))+1,H=Math.max(...cs.map(v=>v[1]))+1,cells=m?cs.map(([a,b])=>[W-1-a,b]):cs;
   if(n&&n%cols===0){x=0;z+=rowH+1.3;rowH=0;}
